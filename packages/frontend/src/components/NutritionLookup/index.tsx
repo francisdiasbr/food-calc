@@ -104,14 +104,21 @@ function NutritionLookup() {
         <S.SearchForm onSubmit={handleSubmit}>
           <S.FormGroup>
             <label htmlFor="lookup-food">Alimento</label>
-            <input
-              id="lookup-food"
-              type="text"
-              value={food}
-              onChange={(e) => setFood(e.target.value)}
-              placeholder="Ex: banana, arroz, frango"
-              required
-            />
+            <S.InputWrapper>
+              <input
+                id="lookup-food"
+                type="text"
+                value={food}
+                onChange={(e) => setFood(e.target.value)}
+                placeholder="Ex: banana, arroz, frango"
+                required
+              />
+              {food && (
+                <S.ClearButton type="button" onClick={() => setFood('')} aria-label="Limpar">
+                  &times;
+                </S.ClearButton>
+              )}
+            </S.InputWrapper>
           </S.FormGroup>
           <S.SearchButton type="submit" disabled={loading}>
             {loading ? 'Buscando...' : 'Buscar'}

@@ -11,29 +11,36 @@ export const Container = styled.div`
 export const SearchForm = styled.form`
   align-items: flex-end;
   display: flex;
-  gap: 12px;
+  gap: 8px;
+  justify-content: center;
 
   @media (max-width: 600px) {
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
   }
 `;
 
 export const FormGroup = styled.div`
-  flex: 1;
-
   label {
     color: #333;
     display: block;
     font-weight: 600;
     margin-bottom: 8px;
+    text-align: center;
   }
+`;
+
+export const InputWrapper = styled.div`
+  display: inline-block;
+  position: relative;
+  width: 300px;
 
   input {
     border: 2px solid #e0e0e0;
     border-radius: 8px;
+    box-sizing: border-box;
     font-size: 16px;
-    padding: 12px 16px;
+    padding: 10px 36px 10px 12px;
     transition: border-color 0.2s;
     width: 100%;
 
@@ -41,6 +48,27 @@ export const FormGroup = styled.div`
       border-color: #22c55e;
       outline: none;
     }
+  }
+`;
+
+export const ClearButton = styled.button`
+  align-items: center;
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  display: flex;
+  font-size: 24px;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: color 0.2s;
+
+  &:hover {
+    color: #333;
   }
 `;
 
@@ -53,12 +81,10 @@ export const SearchButton = styled.button`
   font-size: 16px;
   font-weight: 600;
   padding: 12px 24px;
-  transition: transform 0.2s, box-shadow 0.2s;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
-    transform: translateY(-2px);
+    opacity: 0.85;
   }
 
   &:disabled {
