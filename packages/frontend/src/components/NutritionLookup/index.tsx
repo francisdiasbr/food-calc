@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import { NutritionResult, Nutrient, getNutrient } from '../../types';
+import * as S from './styles';
+
+function NutritionLookup() {
+  const [food, setFood] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<NutritionResult | null>(null);
+  const [editingQuantity, setEditingQuantity] = useState(false);
+  const [customQuantity, setCustomQuantity] = useState('');
+
+  const fetchNutrition = async (foodText: string, quantity?: string) => {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setEditingQuantity(false);
+
+    try {
+      const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+      const body: Record<string, string> = { food: foodText };
+      if (quantity) body.quantity = quantity;
+
+      const response = await fetch(`${base}/api/calories`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch');
+      const data: NutritionResult = await response.json();
+      console.log('[NutritionLookup]', data);
+      setResult(data);
+      setCustomQuantity(data.quantity);
+    } catch {
+      setError('Erro ao buscar informações nutricionais. Verifique se o backend está rodando.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!food.trim()) return;
+    await fetchNutrition(food.trim());
+  };
+
+  const handleQuantitySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customQuantity.trim() || !food.trim()) return;
+    await fetchNutrition(food.trim(), customQuantity.trim());
+  };
+
+  // Nutrientes que aparecem em negrito (macros principais)
+  const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
+  // Nutrientes que aparecem indentados (sub-items)
+  const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+
+  const formatValue = (n: Nutrient) => {
+    if (n.key === 'calories') return String(n.value);
+    if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
+    return `${Math.round(n.value)} ${n.unit}`;
+  };
+
+  return (
+    <>
+      <S.Container>
+        <S.SearchForm onSubmit={handleSubmit}>
+          <S.FormGroup>
+            <label htmlFor="lookup-food">Alimento</label>
+            <input
+              id="lookup-food"
+              type="text"
+              value={food}
+              onChange={(e) => setFood(e.target.value)}
+              placeholder="Ex: banana, arroz, frango"
+              required
+            />
+          </S.FormGroup>
+          <S.SearchButton type="submit" disabled={loading}>
+            {loading ? 'Buscando...' : 'Buscar'}
+          </S.SearchButton>
+        </S.SearchForm>
+
+        {error && <S.Error>{error}</S.Error>}
+      </S.Container>
+
+      {result && (() => {
+        const caloriesNutrient = getNutrient(result, 'calories');
+        const otherNutrients = result.nutrients.filter(n => n.key !== 'calories');
+
+        return (
+          <S.ResultContainer>
+          <S.Label>
+            <S.LabelTitle>Informação Nutricional</S.LabelTitle>
+            <S.ThinDivider />
+            <S.ServingInfo>
+              <strong>{result.food}</strong> —{' '}
+              {editingQuantity ? (
+                <S.QuantityEditForm onSubmit={handleQuantitySubmit}>
+                  <S.QuantityInput
+                    type="text"
+                    value={customQuantity}
+                    onChange={(e) => setCustomQuantity(e.target.value)}
+                    autoFocus
+                    onBlur={() => setEditingQuantity(false)}
+                  />
+                  <S.QuantityEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.QuantityEditBtn>
+                </S.QuantityEditForm>
+              ) : (
+                <S.QuantityLink onClick={() => setEditingQuantity(true)}>
+                  {result.quantity}
+                </S.QuantityLink>
+              )}
+              {result.source && (
+                <>
+                  {' '}
+                  <S.SourceBadge $source={result.source}>
+                    {result.source === 'edamam' ? 'Edamam' : 'OpenAI'}
+                  </S.SourceBadge>
+                </>
+              )}
+            </S.ServingInfo>
+            <S.ThickDivider />
+
+            <S.CalorieRow>
+              <div>
+                <S.CalorieLabel>Por Porção</S.CalorieLabel>
+                <br />
+                <S.CalorieAmount>Calorias</S.CalorieAmount>
+              </div>
+              <S.CalorieAmount>{caloriesNutrient?.value ?? 0}</S.CalorieAmount>
+            </S.CalorieRow>
+            <S.MediumDivider />
+
+            <S.DvHeader>% Valor Diário*</S.DvHeader>
+            <S.ThinDivider />
+
+            {otherNutrients.map(n => {
+              const isBold = boldKeys.has(n.key);
+              const isIndent = indentKeys.has(n.key);
+              const isFirstMicro = n.key === 'vitaminA';
+
+              return (
+                <div key={n.key}>
+                  {isFirstMicro && <S.ThickDivider />}
+                  <S.NutrientRow $indent={isIndent}>
+                    <S.NutrientLeft $bold={isBold}>
+                      {n.label} {formatValue(n)}
+                    </S.NutrientLeft>
+                    <S.NutrientDv $bold={isBold}>
+                      {n.percent > 0 ? `${n.percent} %` : n.dv > 0 ? '0 %' : '-'}
+                    </S.NutrientDv>
+                  </S.NutrientRow>
+                </div>
+              );
+            })}
+
+            <S.MediumDivider />
+            <S.Footer>
+              *Valores Diários baseados em uma dieta de 2.000 kcal.
+            </S.Footer>
+          </S.Label>
+          </S.ResultContainer>
+        );
+      })()}
+    </>
+  );
+}
+
+export default NutritionLookup;

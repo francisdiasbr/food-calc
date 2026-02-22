@@ -1,0 +1,232 @@
+import styled from 'styled-components';
+
+export const Container = styled.div`
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  padding: 30px;
+  width: 100%;
+`;
+
+export const SearchForm = styled.form`
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+`;
+
+export const FormGroup = styled.div`
+  flex: 1;
+
+  label {
+    color: #333;
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  input {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px;
+    padding: 12px 16px;
+    transition: border-color 0.2s;
+    width: 100%;
+
+    &:focus {
+      border-color: #22c55e;
+      outline: none;
+    }
+  }
+`;
+
+export const SearchButton = styled.button`
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 24px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+    transform: translateY(-2px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+`;
+
+export const ResultContainer = styled.div`
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  margin-top: 20px;
+  padding: 30px;
+  width: 100%;
+`;
+
+export const Error = styled.div`
+  background: #fee;
+  border: 1px solid #fcc;
+  border-radius: 8px;
+  color: #c00;
+  margin-top: 16px;
+  padding: 12px;
+  text-align: center;
+`;
+
+/* --- Nutrition Facts Label --- */
+
+export const Label = styled.div`
+  border: 2px solid #000;
+  font-family: Helvetica, Arial, sans-serif;
+  margin: 24px auto 0;
+  max-width: 400px;
+  padding: 4px;
+`;
+
+export const LabelTitle = styled.h2`
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 1;
+  margin: 0 0 2px;
+`;
+
+export const ThickDivider = styled.hr`
+  background: #000;
+  border: none;
+  height: 8px;
+  margin: 2px 0;
+`;
+
+export const MediumDivider = styled.hr`
+  background: #000;
+  border: none;
+  height: 4px;
+  margin: 2px 0;
+`;
+
+export const ThinDivider = styled.hr`
+  background: #000;
+  border: none;
+  height: 1px;
+  margin: 0;
+`;
+
+export const ServingInfo = styled.div`
+  font-size: 0.85rem;
+  padding: 4px 0 2px;
+`;
+
+export const CalorieRow = styled.div`
+  align-items: flex-end;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+`;
+
+export const CalorieLabel = styled.span`
+  font-size: 0.85rem;
+  font-weight: 700;
+`;
+
+export const CalorieAmount = styled.span`
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+`;
+
+export const DvHeader = styled.div`
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 0;
+  text-align: right;
+`;
+
+export const NutrientRow = styled.div<{ $indent?: boolean }>`
+  align-items: baseline;
+  border-top: 1px solid #000;
+  display: flex;
+  font-size: 0.85rem;
+  justify-content: space-between;
+  padding: 3px 0;
+  padding-left: ${props => props.$indent ? '16px' : '0'};
+`;
+
+export const NutrientLeft = styled.span<{ $bold?: boolean }>`
+  font-weight: ${props => props.$bold ? '700' : '400'};
+`;
+
+export const NutrientDv = styled.span<{ $bold?: boolean }>`
+  font-weight: ${props => props.$bold ? '700' : '400'};
+  text-align: right;
+  white-space: nowrap;
+`;
+
+export const SourceBadge = styled.span<{ $source?: string }>`
+  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : '#fef3c7'};
+  border-radius: 4px;
+  color: ${props => props.$source === 'edamam' ? '#0369a1' : '#92400e'};
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+`;
+
+export const QuantityLink = styled.span`
+  border-bottom: 1px dashed #666;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #22c55e;
+    border-bottom-color: #22c55e;
+  }
+`;
+
+export const QuantityEditForm = styled.form`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+export const QuantityInput = styled.input`
+  border: 1px solid #000;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 2px 4px;
+  width: 100px;
+`;
+
+export const QuantityEditBtn = styled.button`
+  background: #000;
+  border: none;
+  border-radius: 2px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 6px;
+`;
+
+export const Footer = styled.p`
+  border-top: 1px solid #000;
+  font-size: 0.7rem;
+  margin: 0;
+  padding: 6px 0 2px;
+`;

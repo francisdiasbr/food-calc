@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import OpenAI from 'openai';
+import { getNutritionFromEdamam } from '../services/edamamApi.js';
 
 const router = Router();
 
@@ -15,64 +16,85 @@ function getOpenAI() {
 
 interface CalorieRequest {
   food: string;
-  quantity: string;
+  quantity?: string;
 }
 
 router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => {
   const { food, quantity } = req.body;
 
-  if (!food || !quantity) {
-    res.status(400).json({ error: 'Food and quantity are required' });
+  if (!food) {
+    res.status(400).json({ error: 'Food is required' });
     return;
   }
 
   try {
+    // 1. Tenta buscar da API Edamam
+    const edamamResult = await getNutritionFromEdamam(food, quantity || '');
+    if (edamamResult) {
+      console.log(`[Calories] Fonte: Edamam para "${food}"`);
+      return res.json(edamamResult);
+    }
+
+    // 2. Fallback para OpenAI se Edamam não encontrar
+    console.log(`[Calories] Fonte: OpenAI para "${food}"`);
     const completion = await getOpenAI().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {
           role: 'system',
-          content: `You are a nutritionist assistant. When given a food and quantity, provide accurate nutritional information in JSON format. For each nutrient, include the amount, daily recommended value (DV based on a 2000 calorie diet for adults), and percentage of DV. Always respond with this exact JSON structure:
+          content: `You are a nutritionist assistant. When given a food and quantity, provide accurate nutritional information as a JSON array of nutrients. Each nutrient has: key (identifier), label (display name), value (numeric), unit, dv (daily value, 0 if none), percent (% of DV).
+
+Always respond with this exact JSON structure (only valid JSON, no additional text):
 {
-  "calories": { "value": number, "dv": 2000, "percent": number },
-  "macros": {
-    "protein": { "value": "Xg", "dv": "50g", "percent": number },
-    "carbs": { "value": "Xg", "dv": "300g", "percent": number },
-    "fat": { "value": "Xg", "dv": "65g", "percent": number },
-    "fiber": { "value": "Xg", "dv": "25g", "percent": number }
-  },
-  "micros": {
-    "vitaminA": { "value": "X mcg", "dv": "900 mcg", "percent": number },
-    "vitaminC": { "value": "X mg", "dv": "90 mg", "percent": number },
-    "vitaminD": { "value": "X mcg", "dv": "20 mcg", "percent": number },
-    "vitaminE": { "value": "X mg", "dv": "15 mg", "percent": number },
-    "vitaminK": { "value": "X mcg", "dv": "120 mcg", "percent": number },
-    "vitaminB1": { "value": "X mg", "dv": "1.1 mg", "percent": number },
-    "vitaminB2": { "value": "X mg", "dv": "1.1 mg", "percent": number },
-    "vitaminB3": { "value": "X mg", "dv": "14 mg", "percent": number },
-    "vitaminB5": { "value": "X mg", "dv": "5 mg", "percent": number },
-    "vitaminB6": { "value": "X mg", "dv": "1.3 mg", "percent": number },
-    "biotin": { "value": "X mcg", "dv": "30 mcg", "percent": number },
-    "folate": { "value": "X mcg", "dv": "400 mcg", "percent": number },
-    "vitaminB12": { "value": "X mcg", "dv": "2.4 mcg", "percent": number },
-    "calcium": { "value": "X mg", "dv": "1000 mg", "percent": number },
-    "iron": { "value": "X mg", "dv": "18 mg", "percent": number },
-    "magnesium": { "value": "X mg", "dv": "400 mg", "percent": number },
-    "potassium": { "value": "X mg", "dv": "3500 mg", "percent": number },
-    "sodium": { "value": "X mg", "dv": "2300 mg", "percent": number },
-    "zinc": { "value": "X mg", "dv": "11 mg", "percent": number },
-    "copper": { "value": "X mcg", "dv": "900 mcg", "percent": number },
-    "manganese": { "value": "X mg", "dv": "1.8 mg", "percent": number },
-    "selenium": { "value": "X mcg", "dv": "55 mcg", "percent": number },
-    "iodine": { "value": "X mcg", "dv": "150 mcg", "percent": number },
-    "phosphorus": { "value": "X mg", "dv": "700 mg", "percent": number }
-  }
+  "nutrients": [
+    { "key": "calories", "label": "Calorias", "value": 0, "unit": "kcal", "dv": 2000, "percent": 0 },
+    { "key": "water", "label": "Água", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "protein", "label": "Proteína", "value": 0, "unit": "g", "dv": 50, "percent": 0 },
+    { "key": "carbs", "label": "Carboidratos", "value": 0, "unit": "g", "dv": 300, "percent": 0 },
+    { "key": "netCarbs", "label": "Carboidratos Líquidos", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "fiber", "label": "Fibra Alimentar", "value": 0, "unit": "g", "dv": 25, "percent": 0 },
+    { "key": "sugar", "label": "Açúcares", "value": 0, "unit": "g", "dv": 50, "percent": 0 },
+    { "key": "addedSugar", "label": "Açúcar Adicionado", "value": 0, "unit": "g", "dv": 50, "percent": 0 },
+    { "key": "sugarAlcohol", "label": "Álcool de Açúcar", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "fat", "label": "Gordura Total", "value": 0, "unit": "g", "dv": 65, "percent": 0 },
+    { "key": "saturatedFat", "label": "Gordura Saturada", "value": 0, "unit": "g", "dv": 20, "percent": 0 },
+    { "key": "transFat", "label": "Gordura Trans", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "monoFat", "label": "Gordura Monoinsaturada", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "polyFat", "label": "Gordura Poli-insaturada", "value": 0, "unit": "g", "dv": 0, "percent": 0 },
+    { "key": "cholesterol", "label": "Colesterol", "value": 0, "unit": "mg", "dv": 300, "percent": 0 },
+    { "key": "sodium", "label": "Sódio", "value": 0, "unit": "mg", "dv": 2300, "percent": 0 },
+    { "key": "vitaminA", "label": "Vitamina A", "value": 0, "unit": "mcg", "dv": 900, "percent": 0 },
+    { "key": "vitaminB1", "label": "Vitamina B1 (Tiamina)", "value": 0, "unit": "mg", "dv": 1.2, "percent": 0 },
+    { "key": "vitaminB2", "label": "Vitamina B2 (Riboflavina)", "value": 0, "unit": "mg", "dv": 1.3, "percent": 0 },
+    { "key": "vitaminB3", "label": "Vitamina B3 (Niacina)", "value": 0, "unit": "mg", "dv": 16, "percent": 0 },
+    { "key": "vitaminB6", "label": "Vitamina B6", "value": 0, "unit": "mg", "dv": 1.7, "percent": 0 },
+    { "key": "vitaminB12", "label": "Vitamina B12", "value": 0, "unit": "mcg", "dv": 2.4, "percent": 0 },
+    { "key": "vitaminC", "label": "Vitamina C", "value": 0, "unit": "mg", "dv": 90, "percent": 0 },
+    { "key": "vitaminD", "label": "Vitamina D", "value": 0, "unit": "mcg", "dv": 20, "percent": 0 },
+    { "key": "vitaminE", "label": "Vitamina E", "value": 0, "unit": "mg", "dv": 15, "percent": 0 },
+    { "key": "vitaminK", "label": "Vitamina K", "value": 0, "unit": "mcg", "dv": 120, "percent": 0 },
+    { "key": "folate", "label": "Folato", "value": 0, "unit": "mcg", "dv": 400, "percent": 0 },
+    { "key": "folateFood", "label": "Folato (Alimentos)", "value": 0, "unit": "mcg", "dv": 0, "percent": 0 },
+    { "key": "folicAcid", "label": "Ácido Fólico", "value": 0, "unit": "mcg", "dv": 0, "percent": 0 },
+    { "key": "calcium", "label": "Cálcio", "value": 0, "unit": "mg", "dv": 1000, "percent": 0 },
+    { "key": "iron", "label": "Ferro", "value": 0, "unit": "mg", "dv": 18, "percent": 0 },
+    { "key": "magnesium", "label": "Magnésio", "value": 0, "unit": "mg", "dv": 400, "percent": 0 },
+    { "key": "phosphorus", "label": "Fósforo", "value": 0, "unit": "mg", "dv": 1250, "percent": 0 },
+    { "key": "potassium", "label": "Potássio", "value": 0, "unit": "mg", "dv": 3500, "percent": 0 },
+    { "key": "zinc", "label": "Zinco", "value": 0, "unit": "mg", "dv": 11, "percent": 0 },
+    { "key": "copper", "label": "Cobre", "value": 0, "unit": "mg", "dv": 0.9, "percent": 0 },
+    { "key": "manganese", "label": "Manganês", "value": 0, "unit": "mg", "dv": 2.3, "percent": 0 },
+    { "key": "selenium", "label": "Selênio", "value": 0, "unit": "mcg", "dv": 55, "percent": 0 }
+  ]
 }
-Use 0 for nutrients not present. Only respond with valid JSON, no additional text.`,
+
+Replace all 0 values with the actual nutritional data. The "value" field must be a pure number (no units). Calculate "percent" as Math.round((value / dv) * 100), or 0 if dv is 0. Only respond with valid JSON.`,
         },
         {
           role: 'user',
-          content: `Food: ${food}, Quantity: ${quantity}`,
+          content: quantity
+            ? `Food: ${food}, Quantity: ${quantity}`
+            : `Food: ${food} (use a standard serving size)`,
         },
       ],
       temperature: 0.3,
@@ -84,14 +106,19 @@ Use 0 for nutrients not present. Only respond with valid JSON, no additional tex
       return;
     }
 
-    const nutritionData = JSON.parse(content);
+    let nutritionData: { nutrients: unknown };
+    try {
+      nutritionData = JSON.parse(content);
+    } catch {
+      res.status(500).json({ error: 'Failed to parse AI response' });
+      return;
+    }
 
     res.json({
       food,
-      quantity,
-      calories: nutritionData.calories,
-      macros: nutritionData.macros,
-      micros: nutritionData.micros,
+      quantity: quantity || '1 porção padrão',
+      source: 'openai',
+      nutrients: nutritionData.nutrients,
     });
   } catch (error) {
     console.error('Error:', error);
