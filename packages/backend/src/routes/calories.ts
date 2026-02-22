@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import OpenAI from 'openai';
 import { getNutritionFromEdamam } from '../services/edamamApi.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
+import { NutritionCache } from '../models/NutritionCache.js';
 
 const router = Router();
 
@@ -32,17 +33,31 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
   const quantityKey = (quantity || '').trim().toLowerCase();
 
   try {
-    // 0. Checa cache de favoritos no MongoDB
+    // 0. Checa cache no MongoDB (favoritos primeiro, depois cache geral)
     try {
-      const cached = await FavoriteFood.findOne({ foodKey, quantityKey });
-      if (cached) {
+      const favorite = await FavoriteFood.findOne({ foodKey, quantityKey });
+      if (favorite) {
         console.log(`[Calories] Fonte: cache (favorito) para "${food}"`);
+        return res.json({
+          food: favorite.food,
+          quantity: favorite.quantity,
+          source: favorite.source,
+          nutrients: favorite.nutrients,
+          favorited: true,
+          foodKey,
+          quantityKey,
+        });
+      }
+
+      const cached = await NutritionCache.findOne({ foodKey, quantityKey });
+      if (cached) {
+        console.log(`[Calories] Fonte: cache para "${food}"`);
         return res.json({
           food: cached.food,
           quantity: cached.quantity,
           source: cached.source,
           nutrients: cached.nutrients,
-          favorited: true,
+          favorited: false,
           foodKey,
           quantityKey,
         });
@@ -55,6 +70,15 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
     const edamamResult = await getNutritionFromEdamam(food, quantity || '');
     if (edamamResult) {
       console.log(`[Calories] Fonte: Edamam para "${food}"`);
+      try {
+        await NutritionCache.findOneAndUpdate(
+          { foodKey, quantityKey },
+          { foodKey, quantityKey, food: edamamResult.food, quantity: edamamResult.quantity, source: edamamResult.source, nutrients: edamamResult.nutrients },
+          { upsert: true }
+        );
+      } catch {
+        // cache save failed, non-blocking
+      }
       return res.json({ ...edamamResult, favorited: false, foodKey, quantityKey });
     }
 
@@ -137,15 +161,24 @@ Replace all 0 values with the actual nutritional data. The "value" field must be
       return;
     }
 
-    res.json({
+    const openaiResponse = {
       food,
       quantity: quantity || '1 porção padrão',
-      source: 'openai',
-      nutrients: nutritionData.nutrients,
-      favorited: false,
-      foodKey,
-      quantityKey,
-    });
+      source: 'openai' as const,
+      nutrients: nutritionData.nutrients as Array<{ key: string; label: string; value: number; unit: string; dv: number; percent: number }>,
+    };
+
+    try {
+      await NutritionCache.findOneAndUpdate(
+        { foodKey, quantityKey },
+        { foodKey, quantityKey, ...openaiResponse },
+        { upsert: true }
+      );
+    } catch {
+      // cache save failed, non-blocking
+    }
+
+    res.json({ ...openaiResponse, favorited: false, foodKey, quantityKey });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ error: 'Failed to calculate calories' });
