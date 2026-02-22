@@ -1,0 +1,81 @@
+import { Router, Request, Response } from 'express';
+import { FavoriteFood } from '../models/FavoriteFood.js';
+
+const router = Router();
+
+interface FavoriteRequest {
+  food: string;
+  quantity: string;
+  source?: string;
+  foodKey?: string;
+  quantityKey?: string;
+  nutrients: Array<{
+    key: string;
+    label: string;
+    value: number;
+    unit: string;
+    dv: number;
+    percent: number;
+  }>;
+}
+
+interface DeleteRequest {
+  foodKey?: string;
+  quantityKey?: string;
+}
+
+router.get('/', async (_req: Request, res: Response) => {
+  try {
+    const favorites = await FavoriteFood.find().sort({ updatedAt: -1 });
+    res.json(favorites);
+  } catch (error) {
+    console.error('[Favorites] Error listing:', error);
+    res.status(500).json({ error: 'Failed to list favorites' });
+  }
+});
+
+router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
+  const { food, quantity, source, nutrients } = req.body;
+
+  if (!food || !nutrients) {
+    res.status(400).json({ error: 'food and nutrients are required' });
+    return;
+  }
+
+  const foodKey = req.body.foodKey || food.trim().toLowerCase();
+  const quantityKey = req.body.quantityKey ?? (quantity || '').trim().toLowerCase();
+
+  try {
+    await FavoriteFood.findOneAndUpdate(
+      { foodKey, quantityKey },
+      { foodKey, quantityKey, food, quantity, source, nutrients },
+      { upsert: true, new: true }
+    );
+
+    console.log(`[Favorites] Saved: "${food}" (${quantity})`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('[Favorites] Error saving:', error);
+    res.status(500).json({ error: 'Failed to save favorite' });
+  }
+});
+
+router.delete('/', async (req: Request<{}, {}, DeleteRequest>, res: Response) => {
+  const { foodKey, quantityKey } = req.body;
+
+  if (!foodKey) {
+    res.status(400).json({ error: 'foodKey is required' });
+    return;
+  }
+
+  try {
+    await FavoriteFood.deleteOne({ foodKey, quantityKey });
+    console.log(`[Favorites] Removed: "${foodKey}" (${quantityKey})`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('[Favorites] Error removing:', error);
+    res.status(500).json({ error: 'Failed to remove favorite' });
+  }
+});
+
+export default router;

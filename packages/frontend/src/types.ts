@@ -12,6 +12,9 @@ export interface NutritionResult {
   quantity: string;
   source?: 'edamam' | 'openai';
   nutrients: Nutrient[];
+  favorited?: boolean;
+  foodKey?: string;
+  quantityKey?: string;
 }
 
 export function getNutrient(result: NutritionResult, key: string): Nutrient | undefined {

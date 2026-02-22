@@ -9,6 +9,7 @@ function NutritionLookup() {
   const [result, setResult] = useState<NutritionResult | null>(null);
   const [editingQuantity, setEditingQuantity] = useState(false);
   const [customQuantity, setCustomQuantity] = useState('');
+  const [favoriting, setFavoriting] = useState(false);
 
   const fetchNutrition = async (foodText: string, quantity?: string) => {
     setLoading(true);
@@ -49,6 +50,41 @@ function NutritionLookup() {
     e.preventDefault();
     if (!customQuantity.trim() || !food.trim()) return;
     await fetchNutrition(food.trim(), customQuantity.trim());
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!result || favoriting) return;
+    setFavoriting(true);
+
+    const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+    try {
+      if (result.favorited) {
+        await fetch(`${base}/api/favorites`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ foodKey: result.foodKey, quantityKey: result.quantityKey }),
+        });
+        setResult({ ...result, favorited: false });
+      } else {
+        await fetch(`${base}/api/favorites`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            food: result.food,
+            quantity: result.quantity,
+            source: result.source,
+            nutrients: result.nutrients,
+            foodKey: result.foodKey,
+            quantityKey: result.quantityKey,
+          }),
+        });
+        setResult({ ...result, favorited: true });
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setFavoriting(false);
+    }
   };
 
   // Nutrientes que aparecem em negrito (macros principais)
@@ -95,6 +131,15 @@ function NutritionLookup() {
             <S.LabelTitle>Informação Nutricional</S.LabelTitle>
             <S.ThinDivider />
             <S.ServingInfo>
+              <S.FavoriteButton
+                $active={!!result.favorited}
+                disabled={favoriting}
+                onClick={handleToggleFavorite}
+                title={result.favorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+              >
+                {result.favorited ? '★' : '☆'}
+              </S.FavoriteButton>
+              {' '}
               <strong>{result.food}</strong> —{' '}
               {editingQuantity ? (
                 <S.QuantityEditForm onSubmit={handleQuantitySubmit}>

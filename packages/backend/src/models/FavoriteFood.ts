@@ -1,0 +1,46 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+interface Nutrient {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  dv: number;
+  percent: number;
+}
+
+export interface IFavoriteFood extends Document {
+  foodKey: string;
+  quantityKey: string;
+  food: string;
+  quantity: string;
+  source?: string;
+  nutrients: Nutrient[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const FavoriteFoodSchema = new Schema<IFavoriteFood>(
+  {
+    foodKey: { type: String, required: true },
+    quantityKey: { type: String, required: true },
+    food: { type: String, required: true },
+    quantity: { type: String, required: true },
+    source: { type: String },
+    nutrients: [
+      {
+        key: String,
+        label: String,
+        value: Number,
+        unit: String,
+        dv: Number,
+        percent: Number,
+      },
+    ],
+  },
+  { timestamps: true }
+);
+
+FavoriteFoodSchema.index({ foodKey: 1, quantityKey: 1 }, { unique: true });
+
+export const FavoriteFood = mongoose.model<IFavoriteFood>('FavoriteFood', FavoriteFoodSchema);

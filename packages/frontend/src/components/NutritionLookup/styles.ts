@@ -224,6 +224,26 @@ export const QuantityEditBtn = styled.button`
   padding: 3px 6px;
 `;
 
+export const FavoriteButton = styled.button<{ $active?: boolean }>`
+  background: none;
+  border: none;
+  color: ${props => props.$active ? '#f59e0b' : '#d1d5db'};
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0;
+  transition: transform 0.2s, color 0.2s;
+
+  &:hover:not(:disabled) {
+    transform: scale(1.2);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
+
 export const Footer = styled.p`
   border-top: 1px solid #000;
   font-size: 0.7rem;

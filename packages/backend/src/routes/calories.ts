@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import OpenAI from 'openai';
 import { getNutritionFromEdamam } from '../services/edamamApi.js';
+import { FavoriteFood } from '../models/FavoriteFood.js';
 
 const router = Router();
 
@@ -27,12 +28,34 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
     return;
   }
 
+  const foodKey = food.trim().toLowerCase();
+  const quantityKey = (quantity || '').trim().toLowerCase();
+
   try {
+    // 0. Checa cache de favoritos no MongoDB
+    try {
+      const cached = await FavoriteFood.findOne({ foodKey, quantityKey });
+      if (cached) {
+        console.log(`[Calories] Fonte: cache (favorito) para "${food}"`);
+        return res.json({
+          food: cached.food,
+          quantity: cached.quantity,
+          source: cached.source,
+          nutrients: cached.nutrients,
+          favorited: true,
+          foodKey,
+          quantityKey,
+        });
+      }
+    } catch {
+      // MongoDB not connected, skip cache
+    }
+
     // 1. Tenta buscar da API Edamam
     const edamamResult = await getNutritionFromEdamam(food, quantity || '');
     if (edamamResult) {
       console.log(`[Calories] Fonte: Edamam para "${food}"`);
-      return res.json(edamamResult);
+      return res.json({ ...edamamResult, favorited: false, foodKey, quantityKey });
     }
 
     // 2. Fallback para OpenAI se Edamam não encontrar
@@ -119,6 +142,9 @@ Replace all 0 values with the actual nutritional data. The "value" field must be
       quantity: quantity || '1 porção padrão',
       source: 'openai',
       nutrients: nutritionData.nutrients,
+      favorited: false,
+      foodKey,
+      quantityKey,
     });
   } catch (error) {
     console.error('Error:', error);
