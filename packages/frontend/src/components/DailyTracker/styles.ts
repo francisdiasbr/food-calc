@@ -228,3 +228,131 @@ export const EmptyText = styled.div`
   padding: 10px 0;
   text-align: center;
 `;
+
+/* --- Parse Meals --- */
+
+export const Divider = styled.div`
+  align-items: center;
+  color: #999;
+  display: flex;
+  font-size: 0.85rem;
+  gap: 12px;
+  margin: 20px 0;
+
+  &::before,
+  &::after {
+    border-top: 1px solid #e0e0e0;
+    content: '';
+    flex: 1;
+  }
+`;
+
+export const TextAreaWrapper = styled.div`
+  textarea {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 15px;
+    min-height: 80px;
+    padding: 12px;
+    resize: vertical;
+    transition: border-color 0.2s;
+    width: 100%;
+
+    &:focus {
+      border-color: #8b5cf6;
+      outline: none;
+    }
+  }
+`;
+
+export const ParseButton = styled.button`
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 10px;
+  padding: 12px 24px;
+  width: 100%;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+`;
+
+export const ParsedList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+`;
+
+export const ParsedItem = styled.div`
+  align-items: center;
+  background: #f5f3ff;
+  border: 1px solid #e9e5ff;
+  border-radius: 8px;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 10px 14px;
+
+  span {
+    color: #333;
+    flex: 1;
+    font-size: 0.95rem;
+  }
+`;
+
+export const ParsedItemRemove = styled.button`
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 4px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #ef4444;
+  }
+`;
+
+export const AddAllButton = styled.button`
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 10px;
+  padding: 12px 24px;
+  width: 100%;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+`;
+
+export const ProgressText = styled.div`
+  color: #7c3aed;
+  font-size: 0.9rem;
+  margin-top: 10px;
+  text-align: center;
+`;

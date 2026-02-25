@@ -112,6 +112,11 @@ function NutritionLabel({ title, subtitle, calories, nutrients, headerRight }: {
   );
 }
 
+interface ParsedItem {
+  food: string;
+  quantity: string;
+}
+
 function DailyTracker() {
   const [food, setFood] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -121,6 +126,13 @@ function DailyTracker() {
   const [adding, setAdding] = useState(false);
   const [meals, setMeals] = useState<DailyMealEntry[]>([]);
   const [loadingMeals, setLoadingMeals] = useState(true);
+
+  // Parse meals states
+  const [freeText, setFreeText] = useState('');
+  const [parsing, setParsing] = useState(false);
+  const [parsedItems, setParsedItems] = useState<ParsedItem[]>([]);
+  const [addingAll, setAddingAll] = useState(false);
+  const [addProgress, setAddProgress] = useState('');
 
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
   const today = getTodayDate();
@@ -213,6 +225,88 @@ function DailyTracker() {
     }
   };
 
+  const handleParse = async () => {
+    if (!freeText.trim() || parsing) return;
+    setParsing(true);
+    setError('');
+    setParsedItems([]);
+
+    try {
+      const response = await fetch(`${base}/api/parse-meals`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: freeText.trim() }),
+      });
+
+      if (!response.ok) throw new Error('Failed to parse');
+      const data: { items: ParsedItem[] } = await response.json();
+      setParsedItems(data.items);
+    } catch {
+      setError('Erro ao interpretar refeição.');
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleRemoveParsed = (index: number) => {
+    setParsedItems(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleAddAll = async () => {
+    if (parsedItems.length === 0 || addingAll) return;
+    setAddingAll(true);
+    setError('');
+
+    const newMeals: DailyMealEntry[] = [];
+
+    for (let i = 0; i < parsedItems.length; i++) {
+      const item = parsedItems[i];
+      setAddProgress(`Buscando ${i + 1} de ${parsedItems.length}: ${item.food}...`);
+
+      // Delay between items to respect Edamam free tier (10 req/min)
+      if (i > 0) await new Promise(r => setTimeout(r, 6000));
+
+      try {
+        const body: Record<string, string> = { food: item.food };
+        if (item.quantity) body.quantity = item.quantity;
+
+        const calRes = await fetch(`${base}/api/calories`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        if (!calRes.ok) continue;
+        const nutrition: NutritionResult = await calRes.json();
+
+        const mealRes = await fetch(`${base}/api/daily-meals`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            date: today,
+            food: nutrition.food,
+            quantity: nutrition.quantity,
+            source: nutrition.source,
+            nutrients: nutrition.nutrients,
+          }),
+        });
+
+        if (mealRes.ok) {
+          const newMeal: DailyMealEntry = await mealRes.json();
+          newMeals.push(newMeal);
+        }
+      } catch {
+        // skip failed item, continue with the rest
+      }
+    }
+
+    setMeals(prev => [...prev, ...newMeals]);
+    setParsedItems([]);
+    setFreeText('');
+    setAddProgress('');
+    setAddingAll(false);
+  };
+
   const totals = computeTotals(meals);
   const totalCalories = getNutrient({ food: '', quantity: '', nutrients: totals }, 'calories');
 
@@ -274,6 +368,44 @@ function DailyTracker() {
             </S.AddButton>
           </S.PreviewCard>
         )}
+
+        <S.Divider>ou descreva sua refeição</S.Divider>
+
+        <S.TextAreaWrapper>
+          <textarea
+            value={freeText}
+            onChange={(e) => setFreeText(e.target.value)}
+            placeholder="Ex: comi banana, 200g de arroz com feijão e um suco de laranja"
+          />
+        </S.TextAreaWrapper>
+
+        <S.ParseButton onClick={handleParse} disabled={parsing || !freeText.trim()}>
+          {parsing ? 'Interpretando...' : 'Interpretar refeição'}
+        </S.ParseButton>
+
+        {parsedItems.length > 0 && (
+          <>
+            <S.ParsedList>
+              {parsedItems.map((item, i) => (
+                <S.ParsedItem key={i}>
+                  <span>
+                    <strong>{item.food}</strong>
+                    {item.quantity && ` — ${item.quantity}`}
+                  </span>
+                  <S.ParsedItemRemove onClick={() => handleRemoveParsed(i)}>
+                    &times;
+                  </S.ParsedItemRemove>
+                </S.ParsedItem>
+              ))}
+            </S.ParsedList>
+
+            <S.AddAllButton onClick={handleAddAll} disabled={addingAll}>
+              {addingAll ? 'Adicionando...' : `Adicionar todos (${parsedItems.length})`}
+            </S.AddAllButton>
+          </>
+        )}
+
+        {addProgress && <S.ProgressText>{addProgress}</S.ProgressText>}
       </S.SearchCard>
 
       {/* Totals — Nutrition Facts label */}
