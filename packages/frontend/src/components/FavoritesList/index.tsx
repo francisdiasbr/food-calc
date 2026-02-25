@@ -1,0 +1,205 @@
+import { useState, useEffect } from 'react';
+import { Nutrient } from '../../types';
+import * as S from './styles';
+import * as NL from '../NutritionLookup/styles';
+
+interface FavoriteEntry {
+  _id: string;
+  foodKey: string;
+  quantityKey: string;
+  food: string;
+  quantity: string;
+  source?: string;
+  nutrients: Nutrient[];
+}
+
+const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+
+const formatValue = (n: Nutrient) => {
+  if (n.key === 'calories') return String(Math.round(n.value));
+  if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
+  return `${Math.round(n.value)} ${n.unit}`;
+};
+
+function NutritionLabel({ food, quantity, calories, nutrients }: {
+  food: string;
+  quantity: string;
+  calories: number;
+  nutrients: Nutrient[];
+}) {
+  const otherNutrients = nutrients.filter(n => n.key !== 'calories');
+
+  return (
+    <NL.Label>
+      <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+      <NL.ThinDivider />
+      <NL.ServingInfo>
+        <strong>{food} — {quantity}</strong>
+      </NL.ServingInfo>
+      <NL.ThickDivider />
+
+      <NL.CalorieRow>
+        <div>
+          <NL.CalorieLabel>Total</NL.CalorieLabel>
+          <br />
+          <NL.CalorieAmount>Calorias</NL.CalorieAmount>
+        </div>
+        <NL.CalorieAmount>{Math.round(calories)}</NL.CalorieAmount>
+      </NL.CalorieRow>
+      <NL.MediumDivider />
+
+      <NL.DvHeader>% Valor Diário*</NL.DvHeader>
+      <NL.ThinDivider />
+
+      {otherNutrients.map(n => {
+        const isBold = boldKeys.has(n.key);
+        const isIndent = indentKeys.has(n.key);
+        const isFirstMicro = n.key === 'vitaminA';
+
+        return (
+          <div key={n.key}>
+            {isFirstMicro && <NL.ThickDivider />}
+            <NL.NutrientRow $indent={isIndent}>
+              <NL.NutrientLeft $bold={isBold}>
+                {n.label} {formatValue(n)}
+              </NL.NutrientLeft>
+              <NL.NutrientDv $bold={isBold}>
+                {n.percent > 0 ? `${n.percent} %` : n.dv > 0 ? '0 %' : '-'}
+              </NL.NutrientDv>
+            </NL.NutrientRow>
+          </div>
+        );
+      })}
+
+      <NL.MediumDivider />
+      <NL.Footer>
+        *Valores Diários baseados em uma dieta de 2.000 kcal.
+      </NL.Footer>
+    </NL.Label>
+  );
+}
+
+function FavoritesList() {
+  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+
+  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+  useEffect(() => {
+    const fetchFavorites = async () => {
+      try {
+        const response = await fetch(`${base}/api/favorites`);
+        if (!response.ok) throw new Error('Failed to fetch');
+        const data = await response.json();
+        setFavorites(data);
+      } catch {
+        setError('Erro ao carregar favoritos.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchFavorites();
+  }, [base]);
+
+  const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
+
+  const toggleExpand = (fav: FavoriteEntry) => {
+    const key = composeKey(fav);
+    setExpandedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const handleRemove = async (e: React.MouseEvent, fav: FavoriteEntry) => {
+    e.stopPropagation();
+    const key = composeKey(fav);
+    if (removingIds.has(key)) return;
+
+    setRemovingIds(prev => new Set(prev).add(key));
+
+    try {
+      const response = await fetch(`${base}/api/favorites`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
+      });
+
+      if (response.ok) {
+        setFavorites(prev => prev.filter(f => composeKey(f) !== key));
+        setExpandedIds(prev => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setRemovingIds(prev => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  };
+
+  if (loading) return <S.LoadingText>Carregando favoritos...</S.LoadingText>;
+  if (error) return <S.ErrorText>{error}</S.ErrorText>;
+  if (favorites.length === 0) return <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>;
+
+  return (
+    <S.Container>
+      <S.ListCard>
+        {favorites.map(fav => {
+          const key = composeKey(fav);
+          const expanded = expandedIds.has(key);
+          const calories = fav.nutrients.find(n => n.key === 'calories');
+
+          return (
+            <S.FavoriteRow key={key}>
+              <S.FavoriteHeader onClick={() => toggleExpand(fav)}>
+                <S.UnfavoriteButton
+                  onClick={(e) => handleRemove(e, fav)}
+                  disabled={removingIds.has(key)}
+                  title="Remover dos favoritos"
+                >
+                  ★
+                </S.UnfavoriteButton>
+                <S.FoodName>{fav.food}</S.FoodName>
+                <S.Quantity>{fav.quantity}</S.Quantity>
+                {fav.source && (
+                  <S.SourceBadge $source={fav.source}>
+                    {fav.source === 'edamam' ? 'Edamam' : 'OpenAI'}
+                  </S.SourceBadge>
+                )}
+                <S.CalorieBadge>
+                  {calories ? Math.round(calories.value) : 0} kcal
+                </S.CalorieBadge>
+                <S.ChevronIcon $expanded={expanded}>▼</S.ChevronIcon>
+              </S.FavoriteHeader>
+              <S.ExpandedContent $expanded={expanded}>
+                <S.LabelWrapper>
+                  <NutritionLabel
+                    food={fav.food}
+                    quantity={fav.quantity}
+                    calories={calories?.value ?? 0}
+                    nutrients={fav.nutrients}
+                  />
+                </S.LabelWrapper>
+              </S.ExpandedContent>
+            </S.FavoriteRow>
+          );
+        })}
+      </S.ListCard>
+    </S.Container>
+  );
+}
+
+export default FavoritesList;
