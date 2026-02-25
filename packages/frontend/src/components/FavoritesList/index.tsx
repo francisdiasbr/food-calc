@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Nutrient } from '../../types';
 import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
@@ -86,6 +86,10 @@ function FavoritesList() {
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingFavRef = useRef<FavoriteEntry | null>(null);
 
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -150,12 +154,84 @@ function FavoritesList() {
     }
   };
 
+  const triggerFileInput = (fav: FavoriteEntry) => {
+    pendingFavRef.current = fav;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const fav = pendingFavRef.current;
+    if (file && fav) handleImageUpload(fav, file);
+    e.target.value = '';
+  };
+
+  const handleImageUpload = async (fav: FavoriteEntry, file: File) => {
+    const key = composeKey(fav);
+    setUploadingId(key);
+
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const extractRes = await fetch(`${base}/api/nutrition-from-image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: dataUrl }),
+      });
+
+      if (!extractRes.ok) throw new Error('Failed to extract');
+      const { nutrients, quantity } = await extractRes.json();
+
+      const updatedFav = {
+        food: fav.food,
+        foodKey: fav.foodKey,
+        quantity: quantity || fav.quantity,
+        quantityKey: fav.quantityKey,
+        source: 'manual',
+        nutrients,
+      };
+
+      const saveRes = await fetch(`${base}/api/favorites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedFav),
+      });
+
+      if (!saveRes.ok) throw new Error('Failed to save');
+
+      setFavorites(prev =>
+        prev.map(f =>
+          composeKey(f) === key
+            ? { ...f, nutrients, source: 'manual', quantity: updatedFav.quantity }
+            : f
+        )
+      );
+    } catch (err) {
+      console.error('Image upload error:', err);
+    } finally {
+      setUploadingId(null);
+      pendingFavRef.current = null;
+    }
+  };
+
   if (loading) return <S.LoadingText>Carregando favoritos...</S.LoadingText>;
   if (error) return <S.ErrorText>{error}</S.ErrorText>;
   if (favorites.length === 0) return <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>;
 
   return (
     <S.Container>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
       <S.ListCard>
         {favorites.map(fav => {
           const key = composeKey(fav);
@@ -176,7 +252,7 @@ function FavoritesList() {
                 <S.Quantity>{fav.quantity}</S.Quantity>
                 {fav.source && (
                   <S.SourceBadge $source={fav.source}>
-                    {fav.source === 'edamam' ? 'Edamam' : 'OpenAI'}
+                    {fav.source === 'edamam' ? 'Edamam' : fav.source === 'manual' ? 'Manual' : 'OpenAI'}
                   </S.SourceBadge>
                 )}
                 <S.CalorieBadge>
@@ -193,6 +269,17 @@ function FavoritesList() {
                     nutrients={fav.nutrients}
                   />
                 </S.LabelWrapper>
+                <S.PhotoButtonRow>
+                  <S.PhotoButton
+                    onClick={() => triggerFileInput(fav)}
+                    disabled={uploadingId === key}
+                  >
+                    {uploadingId === key ? 'Analisando...' : 'Atualizar via foto'}
+                  </S.PhotoButton>
+                  {uploadingId === key && (
+                    <S.UploadingText>Analisando imagem...</S.UploadingText>
+                  )}
+                </S.PhotoButtonRow>
               </S.ExpandedContent>
             </S.FavoriteRow>
           );

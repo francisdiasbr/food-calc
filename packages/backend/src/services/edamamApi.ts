@@ -212,6 +212,53 @@ async function fetchNutritionData(ingredientText: string): Promise<EdamamNutriti
 /**
  * Formata o resultado de nutrientes no formato flat array
  */
+const MEASURE_PT: Record<string, string> = {
+  'whole': 'unidade',
+  'unit': 'unidade',
+  'serving': 'porção',
+  'slice': 'fatia',
+  'piece': 'pedaço',
+  'cup': 'xícara',
+  'tablespoon': 'colher de sopa',
+  'teaspoon': 'colher de chá',
+  'ounce': 'onça',
+  'pound': 'libra',
+  'clove': 'dente',
+  'leaf': 'folha',
+  'stalk': 'talo',
+  'bunch': 'maço',
+  'head': 'cabeça',
+  'medium': 'médio',
+  'large': 'grande',
+  'small': 'pequeno',
+  'can': 'lata',
+  'bottle': 'garrafa',
+  'packet': 'pacote',
+  'bag': 'saco',
+  'box': 'caixa',
+  'container': 'pote',
+  'ear': 'espiga',
+  'strip': 'tira',
+  'fillet': 'filé',
+  'breast': 'peito',
+  'thigh': 'coxa',
+  'wing': 'asa',
+  'leg': 'perna',
+  'link': 'unidade',
+};
+
+function translateMeasure(measure: string): string {
+  const lower = measure.toLowerCase().trim();
+  // Tenta match exato
+  if (MEASURE_PT[lower]) return MEASURE_PT[lower];
+  // Tenta match parcial (ex: "Whole" → "whole")
+  for (const [en, pt] of Object.entries(MEASURE_PT)) {
+    if (lower.includes(en)) return pt;
+  }
+  // Não traduzido — retorna original
+  return measure;
+}
+
 function formatNutritionResult(data: EdamamNutritionResponse): { nutrients: Nutrient[]; parsedQuantity: string } | null {
   const parsed = data.ingredients?.[0]?.parsed?.[0];
 
@@ -224,10 +271,11 @@ function formatNutritionResult(data: EdamamNutritionResponse): { nutrients: Nutr
     return null;
   }
 
-  // Monta a porção interpretada pela Edamam
+  // Monta a porção interpretada pela Edamam (traduzida para PT-BR)
   const weight = parsed ? Math.round(parsed.weight) : Math.round(data.totalWeight || 0);
-  const parsedQuantity = parsed?.quantity && parsed?.measure
-    ? `${parsed.quantity} ${parsed.measure} (${weight}g)`
+  const measurePt = parsed?.measure ? translateMeasure(parsed.measure) : null;
+  const parsedQuantity = parsed?.quantity && measurePt
+    ? `${parsed.quantity} ${measurePt} (${weight}g)`
     : `${weight}g`;
 
   // Extrai valores brutos do Edamam
@@ -315,7 +363,7 @@ export async function getNutritionFromEdamam(food: string, quantity: string): Pr
 
     return {
       food,
-      quantity: quantity || nutrition.parsedQuantity,
+      quantity: nutrition.parsedQuantity,
       source: 'edamam',
       nutrients: nutrition.nutrients,
     };

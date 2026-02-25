@@ -202,9 +202,9 @@ export const NutrientDv = styled.span<{ $bold?: boolean }>`
 `;
 
 export const SourceBadge = styled.span<{ $source?: string }>`
-  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : '#fef3c7'};
+  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : props.$source === 'manual' ? '#dcfce7' : '#fef3c7'};
   border-radius: 4px;
-  color: ${props => props.$source === 'edamam' ? '#0369a1' : '#92400e'};
+  color: ${props => props.$source === 'edamam' ? '#0369a1' : props.$source === 'manual' ? '#16a34a' : '#92400e'};
   display: inline-block;
   font-size: 0.7rem;
   font-weight: 700;

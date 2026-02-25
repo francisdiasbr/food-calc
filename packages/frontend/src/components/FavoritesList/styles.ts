@@ -56,9 +56,9 @@ export const CalorieBadge = styled.span`
 `;
 
 export const SourceBadge = styled.span<{ $source?: string }>`
-  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : '#fef3c7'};
+  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : props.$source === 'manual' ? '#dcfce7' : '#fef3c7'};
   border-radius: 4px;
-  color: ${props => props.$source === 'edamam' ? '#0369a1' : '#92400e'};
+  color: ${props => props.$source === 'edamam' ? '#0369a1' : props.$source === 'manual' ? '#16a34a' : '#92400e'};
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -126,4 +126,37 @@ export const ErrorText = styled.div`
   color: #c00;
   padding: 12px;
   text-align: center;
+`;
+
+export const PhotoButtonRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 16px;
+`;
+
+export const PhotoButton = styled.button`
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+`;
+
+export const UploadingText = styled.span`
+  color: #7c3aed;
+  font-size: 0.85rem;
 `;
