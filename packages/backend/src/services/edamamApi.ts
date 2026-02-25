@@ -1,9 +1,50 @@
 // Edamam Nutrition Analysis API Service
 // Docs: https://developer.edamam.com/edamam-nutrition-api
 
+import OpenAI from 'openai';
+
 const EDAMAM_API_BASE = 'https://api.edamam.com/api/nutrition-data';
 const APP_ID = () => process.env.EDAMAM_APP_ID || '';
 const APP_KEY = () => process.env.EDAMAM_APP_KEY || '';
+
+let openai: OpenAI;
+function getOpenAI() {
+  if (!openai) {
+    openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+  return openai;
+}
+
+/**
+ * Traduz texto de alimento PT-BR → inglês para a Edamam API.
+ * Retorna null se não conseguir traduzir.
+ */
+async function translateToEnglish(text: string): Promise<string | null> {
+  if (!process.env.OPENAI_API_KEY) return null;
+
+  try {
+    console.log(`[Tradução] Traduzindo: "${text}"`);
+    const start = Date.now();
+    const completion = await getOpenAI().chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: 'You receive a food ingredient text that may be in Portuguese or English. If it is in Portuguese, translate it to English. If it is already in English, return it unchanged. Keep quantities and units. Reply with ONLY the text in English, nothing else.',
+        },
+        { role: 'user', content: text },
+      ],
+      temperature: 0,
+      max_tokens: 100,
+    });
+    const result = completion.choices[0]?.message?.content?.trim() || null;
+    console.log(`[Tradução] Resultado: "${result}" (${Date.now() - start}ms)`);
+    return result;
+  } catch (error) {
+    console.error('[Tradução] Erro:', error);
+    return null;
+  }
+}
 
 interface NutrientDef {
   key: string;
@@ -110,8 +151,8 @@ interface EdamamNutritionResponse {
 function buildIngredientString(food: string, quantity: string): string {
   const q = quantity.toLowerCase().trim();
 
-  // Sem quantidade — prefixar com "1" para a Edamam interpretar como 1 unidade
-  if (!q) return `1 ${food}`;
+  // Sem quantidade — usar "100g" como default (funciona para contáveis e não-contáveis)
+  if (!q) return `100g ${food}`;
 
   // Se a quantidade já contém o nome do alimento, usa direto
   if (q.includes(food.toLowerCase())) {
@@ -157,7 +198,11 @@ async function fetchNutritionData(ingredientText: string): Promise<EdamamNutriti
   const url = `${EDAMAM_API_BASE}?app_id=${APP_ID()}&app_key=${APP_KEY()}&ingr=${encodeURIComponent(ingredientText)}`;
 
   const response = await fetch(url);
+
   if (!response.ok) {
+    if (response.status === 429) {
+      console.log('[Edamam] Rate limit atingido (cota diária ou por minuto), pulando para fallback');
+    }
     throw new Error(`Edamam API error: ${response.status} ${response.statusText}`);
   }
 
@@ -221,6 +266,9 @@ interface NutritionResponse {
   nutrients: Nutrient[];
 }
 
+// Pula Edamam temporariamente após rate limit (429)
+let rateLimitedUntil = 0;
+
 export async function getNutritionFromEdamam(food: string, quantity: string): Promise<NutritionResponse | null> {
   const appId = APP_ID();
   const appKey = APP_KEY();
@@ -230,12 +278,22 @@ export async function getNutritionFromEdamam(food: string, quantity: string): Pr
     return null;
   }
 
+  // Pula se ainda em rate limit (evita tradução desnecessária)
+  if (Date.now() < rateLimitedUntil) {
+    console.log('[Edamam] Rate limit ativo, pulando para fallback');
+    return null;
+  }
+
   try {
     const ingredientText = buildIngredientString(food, quantity);
-    console.log(`[Edamam] Buscando: "${ingredientText}"`);
+
+    // Traduz PT-BR → inglês para a Edamam API
+    const translated = await translateToEnglish(ingredientText);
+    const queryText = translated || ingredientText;
+    console.log(`[Edamam] Buscando: "${queryText}"${translated ? ` (traduzido de "${ingredientText}")` : ''}`);
 
     const start = Date.now();
-    const data = await fetchNutritionData(ingredientText);
+    const data = await fetchNutritionData(queryText);
     const elapsed = Date.now() - start;
 
     console.log(`[Edamam] Resposta em ${elapsed}ms`);
@@ -262,7 +320,13 @@ export async function getNutritionFromEdamam(food: string, quantity: string): Pr
       nutrients: nutrition.nutrients,
     };
   } catch (error) {
-    console.error('[Edamam] Erro ao buscar dados:', error);
+    // Se for 429, pausa Edamam por 10 minutos (evita chamadas e traduções inúteis)
+    if (error instanceof Error && error.message.includes('429')) {
+      rateLimitedUntil = Date.now() + 10 * 60 * 1000;
+      console.log('[Edamam] Rate limit atingido, pausando por 10 minutos');
+    } else {
+      console.error('[Edamam] Erro ao buscar dados:', error);
+    }
     return null;
   }
 }
