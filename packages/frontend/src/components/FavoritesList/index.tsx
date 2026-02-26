@@ -87,6 +87,8 @@ function FavoritesList() {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
+  const [editNameValue, setEditNameValue] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFavRef = useRef<FavoriteEntry | null>(null);
@@ -151,6 +153,37 @@ function FavoritesList() {
         next.delete(key);
         return next;
       });
+    }
+  };
+
+  const startEditName = (e: React.MouseEvent, fav: FavoriteEntry) => {
+    e.stopPropagation();
+    const key = composeKey(fav);
+    setEditingNameKey(key);
+    setEditNameValue(fav.food);
+  };
+
+  const handleRenameSubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const newName = editNameValue.trim();
+    if (!newName) return;
+
+    try {
+      const response = await fetch(`${base}/api/favorites`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, food: newName }),
+      });
+
+      if (response.ok) {
+        const key = composeKey(fav);
+        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, food: newName } : f));
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setEditingNameKey(null);
     }
   };
 
@@ -248,7 +281,23 @@ function FavoritesList() {
                 >
                   ★
                 </S.UnfavoriteButton>
-                <S.FoodName>{fav.food}</S.FoodName>
+                {editingNameKey === key ? (
+                  <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
+                    <S.FoodNameInput
+                      type="text"
+                      value={editNameValue}
+                      onChange={(e) => setEditNameValue(e.target.value)}
+                      autoFocus
+                      onBlur={() => setEditingNameKey(null)}
+                    />
+                    <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                  </S.FoodNameEditForm>
+                ) : (
+                  <>
+                    <S.FoodName>{fav.food}</S.FoodName>
+                    <S.EditIcon onClick={(e) => startEditName(e, fav)} title="Renomear">&#9998;</S.EditIcon>
+                  </>
+                )}
                 <S.Quantity>{fav.quantity}</S.Quantity>
                 {fav.source && (
                   <S.SourceBadge $source={fav.source}>

@@ -60,6 +60,34 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food: string }>, res: Response) => {
+  const { foodKey, quantityKey, food } = req.body;
+
+  if (!foodKey || !food) {
+    res.status(400).json({ error: 'foodKey and food are required' });
+    return;
+  }
+
+  try {
+    const updated = await FavoriteFood.findOneAndUpdate(
+      { foodKey, quantityKey },
+      { food },
+      { new: true }
+    );
+
+    if (!updated) {
+      res.status(404).json({ error: 'Favorite not found' });
+      return;
+    }
+
+    console.log(`[Favorites] Renamed: "${foodKey}" → "${food}"`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('[Favorites] Error renaming:', error);
+    res.status(500).json({ error: 'Failed to rename favorite' });
+  }
+});
+
 router.delete('/', async (req: Request<{}, {}, DeleteRequest>, res: Response) => {
   const { foodKey, quantityKey } = req.body;
 

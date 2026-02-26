@@ -102,6 +102,67 @@ export const ResultContainer = styled.div`
   width: 100%;
 `;
 
+export const ResultWithImage = styled.div`
+  align-items: flex-start;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+
+  @media (max-width: 700px) {
+    flex-direction: column;
+    align-items: center;
+  }
+`;
+
+export const ImagePreview = styled.img`
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  max-height: 500px;
+  max-width: 280px;
+  object-fit: contain;
+
+  @media (max-width: 700px) {
+    max-width: 100%;
+  }
+`;
+
+export const Divider = styled.div`
+  align-items: center;
+  color: #999;
+  display: flex;
+  font-size: 0.85rem;
+  gap: 12px;
+  margin: 20px 0;
+
+  &::before,
+  &::after {
+    border-top: 1px solid #e0e0e0;
+    content: '';
+    flex: 1;
+  }
+`;
+
+export const PhotoButton = styled.button`
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 24px;
+  width: 100%;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+`;
+
 export const Error = styled.div`
   background: #fee;
   border: 1px solid #fcc;

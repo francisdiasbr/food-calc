@@ -11,14 +11,14 @@ function App() {
     <S.AppContainer>
       <h1>Calculadora de Calorias</h1>
       <S.TabBar>
+        <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
+          Favoritos
+        </S.Tab>
         <S.Tab $active={activeTab === 'lookup'} onClick={() => setActiveTab('lookup')}>
           Info Nutricional
         </S.Tab>
         <S.Tab $active={activeTab === 'daily'} onClick={() => setActiveTab('daily')}>
           O que comi hoje?
-        </S.Tab>
-        <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
-          Favoritos
         </S.Tab>
       </S.TabBar>
       {activeTab === 'lookup' && <NutritionLookup />}

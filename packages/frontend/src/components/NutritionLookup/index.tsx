@@ -1,20 +1,24 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
 import * as S from './styles';
 
 function NutritionLookup() {
   const [food, setFood] = useState('');
   const [loading, setLoading] = useState(false);
+  const [imageLoading, setImageLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<NutritionResult | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [editingQuantity, setEditingQuantity] = useState(false);
   const [customQuantity, setCustomQuantity] = useState('');
   const [favoriting, setFavoriting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchNutrition = async (foodText: string, quantity?: string) => {
     setLoading(true);
     setError('');
     setResult(null);
+    setImagePreview(null);
     setEditingQuantity(false);
 
     try {
@@ -50,6 +54,55 @@ function NutritionLookup() {
     e.preventDefault();
     if (!customQuantity.trim() || !food.trim()) return;
     await fetchNutrition(food.trim(), customQuantity.trim());
+  };
+
+  const handleImageUpload = async (file: File) => {
+    setImageLoading(true);
+    setError('');
+    setResult(null);
+    setEditingQuantity(false);
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = reader.result as string;
+      setImagePreview(dataUrl);
+
+      try {
+        const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${base}/api/nutrition-from-image`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl }),
+        });
+
+        if (!response.ok) throw new Error('Failed to fetch');
+        const data = await response.json();
+
+        const foodName = food.trim() || 'Alimento (foto)';
+        const foodKey = foodName.toLowerCase().replace(/\s+/g, '_');
+        const quantity = data.quantity || 'porção';
+        const quantityKey = quantity.toLowerCase().replace(/\s+/g, '_');
+
+        const nutritionResult: NutritionResult = {
+          food: foodName,
+          quantity,
+          source: 'manual',
+          nutrients: data.nutrients,
+          favorited: false,
+          foodKey,
+          quantityKey,
+        };
+
+        setResult(nutritionResult);
+        setCustomQuantity(quantity);
+      } catch {
+        setError('Erro ao extrair informações da imagem.');
+        setImagePreview(null);
+      } finally {
+        setImageLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleToggleFavorite = async () => {
@@ -120,10 +173,31 @@ function NutritionLookup() {
               )}
             </S.InputWrapper>
           </S.FormGroup>
-          <S.SearchButton type="submit" disabled={loading}>
+          <S.SearchButton type="submit" disabled={loading || imageLoading}>
             {loading ? 'Buscando...' : 'Buscar'}
           </S.SearchButton>
         </S.SearchForm>
+
+        <S.Divider>ou</S.Divider>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleImageUpload(file);
+            e.target.value = '';
+          }}
+        />
+        <S.PhotoButton
+          type="button"
+          disabled={loading || imageLoading}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {imageLoading ? 'Analisando imagem...' : 'Buscar via foto da tabela'}
+        </S.PhotoButton>
 
         {error && <S.Error>{error}</S.Error>}
       </S.Container>
@@ -134,6 +208,8 @@ function NutritionLookup() {
 
         return (
           <S.ResultContainer>
+          <S.ResultWithImage>
+          {imagePreview && <S.ImagePreview src={imagePreview} alt="Tabela nutricional" />}
           <S.Label>
             <S.LabelTitle>Informação Nutricional</S.LabelTitle>
             <S.ThinDivider />
@@ -168,7 +244,7 @@ function NutritionLookup() {
                 <>
                   {' '}
                   <S.SourceBadge $source={result.source}>
-                    {result.source === 'edamam' ? 'Edamam' : 'OpenAI'}
+                    {result.source === 'edamam' ? 'Edamam' : result.source === 'manual' ? 'Manual' : 'OpenAI'}
                   </S.SourceBadge>
                 </>
               )}
@@ -213,6 +289,7 @@ function NutritionLookup() {
               *Valores Diários baseados em uma dieta de 2.000 kcal.
             </S.Footer>
           </S.Label>
+          </S.ResultWithImage>
           </S.ResultContainer>
         );
       })()}

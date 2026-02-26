@@ -40,6 +40,49 @@ export const FoodName = styled.span`
   font-size: 0.95rem;
 `;
 
+export const FoodNameEditForm = styled.form`
+  align-items: center;
+  display: inline-flex;
+  flex: 1;
+  gap: 4px;
+`;
+
+export const FoodNameInput = styled.input`
+  border: 1px solid #8b5cf6;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  width: 100%;
+`;
+
+export const FoodNameEditBtn = styled.button`
+  background: #8b5cf6;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  white-space: nowrap;
+`;
+
+export const EditIcon = styled.button`
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0 2px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #8b5cf6;
+  }
+`;
+
 export const Quantity = styled.span`
   color: #666;
   font-size: 0.85rem;
