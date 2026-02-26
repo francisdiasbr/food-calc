@@ -10,6 +10,7 @@ interface FavoriteEntry {
   food: string;
   quantity: string;
   source?: string;
+  image?: string;
   nutrients: Nutrient[];
 }
 
@@ -242,6 +243,7 @@ function FavoritesList() {
           quantity: newQty,
           quantityKey: newQuantityKey,
           source: fav.source,
+          image: fav.image,
           nutrients: newNutrients,
         }),
       });
@@ -304,6 +306,7 @@ function FavoritesList() {
         quantity: quantity || fav.quantity,
         quantityKey: fav.quantityKey,
         source: 'manual',
+        image: dataUrl,
         nutrients,
       };
 
@@ -318,7 +321,7 @@ function FavoritesList() {
       setFavorites(prev =>
         prev.map(f =>
           composeKey(f) === key
-            ? { ...f, nutrients, source: 'manual', quantity: updatedFav.quantity }
+            ? { ...f, nutrients, source: 'manual', image: dataUrl, quantity: updatedFav.quantity }
             : f
         )
       );
@@ -406,12 +409,15 @@ function FavoritesList() {
               </S.FavoriteHeader>
               <S.ExpandedContent $expanded={expanded}>
                 <S.LabelWrapper>
-                  <NutritionLabel
-                    food={fav.food}
-                    quantity={fav.quantity}
-                    calories={calories?.value ?? 0}
-                    nutrients={fav.nutrients}
-                  />
+                  <NL.ResultWithImage>
+                    {fav.image && <NL.ImagePreview src={fav.image} alt="Tabela nutricional" />}
+                    <NutritionLabel
+                      food={fav.food}
+                      quantity={fav.quantity}
+                      calories={calories?.value ?? 0}
+                      nutrients={fav.nutrients}
+                    />
+                  </NL.ResultWithImage>
                 </S.LabelWrapper>
                 <S.PhotoButtonRow>
                   <S.PhotoButton

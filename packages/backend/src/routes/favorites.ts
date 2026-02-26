@@ -7,6 +7,7 @@ interface FavoriteRequest {
   food: string;
   quantity: string;
   source?: string;
+  image?: string;
   foodKey?: string;
   quantityKey?: string;
   nutrients: Array<{
@@ -35,7 +36,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, nutrients } = req.body;
+  const { food, quantity, source, image, nutrients } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -48,7 +49,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   try {
     await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
-      { foodKey, quantityKey, food, quantity, source, nutrients },
+      { foodKey, quantityKey, food, quantity, source, image, nutrients },
       { upsert: true, new: true }
     );
 

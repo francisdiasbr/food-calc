@@ -12,6 +12,7 @@ export interface NutritionResult {
   quantity: string;
   source?: 'edamam' | 'openai' | 'manual';
   nutrients: Nutrient[];
+  image?: string;
   favorited?: boolean;
   foodKey?: string;
   quantityKey?: string;

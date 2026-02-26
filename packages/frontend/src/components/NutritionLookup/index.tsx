@@ -88,6 +88,7 @@ function NutritionLookup() {
           quantity,
           source: 'manual',
           nutrients: data.nutrients,
+          image: dataUrl,
           favorited: false,
           foodKey,
           quantityKey,
@@ -126,6 +127,7 @@ function NutritionLookup() {
             food: result.food,
             quantity: result.quantity,
             source: result.source,
+            image: result.image,
             nutrients: result.nutrients,
             foodKey: result.foodKey,
             quantityKey: result.quantityKey,
@@ -209,7 +211,7 @@ function NutritionLookup() {
         return (
           <S.ResultContainer>
           <S.ResultWithImage>
-          {imagePreview && <S.ImagePreview src={imagePreview} alt="Tabela nutricional" />}
+          {(imagePreview || result.image) && <S.ImagePreview src={(imagePreview || result.image)!} alt="Tabela nutricional" />}
           <S.Label>
             <S.LabelTitle>Informação Nutricional</S.LabelTitle>
             <S.ThinDivider />
