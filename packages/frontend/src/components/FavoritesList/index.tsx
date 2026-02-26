@@ -10,9 +10,15 @@ interface FavoriteEntry {
   food: string;
   quantity: string;
   source?: string;
+  category?: string;
   image?: string;
   nutrients: Nutrient[];
 }
+
+const CATEGORIES = [
+  'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
+  'Industrializado', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
+];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
@@ -92,6 +98,8 @@ function FavoritesList() {
   const [editNameValue, setEditNameValue] = useState('');
   const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
+  const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
+  const [categorizingAll, setCategorizingAll] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFavRef = useRef<FavoriteEntry | null>(null);
@@ -103,7 +111,8 @@ function FavoritesList() {
       try {
         const response = await fetch(`${base}/api/favorites`);
         if (!response.ok) throw new Error('Failed to fetch');
-        const data = await response.json();
+        const data: FavoriteEntry[] = await response.json();
+        data.sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
         setFavorites(data);
       } catch {
         setError('Erro ao carregar favoritos.');
@@ -113,6 +122,14 @@ function FavoritesList() {
     };
     fetchFavorites();
   }, [base]);
+
+  // Close category dropdown on outside click
+  useEffect(() => {
+    if (!categoryDropdownKey) return;
+    const handleClick = () => setCategoryDropdownKey(null);
+    document.addEventListener('click', handleClick);
+    return () => document.removeEventListener('click', handleClick);
+  }, [categoryDropdownKey]);
 
   const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
 
@@ -243,6 +260,7 @@ function FavoritesList() {
           quantity: newQty,
           quantityKey: newQuantityKey,
           source: fav.source,
+          category: fav.category,
           image: fav.image,
           nutrients: newNutrients,
         }),
@@ -265,6 +283,58 @@ function FavoritesList() {
     } finally {
       setEditingQtyKey(null);
     }
+  };
+
+  const handleCategoryChange = async (fav: FavoriteEntry, newCategory: string) => {
+    const key = composeKey(fav);
+    setCategoryDropdownKey(null);
+
+    try {
+      const response = await fetch(`${base}/api/favorites`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, category: newCategory }),
+      });
+
+      if (response.ok) {
+        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category: newCategory } : f));
+      }
+    } catch {
+      // silently fail
+    }
+  };
+
+  const handleCategorizeAll = async () => {
+    const uncategorized = favorites.filter(f => !f.category);
+    if (uncategorized.length === 0) return;
+
+    setCategorizingAll(true);
+
+    for (const fav of uncategorized) {
+      try {
+        const catRes = await fetch(`${base}/api/categorize`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ food: fav.food }),
+        });
+
+        if (!catRes.ok) continue;
+        const { category } = await catRes.json();
+
+        await fetch(`${base}/api/favorites`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, category }),
+        });
+
+        const key = composeKey(fav);
+        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category } : f));
+      } catch {
+        // continue with next
+      }
+    }
+
+    setCategorizingAll(false);
   };
 
   const triggerFileInput = (fav: FavoriteEntry) => {
@@ -306,6 +376,7 @@ function FavoritesList() {
         quantity: quantity || fav.quantity,
         quantityKey: fav.quantityKey,
         source: 'manual',
+        category: fav.category,
         image: dataUrl,
         nutrients,
       };
@@ -337,8 +408,35 @@ function FavoritesList() {
   if (error) return <S.ErrorText>{error}</S.ErrorText>;
   if (favorites.length === 0) return <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>;
 
+  // Group by category
+  const grouped = new Map<string, FavoriteEntry[]>();
+  for (const fav of favorites) {
+    const cat = fav.category || 'Outros';
+    if (!grouped.has(cat)) grouped.set(cat, []);
+    grouped.get(cat)!.push(fav);
+  }
+
+  // Sort sections by CATEGORIES order
+  const sections = CATEGORIES
+    .filter(cat => grouped.has(cat))
+    .map(cat => ({ category: cat, items: grouped.get(cat)! }));
+
+  // Add any custom categories not in CATEGORIES
+  for (const [cat, items] of grouped) {
+    if (!CATEGORIES.includes(cat)) {
+      sections.push({ category: cat, items });
+    }
+  }
+
+  const hasUncategorized = favorites.some(f => !f.category);
+
   return (
     <S.Container>
+      {hasUncategorized && (
+        <S.CategorizeAllButton onClick={handleCategorizeAll} disabled={categorizingAll}>
+          {categorizingAll ? 'Categorizando...' : 'Categorizar todos'}
+        </S.CategorizeAllButton>
+      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -346,95 +444,123 @@ function FavoritesList() {
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
-      <S.ListCard>
-        {favorites.map(fav => {
-          const key = composeKey(fav);
-          const expanded = expandedIds.has(key);
-          const calories = fav.nutrients.find(n => n.key === 'calories');
+      {sections.map(({ category, items }) => (
+        <div key={category}>
+          <S.CategoryHeader $category={category}>{category}</S.CategoryHeader>
+          <S.ListCard>
+            {items.map(fav => {
+              const key = composeKey(fav);
+              const expanded = expandedIds.has(key);
+              const calories = fav.nutrients.find(n => n.key === 'calories');
 
-          return (
-            <S.FavoriteRow key={key}>
-              <S.FavoriteHeader onClick={() => toggleExpand(fav)}>
-                <S.UnfavoriteButton
-                  onClick={(e) => handleRemove(e, fav)}
-                  disabled={removingIds.has(key)}
-                  title="Remover dos favoritos"
-                >
-                  ★
-                </S.UnfavoriteButton>
-                {editingNameKey === key ? (
-                  <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
-                    <S.FoodNameInput
-                      type="text"
-                      value={editNameValue}
-                      onChange={(e) => setEditNameValue(e.target.value)}
-                      autoFocus
-                      onBlur={() => setEditingNameKey(null)}
-                    />
-                    <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                  </S.FoodNameEditForm>
-                ) : (
-                  <>
-                    <S.FoodName>{fav.food}</S.FoodName>
-                    <S.EditIcon onClick={(e) => startEditName(e, fav)} title="Renomear">&#9998;</S.EditIcon>
-                  </>
-                )}
-                {editingQtyKey === key ? (
-                  <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
-                    <S.FoodNameInput
-                      type="text"
-                      value={editQtyValue}
-                      onChange={(e) => setEditQtyValue(e.target.value)}
-                      autoFocus
-                      onBlur={() => setEditingQtyKey(null)}
-                      style={{ width: '120px', flex: 'none' }}
-                    />
-                    <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                  </S.FoodNameEditForm>
-                ) : (
-                  <>
-                    <S.Quantity>{fav.quantity}</S.Quantity>
-                    <S.EditIcon onClick={(e) => startEditQuantity(e, fav)} title="Alterar quantidade">&#9998;</S.EditIcon>
-                  </>
-                )}
-                {fav.source && (
-                  <S.SourceBadge $source={fav.source}>
-                    {fav.source === 'edamam' ? 'Edamam' : fav.source === 'manual' ? 'Manual' : 'OpenAI'}
-                  </S.SourceBadge>
-                )}
-                <S.CalorieBadge>
-                  {calories ? Math.round(calories.value) : 0} kcal
-                </S.CalorieBadge>
-                <S.ChevronIcon $expanded={expanded}>▼</S.ChevronIcon>
-              </S.FavoriteHeader>
-              <S.ExpandedContent $expanded={expanded}>
-                <S.LabelWrapper>
-                  <NL.ResultWithImage>
-                    {fav.image && <NL.ImagePreview src={fav.image} alt="Tabela nutricional" />}
-                    <NutritionLabel
-                      food={fav.food}
-                      quantity={fav.quantity}
-                      calories={calories?.value ?? 0}
-                      nutrients={fav.nutrients}
-                    />
-                  </NL.ResultWithImage>
-                </S.LabelWrapper>
-                <S.PhotoButtonRow>
-                  <S.PhotoButton
-                    onClick={() => triggerFileInput(fav)}
-                    disabled={uploadingId === key}
-                  >
-                    {uploadingId === key ? 'Analisando...' : 'Atualizar via foto'}
-                  </S.PhotoButton>
-                  {uploadingId === key && (
-                    <S.UploadingText>Analisando imagem...</S.UploadingText>
-                  )}
-                </S.PhotoButtonRow>
-              </S.ExpandedContent>
-            </S.FavoriteRow>
-          );
-        })}
-      </S.ListCard>
+              return (
+                <S.FavoriteRow key={key}>
+                  <S.FavoriteHeader onClick={() => toggleExpand(fav)}>
+                    <S.UnfavoriteButton
+                      onClick={(e) => handleRemove(e, fav)}
+                      disabled={removingIds.has(key)}
+                      title="Remover dos favoritos"
+                    >
+                      ★
+                    </S.UnfavoriteButton>
+                    <S.CategoryTagWrapper onClick={(e) => e.stopPropagation()}>
+                      <S.CategoryTag
+                        $category={fav.category || 'Outros'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCategoryDropdownKey(categoryDropdownKey === key ? null : key);
+                        }}
+                        title="Alterar categoria"
+                      >
+                        {fav.category || 'Outros'}
+                      </S.CategoryTag>
+                      {categoryDropdownKey === key && (
+                        <S.CategoryDropdown>
+                          {CATEGORIES.map(cat => (
+                            <S.CategoryOption
+                              key={cat}
+                              $active={cat === (fav.category || 'Outros')}
+                              onClick={() => handleCategoryChange(fav, cat)}
+                            >
+                              {cat}
+                            </S.CategoryOption>
+                          ))}
+                        </S.CategoryDropdown>
+                      )}
+                    </S.CategoryTagWrapper>
+                    {editingNameKey === key ? (
+                      <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
+                        <S.FoodNameInput
+                          type="text"
+                          value={editNameValue}
+                          onChange={(e) => setEditNameValue(e.target.value)}
+                          autoFocus
+                          onBlur={() => setEditingNameKey(null)}
+                        />
+                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                      </S.FoodNameEditForm>
+                    ) : (
+                      <>
+                        <S.FoodName>{fav.food}</S.FoodName>
+                        <S.EditIcon onClick={(e) => startEditName(e, fav)} title="Renomear">&#9998;</S.EditIcon>
+                      </>
+                    )}
+                    {editingQtyKey === key ? (
+                      <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
+                        <S.FoodNameInput
+                          type="text"
+                          value={editQtyValue}
+                          onChange={(e) => setEditQtyValue(e.target.value)}
+                          autoFocus
+                          onBlur={() => setEditingQtyKey(null)}
+                          style={{ width: '120px', flex: 'none' }}
+                        />
+                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                      </S.FoodNameEditForm>
+                    ) : (
+                      <>
+                        <S.Quantity>{fav.quantity}</S.Quantity>
+                        <S.EditIcon onClick={(e) => startEditQuantity(e, fav)} title="Alterar quantidade">&#9998;</S.EditIcon>
+                      </>
+                    )}
+                    <S.SourceBadge $source={fav.source || 'edamam'}>
+                      {fav.source === 'manual' ? 'Manual' : fav.source === 'openai' ? 'OpenAI' : 'Edamam'}
+                    </S.SourceBadge>
+                    <S.CalorieBadge>
+                      {calories ? Math.round(calories.value) : 0} kcal
+                    </S.CalorieBadge>
+                    <S.ChevronIcon $expanded={expanded}>▼</S.ChevronIcon>
+                  </S.FavoriteHeader>
+                  <S.ExpandedContent $expanded={expanded}>
+                    <S.LabelWrapper>
+                      <NL.ResultWithImage>
+                        {fav.image && <NL.ImagePreview src={fav.image} alt="Tabela nutricional" />}
+                        <NutritionLabel
+                          food={fav.food}
+                          quantity={fav.quantity}
+                          calories={calories?.value ?? 0}
+                          nutrients={fav.nutrients}
+                        />
+                      </NL.ResultWithImage>
+                    </S.LabelWrapper>
+                    <S.PhotoButtonRow>
+                      <S.PhotoButton
+                        onClick={() => triggerFileInput(fav)}
+                        disabled={uploadingId === key}
+                      >
+                        {uploadingId === key ? 'Analisando...' : 'Atualizar via foto'}
+                      </S.PhotoButton>
+                      {uploadingId === key && (
+                        <S.UploadingText>Analisando imagem...</S.UploadingText>
+                      )}
+                    </S.PhotoButtonRow>
+                  </S.ExpandedContent>
+                </S.FavoriteRow>
+              );
+            })}
+          </S.ListCard>
+        </div>
+      ))}
     </S.Container>
   );
 }

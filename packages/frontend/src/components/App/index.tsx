@@ -5,11 +5,11 @@ import FavoritesList from '../FavoritesList/index';
 import * as S from './styles';
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'lookup' | 'daily' | 'favorites'>('lookup');
+  const [activeTab, setActiveTab] = useState<'lookup' | 'daily' | 'favorites'>('favorites');
 
   return (
     <S.AppContainer>
-      <h1>Calculadora de Calorias</h1>
+      <h1>Calculadora de Nutrientes</h1>
       <S.TabBar>
         <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
           Favoritos

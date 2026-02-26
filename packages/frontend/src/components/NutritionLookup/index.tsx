@@ -120,6 +120,21 @@ function NutritionLookup() {
         });
         setResult({ ...result, favorited: false });
       } else {
+        let category = 'Outros';
+        try {
+          const catRes = await fetch(`${base}/api/categorize`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ food: result.food }),
+          });
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            category = catData.category;
+          }
+        } catch {
+          // fallback to 'Outros'
+        }
+
         await fetch(`${base}/api/favorites`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -127,6 +142,7 @@ function NutritionLookup() {
             food: result.food,
             quantity: result.quantity,
             source: result.source,
+            category,
             image: result.image,
             nutrients: result.nutrients,
             foodKey: result.foodKey,

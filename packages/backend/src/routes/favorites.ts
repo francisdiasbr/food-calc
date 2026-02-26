@@ -7,6 +7,7 @@ interface FavoriteRequest {
   food: string;
   quantity: string;
   source?: string;
+  category?: string;
   image?: string;
   foodKey?: string;
   quantityKey?: string;
@@ -36,7 +37,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, image, nutrients } = req.body;
+  const { food, quantity, source, category, image, nutrients } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -49,7 +50,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   try {
     await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
-      { foodKey, quantityKey, food, quantity, source, image, nutrients },
+      { foodKey, quantityKey, food, quantity, source, category, image, nutrients },
       { upsert: true, new: true }
     );
 
@@ -61,18 +62,22 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food: string }>, res: Response) => {
-  const { foodKey, quantityKey, food } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category } = req.body;
 
-  if (!foodKey || !food) {
-    res.status(400).json({ error: 'foodKey and food are required' });
+  if (!foodKey || (!food && !category)) {
+    res.status(400).json({ error: 'foodKey and (food or category) are required' });
     return;
   }
+
+  const update: Record<string, string> = {};
+  if (food) update.food = food;
+  if (category) update.category = category;
 
   try {
     const updated = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
-      { food },
+      update,
       { new: true }
     );
 

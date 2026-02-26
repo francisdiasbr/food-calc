@@ -1,22 +1,61 @@
 import styled from 'styled-components';
 
+const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
+  Frutas: { bg: '#fef3c7', text: '#92400e' },
+  Vegetais: { bg: '#dcfce7', text: '#16a34a' },
+  'Grãos': { bg: '#fef3c7', text: '#78350f' },
+  'Proteínas': { bg: '#fee2e2', text: '#991b1b' },
+  'Laticínios': { bg: '#e0f2fe', text: '#0369a1' },
+  Industrializado: { bg: '#f3e8ff', text: '#7c3aed' },
+  Bebidas: { bg: '#cffafe', text: '#0e7490' },
+  Doces: { bg: '#fce7f3', text: '#9d174d' },
+  Gorduras: { bg: '#fef9c3', text: '#854d0e' },
+  Outros: { bg: '#f3f4f6', text: '#374151' },
+};
+
+function getCategoryColor(cat: string) {
+  return CATEGORY_COLORS[cat] || CATEGORY_COLORS.Outros;
+}
+
 export const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   width: 100%;
+`;
+
+export const CategoryHeader = styled.h3<{ $category: string }>`
+  color: ${props => getCategoryColor(props.$category).text};
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin: 0;
+  padding: 4px 4px 0;
+  text-transform: uppercase;
 `;
 
 export const ListCard = styled.div`
   background: white;
   border-radius: 16px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
+  overflow: visible;
 `;
 
 export const FavoriteRow = styled.div`
   &:not(:last-child) {
     border-bottom: 1px solid #e5e7eb;
+  }
+
+  &:first-child > div:first-child {
+    border-radius: 16px 16px 0 0;
+  }
+
+  &:last-child > div:first-child {
+    border-radius: 0 0 16px 16px;
+  }
+
+  &:only-child > div:first-child {
+    border-radius: 16px;
   }
 `;
 
@@ -107,6 +146,74 @@ export const SourceBadge = styled.span<{ $source?: string }>`
   letter-spacing: 0.5px;
   padding: 2px 6px;
   text-transform: uppercase;
+`;
+
+export const CategoryTagWrapper = styled.div`
+  position: relative;
+`;
+
+export const CategoryTag = styled.span<{ $category: string }>`
+  background: ${props => getCategoryColor(props.$category).bg};
+  border-radius: 4px;
+  color: ${props => getCategoryColor(props.$category).text};
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+
+  &:hover {
+    opacity: 0.75;
+  }
+`;
+
+export const CategoryDropdown = styled.div`
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  left: 0;
+  min-width: 160px;
+  padding: 4px 0;
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 50;
+`;
+
+export const CategoryOption = styled.div<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#f3f4f6' : 'transparent'};
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  padding: 8px 12px;
+
+  &:hover {
+    background: #f3f4f6;
+  }
+`;
+
+export const CategorizeAllButton = styled.button`
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  align-self: flex-start;
+
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
 `;
 
 export const UnfavoriteButton = styled.button`
