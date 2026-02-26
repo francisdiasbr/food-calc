@@ -9,6 +9,7 @@ interface FavoriteRequest {
   source?: string;
   category?: string;
   image?: string;
+  foodImage?: string;
   foodKey?: string;
   quantityKey?: string;
   nutrients: Array<{
@@ -37,7 +38,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, category, image, nutrients } = req.body;
+  const { food, quantity, source, category, image, foodImage, nutrients } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -50,7 +51,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   try {
     await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
-      { foodKey, quantityKey, food, quantity, source, category, image, nutrients },
+      { foodKey, quantityKey, food, quantity, source, category, image, foodImage, nutrients },
       { upsert: true, new: true }
     );
 
@@ -62,17 +63,18 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage } = req.body;
 
-  if (!foodKey || (!food && !category)) {
-    res.status(400).json({ error: 'foodKey and (food or category) are required' });
+  if (!foodKey || (!food && !category && !foodImage)) {
+    res.status(400).json({ error: 'foodKey and (food, category, or foodImage) are required' });
     return;
   }
 
   const update: Record<string, string> = {};
   if (food) update.food = food;
   if (category) update.category = category;
+  if (foodImage) update.foodImage = foodImage;
 
   try {
     const updated = await FavoriteFood.findOneAndUpdate(

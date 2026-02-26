@@ -12,6 +12,7 @@ interface FavoriteEntry {
   source?: string;
   category?: string;
   image?: string;
+  foodImage?: string;
   nutrients: Nutrient[];
 }
 
@@ -262,6 +263,7 @@ function FavoritesList() {
           source: fav.source,
           category: fav.category,
           image: fav.image,
+          foodImage: fav.foodImage,
           nutrients: newNutrients,
         }),
       });
@@ -378,6 +380,7 @@ function FavoritesList() {
         source: 'manual',
         category: fav.category,
         image: dataUrl,
+        foodImage: fav.foodImage,
         nutrients,
       };
 
@@ -447,7 +450,7 @@ function FavoritesList() {
       {sections.map(({ category, items }) => (
         <div key={category}>
           <S.CategoryHeader $category={category}>{category}</S.CategoryHeader>
-          <S.ListCard>
+          <S.ListCard $category={category}>
             {items.map(fav => {
               const key = composeKey(fav);
               const expanded = expandedIds.has(key);
@@ -488,6 +491,7 @@ function FavoritesList() {
                         </S.CategoryDropdown>
                       )}
                     </S.CategoryTagWrapper>
+                    {fav.foodImage && <S.FoodThumb src={fav.foodImage} alt={fav.food} />}
                     {editingNameKey === key ? (
                       <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
                         <S.FoodNameInput

@@ -120,20 +120,24 @@ function NutritionLookup() {
         });
         setResult({ ...result, favorited: false });
       } else {
-        let category = 'Outros';
-        try {
-          const catRes = await fetch(`${base}/api/categorize`, {
+        // Fetch category and food image in parallel
+        const [catResult, imgResult] = await Promise.allSettled([
+          fetch(`${base}/api/categorize`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ food: result.food }),
-          });
-          if (catRes.ok) {
-            const catData = await catRes.json();
-            category = catData.category;
-          }
-        } catch {
-          // fallback to 'Outros'
-        }
+          }).then(r => r.ok ? r.json() : null),
+          fetch(`${base}/api/food-image`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ food: result.food }),
+          }).then(r => r.ok ? r.json() : null),
+        ]);
+
+        const category = catResult.status === 'fulfilled' && catResult.value?.category
+          ? catResult.value.category : 'Outros';
+        const foodImage = imgResult.status === 'fulfilled' && imgResult.value?.foodImage
+          ? imgResult.value.foodImage : undefined;
 
         await fetch(`${base}/api/favorites`, {
           method: 'POST',
@@ -144,6 +148,7 @@ function NutritionLookup() {
             source: result.source,
             category,
             image: result.image,
+            foodImage,
             nutrients: result.nutrients,
             foodKey: result.foodKey,
             quantityKey: result.quantityKey,

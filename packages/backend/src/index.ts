@@ -10,12 +10,13 @@ import dailyMealsRouter from './routes/dailyMeals.js';
 import parseMealsRouter from './routes/parseMeals.js';
 import nutritionFromImageRouter from './routes/nutritionFromImage.js';
 import categorizeRouter from './routes/categorize.js';
+import foodImageRouter from './routes/foodImage.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // Request timing logger
 app.use((req, res, next) => {
@@ -33,6 +34,7 @@ app.use('/api/daily-meals', dailyMealsRouter);
 app.use('/api/parse-meals', parseMealsRouter);
 app.use('/api/nutrition-from-image', nutritionFromImageRouter);
 app.use('/api/categorize', categorizeRouter);
+app.use('/api/food-image', foodImageRouter);
 
 connectDatabase().then(() => {
   app.listen(PORT, () => {
