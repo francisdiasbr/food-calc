@@ -89,6 +89,8 @@ function FavoritesList() {
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
   const [editNameValue, setEditNameValue] = useState('');
+  const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
+  const [editQtyValue, setEditQtyValue] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingFavRef = useRef<FavoriteEntry | null>(null);
@@ -184,6 +186,82 @@ function FavoritesList() {
       // silently fail
     } finally {
       setEditingNameKey(null);
+    }
+  };
+
+  const startEditQuantity = (e: React.MouseEvent, fav: FavoriteEntry) => {
+    e.stopPropagation();
+    setEditingQtyKey(composeKey(fav));
+    setEditQtyValue(fav.quantity);
+  };
+
+  const parseNumber = (s: string): number | null => {
+    const match = s.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+    return match ? parseFloat(match[1]) : null;
+  };
+
+  const handleQuantitySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const newQty = editQtyValue.trim();
+    if (!newQty || newQty === fav.quantity) {
+      setEditingQtyKey(null);
+      return;
+    }
+
+    const oldNum = parseNumber(fav.quantity);
+    const newNum = parseNumber(newQty);
+    const ratio = oldNum && newNum ? newNum / oldNum : null;
+
+    const newNutrients = ratio
+      ? fav.nutrients.map(n => ({
+          ...n,
+          value: parseFloat((n.value * ratio).toFixed(2)),
+          percent: n.dv > 0 ? Math.round((n.value * ratio / n.dv) * 100) : 0,
+        }))
+      : fav.nutrients;
+
+    const oldKey = composeKey(fav);
+    const newQuantityKey = newQty.toLowerCase().replace(/\s+/g, '_');
+
+    try {
+      // Delete old entry (quantityKey changed)
+      await fetch(`${base}/api/favorites`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
+      });
+
+      // Save with new quantity
+      await fetch(`${base}/api/favorites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          food: fav.food,
+          foodKey: fav.foodKey,
+          quantity: newQty,
+          quantityKey: newQuantityKey,
+          source: fav.source,
+          nutrients: newNutrients,
+        }),
+      });
+
+      const newFav = { ...fav, quantity: newQty, quantityKey: newQuantityKey, nutrients: newNutrients };
+      const newKey = composeKey(newFav);
+
+      setFavorites(prev => prev.map(f => composeKey(f) === oldKey ? newFav : f));
+      setExpandedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(oldKey)) {
+          next.delete(oldKey);
+          next.add(newKey);
+        }
+        return next;
+      });
+    } catch {
+      // silently fail
+    } finally {
+      setEditingQtyKey(null);
     }
   };
 
@@ -298,7 +376,24 @@ function FavoritesList() {
                     <S.EditIcon onClick={(e) => startEditName(e, fav)} title="Renomear">&#9998;</S.EditIcon>
                   </>
                 )}
-                <S.Quantity>{fav.quantity}</S.Quantity>
+                {editingQtyKey === key ? (
+                  <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
+                    <S.FoodNameInput
+                      type="text"
+                      value={editQtyValue}
+                      onChange={(e) => setEditQtyValue(e.target.value)}
+                      autoFocus
+                      onBlur={() => setEditingQtyKey(null)}
+                      style={{ width: '120px', flex: 'none' }}
+                    />
+                    <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                  </S.FoodNameEditForm>
+                ) : (
+                  <>
+                    <S.Quantity>{fav.quantity}</S.Quantity>
+                    <S.EditIcon onClick={(e) => startEditQuantity(e, fav)} title="Alterar quantidade">&#9998;</S.EditIcon>
+                  </>
+                )}
                 {fav.source && (
                   <S.SourceBadge $source={fav.source}>
                     {fav.source === 'edamam' ? 'Edamam' : fav.source === 'manual' ? 'Manual' : 'OpenAI'}
