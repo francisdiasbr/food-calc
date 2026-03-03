@@ -1,17 +1,6 @@
 import { Router, Request, Response } from 'express';
-import OpenAI from 'openai';
 
 const router = Router();
-
-let openai: OpenAI;
-function getOpenAI() {
-  if (!openai) {
-    openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-  }
-  return openai;
-}
 
 interface ParseMealsRequest {
   text: string;
@@ -20,6 +9,77 @@ interface ParseMealsRequest {
 interface ParsedItem {
   food: string;
   quantity: string;
+}
+
+/**
+ * Expressões PT-BR de quantidade → valor padrão.
+ */
+const QUANTITY_EXPRESSIONS: [RegExp, string][] = [
+  [/\bum copo de\b/i, '250ml'],
+  [/\bum copo\b/i, '250ml'],
+  [/\buma xícara de\b/i, '240ml'],
+  [/\buma xicara de\b/i, '240ml'],
+  [/\bum prato de\b/i, '300g'],
+  [/\bum prato\b/i, '300g'],
+  [/\buma fatia de\b/i, '1 fatia'],
+  [/\buma colher de sopa de\b/i, '1 colher de sopa'],
+  [/\buma colher de\b/i, '1 colher de sopa'],
+  [/\buma unidade de\b/i, '1 unidade'],
+  [/\buma porção de\b/i, '1 porção'],
+  [/\bum pedaço de\b/i, '1 pedaço'],
+  [/\bum punhado de\b/i, '30g'],
+];
+
+/**
+ * Tenta extrair quantidade numérica do início do texto.
+ * Ex: "200g arroz" → { quantity: "200g", food: "arroz" }
+ * Ex: "2 bananas" → { quantity: "2 unidades", food: "bananas" }
+ */
+function extractQuantityAndFood(text: string): ParsedItem {
+  const trimmed = text.trim();
+
+  // Tenta expressões PT-BR primeiro (ex: "um copo de suco")
+  for (const [pattern, qty] of QUANTITY_EXPRESSIONS) {
+    if (pattern.test(trimmed)) {
+      const food = trimmed.replace(pattern, '').trim();
+      if (food) return { food, quantity: qty };
+    }
+  }
+
+  // Tenta padrão "número + unidade + alimento" (ex: "200g arroz", "2 fatias de pão")
+  const qtyMatch = trimmed.match(/^(\d+[\.,]?\d*)\s*(g|kg|ml|l|unidade|unidades|un|fatia|fatias|colher|colheres|xícara|xícaras|pedaço|pedaços|porção|porções)?\s*(de\s+)?(.+)/i);
+  if (qtyMatch) {
+    const num = qtyMatch[1];
+    const unit = qtyMatch[2] || '';
+    const food = qtyMatch[4].trim();
+    if (food) {
+      const quantity = unit ? `${num}${unit}` : `${num} unidade${num === '1' ? '' : 's'}`;
+      return { food, quantity };
+    }
+  }
+
+  // Sem quantidade detectada
+  return { food: trimmed, quantity: '' };
+}
+
+/**
+ * Parsing local de texto livre de refeição.
+ * Divide por vírgula, " e ", quebras de linha, ponto e vírgula.
+ */
+function parseMealText(text: string): ParsedItem[] {
+  // Normaliza quebras de linha e separadores
+  const normalized = text
+    .replace(/\n+/g, ', ')
+    .replace(/;/g, ', ');
+
+  // Divide por vírgula e " e " (mas não "e" dentro de palavras)
+  const parts = normalized
+    .split(/,/)
+    .flatMap(part => part.split(/\s+e\s+/))
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+
+  return parts.map(extractQuantityAndFood);
 }
 
 router.post('/', async (req: Request<{}, {}, ParseMealsRequest>, res: Response) => {
@@ -31,48 +91,8 @@ router.post('/', async (req: Request<{}, {}, ParseMealsRequest>, res: Response) 
   }
 
   try {
-    const completion = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        {
-          role: 'system',
-          content: `Você é um assistente que interpreta descrições de refeições em português brasileiro.
-
-Dado um texto livre descrevendo o que alguém comeu, extraia cada alimento separadamente com sua quantidade.
-
-Regras:
-- Mantenha pratos compostos juntos (ex: "arroz com feijão" é um único item)
-- Interprete expressões como "um copo de" (~250ml), "um prato de" (~300g), "uma xícara de" (~240ml), "uma fatia de", "uma unidade de"
-- Se a quantidade não for mencionada, retorne quantity como string vazia ""
-- Retorne os nomes dos alimentos em português
-- Responda APENAS com JSON válido, sem texto adicional
-
-Formato de resposta:
-{ "items": [{ "food": "nome do alimento", "quantity": "quantidade" }] }`,
-        },
-        {
-          role: 'user',
-          content: text.trim(),
-        },
-      ],
-      temperature: 0.2,
-    });
-
-    const content = completion.choices[0]?.message?.content;
-    if (!content) {
-      res.status(500).json({ error: 'No response from AI' });
-      return;
-    }
-
-    let parsed: { items: ParsedItem[] };
-    try {
-      parsed = JSON.parse(content);
-    } catch {
-      res.status(500).json({ error: 'Failed to parse AI response' });
-      return;
-    }
-
-    res.json(parsed);
+    const items = parseMealText(text.trim());
+    res.json({ items });
   } catch (error) {
     console.error('[ParseMeals] Error:', error);
     res.status(500).json({ error: 'Failed to parse meals' });

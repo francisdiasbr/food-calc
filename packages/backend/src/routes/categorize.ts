@@ -1,20 +1,52 @@
 import { Router, Request, Response } from 'express';
-import OpenAI from 'openai';
 
 const router = Router();
 
-let openai: OpenAI;
-function getOpenAI() {
-  if (!openai) {
-    openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  }
-  return openai;
-}
-
 const CATEGORIES = [
   'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
 ];
+
+/**
+ * Mapa de palavras-chave → categoria.
+ * Ordem importa: categorias mais específicas primeiro.
+ */
+const KEYWORD_CATEGORIES: [string[], string][] = [
+  // Fast Food
+  [['hambúrguer', 'hamburger', 'pizza', 'hot dog', 'batata frita', 'nugget', 'coxinha', 'empada', 'pastel', 'esfiha', 'x-burguer', 'x-salada', 'x-tudo'], 'Fast Food'],
+  // Bebidas
+  [['suco', 'café', 'chá', 'cerveja', 'vinho', 'refrigerante', 'coca', 'guaraná', 'água', 'leite de coco', 'água de coco', 'smoothie', 'achocolatado', 'cappuccino', 'espresso'], 'Bebidas'],
+  // Doces
+  [['chocolate', 'sorvete', 'bolo', 'pudim', 'brigadeiro', 'paçoca', 'doce', 'torta', 'mousse', 'brownie', 'cookie', 'biscoito recheado', 'bombom', 'rapadura', 'goiabada', 'cocada', 'açaí'], 'Doces'],
+  // Laticínios
+  [['leite', 'queijo', 'iogurte', 'requeijão', 'cream cheese', 'manteiga', 'nata', 'creme de leite', 'cottage', 'mussarela', 'parmesão', 'ricota', 'coalhada'], 'Laticínios'],
+  // Frutas
+  [['banana', 'maçã', 'laranja', 'manga', 'morango', 'uva', 'abacaxi', 'melancia', 'melão', 'mamão', 'pera', 'pêssego', 'kiwi', 'limão', 'goiaba', 'maracujá', 'amora', 'framboesa', 'cereja', 'caqui', 'abacate', 'figo', 'romã', 'pitaya', 'lichia', 'tangerina', 'mexerica', 'jabuticaba', 'acerola', 'caju', 'damasco', 'nectarina', 'carambola', 'graviola'], 'Frutas'],
+  // Proteínas
+  [['frango', 'carne', 'peixe', 'ovo', 'salmão', 'atum', 'camarão', 'porco', 'bife', 'filé', 'picanha', 'alcatra', 'costela', 'linguiça', 'salsicha', 'presunto', 'bacon', 'peru', 'pato', 'sardinha', 'tilápia', 'bacalhau', 'lula', 'polvo', 'peito de frango', 'coxa', 'feijão', 'lentilha', 'grão de bico', 'grão-de-bico', 'soja', 'tofu', 'ervilha', 'proteína'], 'Proteínas'],
+  // Vegetais
+  [['alface', 'tomate', 'cenoura', 'brócolis', 'couve', 'espinafre', 'rúcula', 'pepino', 'pimentão', 'cebola', 'alho', 'beterraba', 'abobrinha', 'abóbora', 'berinjela', 'quiabo', 'vagem', 'repolho', 'agrião', 'milho', 'rabanete', 'nabo', 'aspargo', 'aipo', 'chuchu', 'jiló', 'maxixe', 'batata', 'batata doce', 'mandioca', 'inhame', 'mandioquinha', 'salada'], 'Vegetais'],
+  // Grãos
+  [['arroz', 'pão', 'macarrão', 'espaguete', 'aveia', 'quinoa', 'tapioca', 'cuscuz', 'farinha', 'farofa', 'torrada', 'biscoito', 'bolacha', 'cereal', 'granola', 'centeio', 'cevada', 'trigo', 'massa'], 'Grãos'],
+  // Gorduras
+  [['azeite', 'óleo', 'margarina', 'banha', 'gordura', 'castanha', 'amendoim', 'amêndoa', 'noz', 'semente', 'pasta de amendoim', 'chia', 'linhaça'], 'Gorduras'],
+  // Industrializado
+  [['miojo', 'macarrão instantâneo', 'enlatado', 'conserva', 'molho pronto', 'tempero pronto', 'salgadinho', 'chips', 'cereal matinal', 'barra de cereal', 'whey', 'suplemento'], 'Industrializado'],
+];
+
+function categorizeFood(food: string): string {
+  const lower = food.toLowerCase();
+
+  for (const [keywords, category] of KEYWORD_CATEGORIES) {
+    for (const keyword of keywords) {
+      if (lower.includes(keyword)) {
+        return category;
+      }
+    }
+  }
+
+  return 'Outros';
+}
 
 router.post('/', async (req: Request<{}, {}, { food: string }>, res: Response) => {
   const { food } = req.body;
@@ -24,28 +56,8 @@ router.post('/', async (req: Request<{}, {}, { food: string }>, res: Response) =
     return;
   }
 
-  try {
-    const completion = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        {
-          role: 'system',
-          content: `Classifique o alimento em UMA das categorias: ${CATEGORIES.join(', ')}. Responda APENAS com o nome exato da categoria, nada mais.`,
-        },
-        { role: 'user', content: food },
-      ],
-      temperature: 0,
-      max_tokens: 20,
-    });
-
-    const raw = completion.choices[0]?.message?.content?.trim() || 'Outros';
-    const category = CATEGORIES.includes(raw) ? raw : 'Outros';
-
-    res.json({ category });
-  } catch (error) {
-    console.error('[Categorize] Erro:', error);
-    res.json({ category: 'Outros' });
-  }
+  const category = categorizeFood(food);
+  res.json({ category });
 });
 
 export default router;

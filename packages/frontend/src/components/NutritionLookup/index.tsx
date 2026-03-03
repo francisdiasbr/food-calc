@@ -1,24 +1,22 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
 import * as S from './styles';
 
 function NutritionLookup() {
   const [food, setFood] = useState('');
   const [loading, setLoading] = useState(false);
-  const [imageLoading, setImageLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<NutritionResult | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [editingQuantity, setEditingQuantity] = useState(false);
   const [customQuantity, setCustomQuantity] = useState('');
+  const [editingFoodName, setEditingFoodName] = useState(false);
+  const [customFoodName, setCustomFoodName] = useState('');
   const [favoriting, setFavoriting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchNutrition = async (foodText: string, quantity?: string) => {
     setLoading(true);
     setError('');
     setResult(null);
-    setImagePreview(null);
     setEditingQuantity(false);
 
     try {
@@ -32,13 +30,20 @@ function NutritionLookup() {
         body: JSON.stringify(body),
       });
 
-      if (!response.ok) throw new Error('Failed to fetch');
+      if (!response.ok) {
+        if (response.status === 404) {
+          const data = await response.json();
+          throw new Error(data.error || 'Alimento não encontrado.');
+        }
+        throw new Error('Failed to fetch');
+      }
       const data: NutritionResult = await response.json();
       console.log('[NutritionLookup]', data);
       setResult(data);
       setCustomQuantity(data.quantity);
-    } catch {
-      setError('Erro ao buscar informações nutricionais. Verifique se o backend está rodando.');
+      setCustomFoodName(data.food);
+    } catch (err: any) {
+      setError(err?.message || 'Erro ao buscar informações nutricionais. Verifique se o backend está rodando.');
     } finally {
       setLoading(false);
     }
@@ -56,54 +61,13 @@ function NutritionLookup() {
     await fetchNutrition(food.trim(), customQuantity.trim());
   };
 
-  const handleImageUpload = async (file: File) => {
-    setImageLoading(true);
-    setError('');
-    setResult(null);
-    setEditingQuantity(false);
-
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      setImagePreview(dataUrl);
-
-      try {
-        const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-        const response = await fetch(`${base}/api/nutrition-from-image`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: dataUrl }),
-        });
-
-        if (!response.ok) throw new Error('Failed to fetch');
-        const data = await response.json();
-
-        const foodName = food.trim() || 'Alimento (foto)';
-        const foodKey = foodName.toLowerCase().replace(/\s+/g, '_');
-        const quantity = data.quantity || 'porção';
-        const quantityKey = quantity.toLowerCase().replace(/\s+/g, '_');
-
-        const nutritionResult: NutritionResult = {
-          food: foodName,
-          quantity,
-          source: 'manual',
-          nutrients: data.nutrients,
-          image: dataUrl,
-          favorited: false,
-          foodKey,
-          quantityKey,
-        };
-
-        setResult(nutritionResult);
-        setCustomQuantity(quantity);
-      } catch {
-        setError('Erro ao extrair informações da imagem.');
-        setImagePreview(null);
-      } finally {
-        setImageLoading(false);
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleFoodNameSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newName = customFoodName.trim();
+    if (!newName || !result) return;
+    const newFoodKey = newName.toLowerCase().replace(/\s+/g, '_');
+    setResult({ ...result, food: newName, foodKey: newFoodKey });
+    setEditingFoodName(false);
   };
 
   const handleToggleFavorite = async () => {
@@ -147,7 +111,6 @@ function NutritionLookup() {
             quantity: result.quantity,
             source: result.source,
             category,
-            image: result.image,
             foodImage,
             nutrients: result.nutrients,
             foodKey: result.foodKey,
@@ -196,31 +159,10 @@ function NutritionLookup() {
               )}
             </S.InputWrapper>
           </S.FormGroup>
-          <S.SearchButton type="submit" disabled={loading || imageLoading}>
+          <S.SearchButton type="submit" disabled={loading}>
             {loading ? 'Buscando...' : 'Buscar'}
           </S.SearchButton>
         </S.SearchForm>
-
-        <S.Divider>ou</S.Divider>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleImageUpload(file);
-            e.target.value = '';
-          }}
-        />
-        <S.PhotoButton
-          type="button"
-          disabled={loading || imageLoading}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {imageLoading ? 'Analisando imagem...' : 'Buscar via foto da tabela'}
-        </S.PhotoButton>
 
         {error && <S.Error>{error}</S.Error>}
       </S.Container>
@@ -232,7 +174,7 @@ function NutritionLookup() {
         return (
           <S.ResultContainer>
           <S.ResultWithImage>
-          {(imagePreview || result.image) && <S.ImagePreview src={(imagePreview || result.image)!} alt="Tabela nutricional" />}
+          {result.image && <S.ImagePreview src={result.image} alt="Tabela nutricional" />}
           <S.Label>
             <S.LabelTitle>Informação Nutricional</S.LabelTitle>
             <S.ThinDivider />
@@ -246,7 +188,23 @@ function NutritionLookup() {
                 {result.favorited ? '★' : '☆'}
               </S.FavoriteButton>
               {' '}
-              <strong>{result.food}</strong> —{' '}
+              {editingFoodName ? (
+                <S.QuantityEditForm onSubmit={handleFoodNameSubmit} style={{ display: 'inline-flex' }}>
+                  <S.QuantityInput
+                    type="text"
+                    value={customFoodName}
+                    onChange={(e) => setCustomFoodName(e.target.value)}
+                    autoFocus
+                    onBlur={() => setEditingFoodName(false)}
+                  />
+                  <S.QuantityEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.QuantityEditBtn>
+                </S.QuantityEditForm>
+              ) : (
+                <S.FoodNameLink onClick={() => { setCustomFoodName(result.food); setEditingFoodName(true); }}>
+                  {result.food}
+                </S.FoodNameLink>
+              )}
+              {' — '}
               {editingQuantity ? (
                 <S.QuantityEditForm onSubmit={handleQuantitySubmit}>
                   <S.QuantityInput
@@ -267,7 +225,7 @@ function NutritionLookup() {
                 <>
                   {' '}
                   <S.SourceBadge $source={result.source}>
-                    {result.source === 'edamam' ? 'Edamam' : result.source === 'manual' ? 'Manual' : 'OpenAI'}
+                    {result.source === 'edamam' ? 'Edamam' : result.source === 'manual' ? 'Manual' : 'Claude'}
                   </S.SourceBadge>
                 </>
               )}

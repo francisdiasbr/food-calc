@@ -126,42 +126,6 @@ export const ImagePreview = styled.img`
   }
 `;
 
-export const Divider = styled.div`
-  align-items: center;
-  color: #999;
-  display: flex;
-  font-size: 0.85rem;
-  gap: 12px;
-  margin: 20px 0;
-
-  &::before,
-  &::after {
-    border-top: 1px solid #e0e0e0;
-    content: '';
-    flex: 1;
-  }
-`;
-
-export const PhotoButton = styled.button`
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 12px 24px;
-  width: 100%;
-
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
-  }
-`;
 
 export const Error = styled.div`
   background: #fee;
@@ -276,6 +240,17 @@ export const SourceBadge = styled.span<{ $source?: string }>`
 `;
 
 export const QuantityLink = styled.span`
+  border-bottom: 1px dashed #666;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #22c55e;
+    border-bottom-color: #22c55e;
+  }
+`;
+
+export const FoodNameLink = styled.strong`
   border-bottom: 1px dashed #666;
   cursor: pointer;
   transition: color 0.2s;

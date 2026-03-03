@@ -8,6 +8,7 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string
   'Proteínas': { bg: '#f5ece8', text: '#8b4a3a', accent: '#c47a68' },
   'Laticínios': { bg: '#eef3f7', text: '#4a6a80', accent: '#7a9ab0' },
   Industrializado: { bg: '#f0ecf5', text: '#6b5080', accent: '#9a80b3' },
+  'Fast Food': { bg: '#f5ede7', text: '#8b5530', accent: '#c48050' },
   Bebidas: { bg: '#ecf3f3', text: '#3d6b6b', accent: '#6e9e9e' },
   Doces: { bg: '#f5ecf0', text: '#8b4a6a', accent: '#c47a9a' },
   Gorduras: { bg: '#f5f3e8', text: '#7a6b30', accent: '#b3a060' },
@@ -167,10 +168,10 @@ export const Quantity = styled.span`
 `;
 
 export const CalorieBadge = styled.span`
-  background: transparent;
-  border: 1px solid #d4d1c9;
+  background: #e8f5e9;
+  border: 1px solid #a5d6a7;
   border-radius: 20px;
-  color: #5a5750;
+  color: #2e7d32;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.3px;
@@ -326,38 +327,4 @@ export const ErrorText = styled.div`
   text-align: center;
 `;
 
-export const PhotoButtonRow = styled.div`
-  align-items: center;
-  display: flex;
-  gap: 12px;
-  padding: 0 18px 14px;
-`;
 
-export const PhotoButton = styled.button`
-  background: #6b6860;
-  border: none;
-  border-radius: 6px;
-  color: white;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  padding: 8px 16px;
-  transition: background 0.2s;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    background: #5a5750;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-`;
-
-export const UploadingText = styled.span`
-  color: #8a8780;
-  font-size: 0.8rem;
-  font-style: italic;
-`;

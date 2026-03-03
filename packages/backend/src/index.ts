@@ -8,7 +8,6 @@ import caloriesRouter from './routes/calories.js';
 import favoritesRouter from './routes/favorites.js';
 import dailyMealsRouter from './routes/dailyMeals.js';
 import parseMealsRouter from './routes/parseMeals.js';
-import nutritionFromImageRouter from './routes/nutritionFromImage.js';
 import categorizeRouter from './routes/categorize.js';
 import foodImageRouter from './routes/foodImage.js';
 
@@ -32,7 +31,6 @@ app.use('/api/calories', caloriesRouter);
 app.use('/api/favorites', favoritesRouter);
 app.use('/api/daily-meals', dailyMealsRouter);
 app.use('/api/parse-meals', parseMealsRouter);
-app.use('/api/nutrition-from-image', nutritionFromImageRouter);
 app.use('/api/categorize', categorizeRouter);
 app.use('/api/food-image', foodImageRouter);
 
