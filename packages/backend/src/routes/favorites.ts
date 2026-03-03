@@ -49,14 +49,14 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   const quantityKey = req.body.quantityKey ?? (quantity || '').trim().toLowerCase();
 
   try {
-    await FavoriteFood.findOneAndUpdate(
+    const saved = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
       { foodKey, quantityKey, food, quantity, source, category, image, foodImage, nutrients },
       { upsert: true, new: true }
     );
 
     console.log(`[Favorites] Saved: "${food}" (${quantity})`);
-    res.json({ success: true });
+    res.json(saved);
   } catch (error) {
     console.error('[Favorites] Error saving:', error);
     res.status(500).json({ error: 'Failed to save favorite' });

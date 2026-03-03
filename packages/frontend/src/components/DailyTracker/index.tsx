@@ -359,7 +359,7 @@ function DailyTracker() {
               <span>— {searchResult.quantity} — {getNutrient(searchResult, 'calories')?.value ?? 0} kcal</span>
               {searchResult.source && (
                 <S.SourceBadge $source={searchResult.source}>
-                  {searchResult.source === 'edamam' ? 'Edamam' : 'OpenAI'}
+                  {searchResult.source === 'edamam' ? 'Edamam' : searchResult.source === 'manual' ? 'Manual' : 'Claude'}
                 </S.SourceBadge>
               )}
             </S.PreviewInfo>

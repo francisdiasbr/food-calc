@@ -10,7 +10,7 @@ export interface Nutrient {
 export interface NutritionResult {
   food: string;
   quantity: string;
-  source?: 'edamam' | 'openai' | 'manual';
+  source?: 'edamam' | 'claude' | 'manual';
   nutrients: Nutrient[];
   image?: string;
   favorited?: boolean;

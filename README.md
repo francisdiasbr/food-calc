@@ -17,38 +17,45 @@ food-calc/
 
 ### Backend
 
-**Stack:** Express, TypeScript (tsx watch)
+**Stack:** Express, TypeScript (tsx watch), MongoDB
 
 ```
 src/
 ├── index.ts             → Express server, CORS, monta rotas
 ├── routes/
-│   └── calories.ts      → POST /api/calories (orquestrador: Edamam → OpenAI)
+│   ├── calories.ts      → POST /api/calories (busca via Edamam)
+│   ├── favorites.ts     → CRUD de favoritos
+│   ├── dailyMeals.ts    → Controle diário de refeições
+│   ├── parseMeals.ts    → Parsing local de texto livre
+│   └── categorize.ts    → Categorização local por keywords
 └── services/
     └── edamamApi.ts      → Client Edamam Nutrition Analysis API
 ```
 
 #### Fluxo de `POST /api/calories`
 
-A rota principal recebe `{ food, quantity? }` e busca dados nutricionais em cascata. O campo `quantity` é opcional — quando omitido, a Edamam usa 1 unidade padrão do alimento:
+A rota principal recebe `{ food, quantity? }` e busca dados nutricionais. O campo `quantity` é opcional — quando omitido, a Edamam usa 1 unidade padrão do alimento:
 
 ```
 Usuário digita "banana"
         │
         ▼
-  1. Edamam API  ───── encontrou? → retorna (source: "edamam")
+  1. Cache (favorito ou NutritionCache) ── encontrou? → retorna
         │ não
         ▼
-  2. OpenAI      ───── gera estimativa via GPT-4o-mini (source: "openai")
+  2. Edamam API ── encontrou? → retorna (source: "edamam")
+        │ não
+        ▼
+  3. Retorna 404
 ```
 
-Ambas as fontes retornam o mesmo formato flat `NutritionResult`:
+Formato de retorno `NutritionResult`:
 
 ```ts
 interface NutritionResult {
   food: string;
   quantity: string;
-  source: 'edamam' | 'openai';
+  source: 'edamam' | 'manual';
   nutrients: Nutrient[];  // array flat com ~35 nutrientes
 }
 
@@ -71,40 +78,31 @@ O `edamamApi.ts` define `NUTRIENT_DEFS` — array único que serve como fonte de
 ```
 src/
 ├── main.tsx                → Monta <App> no DOM
-├── types.ts                → Nutrient, NutritionResult, UserProfile
+├── types.ts                → Nutrient, NutritionResult
 ├── styles/global.ts        → Reset CSS global
 └── components/
-    ├── App/                → Shell: tabs de navegação (2 abas)
-    ├── NutritionLookup/    → Consulta nutricional (label estilo FDA)
-    └── UserProfileEditor/  → Edita perfil (idade, peso, metas diárias)
+    ├── App/                → Shell: tabs de navegação
+    ├── FavoritesList/      → Lista de favoritos com busca integrada
+    └── DailyTracker/       → Diário alimentar
 ```
 
 #### Abas
 
-- **Info Nutricional** — busca um alimento e exibe label estilo FDA com todos os nutrientes, badge de fonte (Edamam azul / OpenAI âmbar), e % Valor Diário personalizado
-- **Perfil** — edita dados pessoais e metas diárias de macros e micronutrientes, persistidos em localStorage
-
-### Dados
-
-- **localStorage** persiste o perfil do usuário (`UserProfile`)
-- **`types.ts`** é o contrato compartilhado que define `NutritionResult` e `UserProfile`
+- **Favoritos** (aba inicial) — lista de favoritos agrupada por categoria, com busca de alimentos integrada via Edamam
+- **O que comi hoje?** — diário alimentar com parsing de texto livre
 
 ## Integrações
 
 ### Edamam Nutrition Analysis API
 
-O backend usa a [Edamam Nutrition Analysis API](https://developer.edamam.com/edamam-nutrition-api) como fonte primária de dados nutricionais.
+O backend usa a [Edamam Nutrition Analysis API](https://developer.edamam.com/edamam-nutrition-api) como fonte de dados nutricionais.
 
 - **Endpoint:** `GET https://api.edamam.com/api/nutrition-data`
 - **Autenticação:** `app_id` + `app_key` via variáveis de ambiente
-- **Formato:** Recebe texto livre do ingrediente (ex: `"1 banana"`), retorna ~35 nutrientes com quantidades e unidades
-
-### OpenAI (Fallback)
-
-Quando a Edamam não retorna resultados (alimento não reconhecido ou credenciais ausentes), o backend usa GPT-4o-mini para estimar valores nutricionais no mesmo formato flat `Nutrient[]`.
+- **Formato:** Recebe texto livre do ingrediente em inglês (ex: `"1 banana"`), retorna ~35 nutrientes com quantidades e unidades
 
 ## Requisitos
 
 - Node.js 18+
+- MongoDB (local ou Atlas)
 - Credenciais Edamam: `EDAMAM_APP_ID` e `EDAMAM_APP_KEY` no `.env`
-- Chave OpenAI: `OPENAI_API_KEY` no `.env` (para fallback)
