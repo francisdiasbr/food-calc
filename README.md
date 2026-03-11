@@ -1,4 +1,4 @@
-# food-calc
+# food-calc — Calculadora de Nutrientes
 
 Aplicação para consulta de informações nutricionais de alimentos, com perfil personalizado de metas diárias.
 
@@ -15,9 +15,19 @@ food-calc/
 └── README.md
 ```
 
+- Scripts root: `npm run dev:frontend`, `npm run dev:backend`
+- Idioma da UI: **Português (BR)**
+
 ### Backend
 
-**Stack:** Express, TypeScript (tsx watch), MongoDB
+**Stack:** Express, TypeScript (ES2022, NodeNext), MongoDB via Mongoose
+
+- Dev: `tsx watch` | Build: `tsc` → `dist/`
+- Porta padrão: 3001
+- **API externa:** Edamam (tradução PT→EN via campo `foodEN` no MongoDB)
+- **Sem dependência de LLM no runtime** — tradução é feita offline
+- Env vars: `EDAMAM_APP_ID`, `EDAMAM_APP_KEY`, `MONGODB_URI`, `PORT`
+- Middleware de timing logger em todas as requisições
 
 ```
 src/
@@ -25,12 +35,33 @@ src/
 ├── routes/
 │   ├── calories.ts      → POST /api/calories (busca via Edamam)
 │   ├── favorites.ts     → CRUD de favoritos
+│   ├── meals.ts         → CRUD de refeições
+│   ├── recipes.ts       → CRUD de receitas
 │   ├── dailyMeals.ts    → Controle diário de refeições
-│   ├── parseMeals.ts    → Parsing local de texto livre
 │   └── categorize.ts    → Categorização local por keywords
-└── services/
-    └── edamamApi.ts      → Client Edamam Nutrition Analysis API
+├── models/
+│   ├── FavoriteFood.ts  → Schema de favoritos
+│   ├── NutritionCache.ts → Cache de buscas nutricionais
+│   ├── Meal.ts          → Schema de refeições
+│   └── Recipe.ts        → Schema de receitas
+├── services/
+│   └── edamamApi.ts     → Client Edamam Nutrition Analysis API
+└── scripts/             → Scripts utilitários
 ```
+
+#### Rotas
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `POST` | `/api/calories` | Busca nutricional (cache → Edamam). Retorna 404 se não encontrar |
+| `GET` | `/api/favorites` | Lista favoritos |
+| `POST` | `/api/favorites` | Salva favorito (upsert por foodKey+quantityKey), aceita campo `image` |
+| `PATCH` | `/api/favorites` | Renomeia favorito (atualiza campo `food`) |
+| `DELETE` | `/api/favorites` | Remove favorito |
+| `POST` | `/api/categorize` | Categorização local por keywords (sem LLM) |
+| `GET/POST/DELETE` | `/api/daily-meals` | Controle diário de refeições |
+| `GET/POST/DELETE` | `/api/meals` | CRUD de refeições (POST também salva como favorito na categoria "Refeições") |
+| `GET/POST/DELETE` | `/api/recipes` | CRUD de receitas (POST também salva como favorito na categoria "Receitas") |
 
 #### Fluxo de `POST /api/calories`
 
@@ -48,6 +79,15 @@ Usuário digita "banana"
         ▼
   3. Retorna 404
 ```
+
+#### Models
+
+- **FavoriteFood** — `foodKey`, `quantityKey` (índice unique), `food`, `foodEN`, `quantity`, `source`, `image` (base64), `nutrients[]`
+- **NutritionCache** — cache de buscas nutricionais (também tem `foodEN`)
+- **Meal** — `name`, `ingredients[]` (food, quantity, calories, nutrients), `totalCalories`, `totalNutrients[]`
+- **Recipe** — `name`, `ingredients[]` (food, quantity, calories, nutrients), `instructions`, `totalCalories`, `totalNutrients[]`
+
+#### Nutrientes
 
 Formato de retorno `NutritionResult`:
 
@@ -73,23 +113,49 @@ O `edamamApi.ts` define `NUTRIENT_DEFS` — array único que serve como fonte de
 
 ### Frontend
 
-**Stack:** React, TypeScript, Vite, styled-components
+**Stack:** React 18, TypeScript, Vite, styled-components v6
+
+- Porta dev: 5173
+- Env: `VITE_API_URL` (default `http://localhost:3001`)
 
 ```
 src/
 ├── main.tsx                → Monta <App> no DOM
 ├── types.ts                → Nutrient, NutritionResult
+├── nutrientDefs.ts         → Definições de nutrientes (frontend)
 ├── styles/global.ts        → Reset CSS global
 └── components/
     ├── App/                → Shell: tabs de navegação
-    ├── FavoritesList/      → Lista de favoritos com busca integrada
-    └── DailyTracker/       → Diário alimentar
+    ├── FavoritesList/      → Lista de alimentos favoritos com busca integrada
+    ├── NutritionLookup/    → Busca nutricional (Edamam)
+    ├── MealForm/           → Formulário de refeições
+    ├── RecipeForm/         → Formulário de receitas
+    ├── DailyTracker/       → Planner diário (Manhã/Tarde/Noite)
+    └── ManualFoodForm/     → Adição manual de alimentos
 ```
 
-#### Abas
+#### Abas (ordem)
 
-- **Favoritos** (aba inicial) — lista de favoritos agrupada por categoria, com busca de alimentos integrada via Edamam
-- **O que comi hoje?** — diário alimentar com parsing de texto livre
+1. **Alimentos** (aba inicial) — lista alfabética colapsável com busca integrada, agrupada por categorias
+2. **Refeições** — criação de refeições empilhando alimentos com quantidades (similar a receitas, sem modo de preparo), dropdown de favoritos no campo alimento
+3. **Receitas** — formulário com ingredientes (busca Edamam por ingrediente), modo de preparo, total nutricional
+4. **Planner** — diário alimentar com seções Manhã/Tarde/Noite, autocomplete com alimentos, refeições e receitas
+
+#### NutritionLookup (Info Nutricional)
+
+- Busca por texto (Edamam apenas)
+- Quantidade editável inline (click → input)
+- Botão favorito (estrela ★/☆) com toggle via API
+- `SourceBadge`: Edamam (azul), Manual (verde)
+
+#### FavoritesList (Alimentos)
+
+- Lista ordenada alfabeticamente (localeCompare pt-BR), agrupada por categorias
+- Cada item: estrela (remover), categoria tag, nome, lápis (renomear), quantidade, lápis (editar qty), source badge, kcal, chevron
+- Edição inline de nome (PATCH /api/favorites)
+- Edição inline de quantidade com recálculo proporcional de todos nutrientes (delete + create)
+- "Salvar outra quantidade" — permite salvar múltiplas quantidades do mesmo alimento com recálculo proporcional
+- Imagem da tabela exibida ao expandir (persistida como base64 no MongoDB, dados legados)
 
 ## Integrações
 
@@ -100,6 +166,12 @@ O backend usa a [Edamam Nutrition Analysis API](https://developer.edamam.com/eda
 - **Endpoint:** `GET https://api.edamam.com/api/nutrition-data`
 - **Autenticação:** `app_id` + `app_key` via variáveis de ambiente
 - **Formato:** Recebe texto livre do ingrediente em inglês (ex: `"1 banana"`), retorna ~35 nutrientes com quantidades e unidades
+
+## Convenções
+
+- Imports com extensão `.js` no backend (NodeNext)
+- styled-components usam `$` prefix para transient props (ex: `$active`, `$bold`)
+- Sem testes automatizados no momento
 
 ## Requisitos
 

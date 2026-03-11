@@ -6,5 +6,18 @@
       "Bash(npm run build:*)",
       "Bash(npm run build:backend:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/on-memory-edit.sh"
+          }
+        ]
+      }
+    ]
   }
 }
