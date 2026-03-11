@@ -7,9 +7,10 @@ import { connectDatabase } from './config/database.js';
 import caloriesRouter from './routes/calories.js';
 import favoritesRouter from './routes/favorites.js';
 import dailyMealsRouter from './routes/dailyMeals.js';
-import parseMealsRouter from './routes/parseMeals.js';
 import categorizeRouter from './routes/categorize.js';
 import foodImageRouter from './routes/foodImage.js';
+import mealsRouter from './routes/meals.js';
+import recipesRouter from './routes/recipes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -30,9 +31,10 @@ app.use((req, res, next) => {
 app.use('/api/calories', caloriesRouter);
 app.use('/api/favorites', favoritesRouter);
 app.use('/api/daily-meals', dailyMealsRouter);
-app.use('/api/parse-meals', parseMealsRouter);
 app.use('/api/categorize', categorizeRouter);
 app.use('/api/food-image', foodImageRouter);
+app.use('/api/meals', mealsRouter);
+app.use('/api/recipes', recipesRouter);
 
 connectDatabase().then(() => {
   app.listen(PORT, () => {

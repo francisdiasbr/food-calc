@@ -108,11 +108,16 @@ interface EdamamNutritionResponse {
 /**
  * Monta a string de ingrediente para a API: "100g banana", "1 banana", etc.
  */
-function buildIngredientString(food: string, quantity: string): string {
+function buildIngredientString(food: string, quantity: string, foodEN?: string): string {
+  const effectiveFood = foodEN || food;
+  if (foodEN && foodEN !== food) {
+    console.log(`[Edamam] Usando tradução: "${food}" → "${foodEN}"`);
+  }
+
   const q = quantity.toLowerCase().trim();
 
   // Sem quantidade — usar "100g" como default (funciona para contáveis e não-contáveis)
-  if (!q) return `100g ${food}`;
+  if (!q) return `100g ${effectiveFood}`;
 
   // Se a quantidade já contém o nome do alimento, usa direto
   if (q.includes(food.toLowerCase())) {
@@ -120,35 +125,35 @@ function buildIngredientString(food: string, quantity: string): string {
   }
 
   // Se o nome do alimento já contém uma quantidade (ex: "sorvete 200g"), usa direto
-  const foodQuantityMatch = food.match(/\b(\d+\.?\d*)\s*(g|kg|ml|l|un|unidade)\b/i);
+  const foodQuantityMatch = effectiveFood.match(/\b(\d+\.?\d*)\s*(g|kg|ml|l|un|unidade)\b/i);
   if (foodQuantityMatch) {
-    return food;
+    return effectiveFood;
   }
 
   // Converte unidades PT-BR para formato que a API entende
   const match = q.match(/([\d.]+)\s*(.*)/);
-  if (!match) return `1 ${food}`;
+  if (!match) return `1 ${effectiveFood}`;
 
   const value = match[1];
   const unit = match[2].trim();
 
   if (unit.includes('kg')) {
-    return `${parseFloat(value) * 1000}g ${food}`;
+    return `${parseFloat(value) * 1000}g ${effectiveFood}`;
   } else if (unit.includes('g') || unit.includes('gram')) {
-    return `${value}g ${food}`;
+    return `${value}g ${effectiveFood}`;
   } else if (unit.includes('ml')) {
-    return `${value}ml ${food}`;
+    return `${value}ml ${effectiveFood}`;
   } else if (unit.includes('l')) {
-    return `${parseFloat(value) * 1000}ml ${food}`;
+    return `${parseFloat(value) * 1000}ml ${effectiveFood}`;
   } else if (unit.includes('unidade') || unit.includes('un')) {
-    return `${value} ${food}`;
+    return `${value} ${effectiveFood}`;
   } else if (unit) {
     // Tenta passar a unidade como está (cup, tbsp, etc.)
-    return `${value} ${unit} ${food}`;
+    return `${value} ${unit} ${effectiveFood}`;
   }
 
   // Default: número + alimento
-  return `${value} ${food}`;
+  return `${value} ${effectiveFood}`;
 }
 
 /**
@@ -277,7 +282,7 @@ interface NutritionResponse {
 // Pula Edamam temporariamente após rate limit (429)
 let rateLimitedUntil = 0;
 
-export async function getNutritionFromEdamam(food: string, quantity: string): Promise<NutritionResponse | null> {
+export async function getNutritionFromEdamam(food: string, quantity: string, foodEN?: string): Promise<NutritionResponse | null> {
   const appId = APP_ID();
   const appKey = APP_KEY();
 
@@ -293,7 +298,7 @@ export async function getNutritionFromEdamam(food: string, quantity: string): Pr
   }
 
   try {
-    const queryText = buildIngredientString(food, quantity);
+    const queryText = buildIngredientString(food, quantity, foodEN);
     console.log(`[Edamam] Buscando: "${queryText}"`);
 
     const start = Date.now();

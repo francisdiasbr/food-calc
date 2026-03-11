@@ -49,9 +49,16 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   const quantityKey = req.body.quantityKey ?? (quantity || '').trim().toLowerCase();
 
   try {
+    // Only include fields that are actually provided, so we don't overwrite
+    // existing values (e.g. foodImage populated by /populate-food-images skill)
+    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients };
+    if (category) updateFields.category = category;
+    if (image) updateFields.image = image;
+    if (foodImage) updateFields.foodImage = foodImage;
+
     const saved = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
-      { foodKey, quantityKey, food, quantity, source, category, image, foodImage, nutrients },
+      updateFields,
       { upsert: true, new: true }
     );
 

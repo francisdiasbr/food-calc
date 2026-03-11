@@ -13,6 +13,7 @@ export interface INutritionCache extends Document {
   foodKey: string;
   quantityKey: string;
   food: string;
+  foodEN?: string;
   quantity: string;
   source?: string;
   nutrients: Nutrient[];
@@ -25,6 +26,7 @@ const NutritionCacheSchema = new Schema<INutritionCache>(
     foodKey: { type: String, required: true },
     quantityKey: { type: String, required: true },
     food: { type: String, required: true },
+    foodEN: { type: String },
     quantity: { type: String, required: true },
     source: { type: String },
     nutrients: [

@@ -13,6 +13,7 @@ export interface IFavoriteFood extends Document {
   foodKey: string;
   quantityKey: string;
   food: string;
+  foodEN?: string;
   quantity: string;
   source?: string;
   category?: string;
@@ -28,6 +29,7 @@ const FavoriteFoodSchema = new Schema<IFavoriteFood>(
     foodKey: { type: String, required: true },
     quantityKey: { type: String, required: true },
     food: { type: String, required: true },
+    foodEN: { type: String },
     quantity: { type: String, required: true },
     source: { type: String },
     category: { type: String },

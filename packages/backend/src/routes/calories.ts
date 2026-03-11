@@ -55,8 +55,22 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
       // MongoDB not connected, skip cache
     }
 
-    // 1. Busca da API Edamam
-    const edamamResult = await getNutritionFromEdamam(food, quantity || '');
+    // 1. Busca tradução existente (de qualquer doc com mesmo foodKey)
+    let foodEN: string | undefined;
+    try {
+      const anyDoc = await FavoriteFood.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } });
+      if (anyDoc?.foodEN) {
+        foodEN = anyDoc.foodEN;
+      } else {
+        const anyCached = await NutritionCache.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } });
+        if (anyCached?.foodEN) foodEN = anyCached.foodEN;
+      }
+    } catch {
+      // skip
+    }
+
+    // 2. Busca da API Edamam
+    const edamamResult = await getNutritionFromEdamam(food, quantity || '', foodEN);
     if (edamamResult) {
       console.log(`[Calories] Fonte: Edamam para "${food}"`);
       try {
