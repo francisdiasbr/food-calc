@@ -3,212 +3,321 @@ import styled from 'styled-components';
 export const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   width: 100%;
 `;
 
-/* --- Search Card --- */
+/* --- Date Navigation --- */
 
-export const SearchCard = styled.div`
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  padding: 30px;
-`;
-
-export const SearchForm = styled.form`
-  align-items: flex-end;
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: center;
-  }
-`;
-
-export const FormGroup = styled.div`
-  label {
-    color: #333;
-    display: block;
-    font-weight: 600;
-    margin-bottom: 8px;
-    text-align: center;
-  }
-`;
-
-export const InputWrapper = styled.div`
-  display: inline-block;
-  position: relative;
-  width: 300px;
-
-  input {
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 16px;
-    padding: 10px 36px 10px 12px;
-    transition: border-color 0.2s;
-    width: 100%;
-
-    &:focus {
-      border-color: #22c55e;
-      outline: none;
-    }
-  }
-`;
-
-export const QuantityInputWrapper = styled.div`
-  display: inline-block;
-  width: 160px;
-
-  input {
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 16px;
-    padding: 10px 12px;
-    transition: border-color 0.2s;
-    width: 100%;
-
-    &:focus {
-      border-color: #22c55e;
-      outline: none;
-    }
-  }
-`;
-
-export const ClearButton = styled.button`
+export const DateNav = styled.div`
   align-items: center;
-  background: none;
-  border: none;
-  color: #999;
-  cursor: pointer;
   display: flex;
-  font-size: 24px;
-  justify-content: center;
-  padding: 0;
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  transition: color 0.2s;
-
-  &:hover {
-    color: #333;
-  }
+  gap: 12px;
+  justify-content: space-between;
 `;
 
-export const SearchButton = styled.button`
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 600;
-  padding: 12px 24px;
-  white-space: nowrap;
+export const DateNavButton = styled.button<{ disabled?: boolean }>`
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  color: ${props => props.disabled ? '#cbd5e1' : '#1e293b'};
+  cursor: ${props => props.disabled ? 'default' : 'pointer'};
+  display: flex;
+  font-size: 1.6rem;
+  height: 44px;
+  justify-content: center;
+  line-height: 1;
+  transition: all 0.15s;
+  width: 44px;
 
   &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
+    background: #eef2ff;
+    border-color: #6366f1;
   }
 `;
 
-export const Error = styled.div`
-  background: #fee;
-  border: 1px solid #fcc;
-  border-radius: 8px;
-  color: #c00;
-  margin-top: 16px;
-  padding: 12px;
-  text-align: center;
-`;
-
-/* --- Preview Card --- */
-
-export const PreviewCard = styled.div`
+export const DateNavCenter = styled.div`
   align-items: center;
-  border-top: 1px solid #e5e7eb;
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 2px;
+`;
+
+export const DateNavLabel = styled.span`
+  color: #1e293b;
+  font-size: 1.15rem;
+  font-weight: 700;
+`;
+
+export const DateNavSub = styled.span`
+  color: #64748b;
+  font-size: 0.75rem;
+`;
+
+export const DateNavToday = styled.button`
+  background: none;
+  border: none;
+  color: #6366f1;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0;
+  text-decoration: underline;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #4f46e5;
+  }
+`;
+
+/* --- Day Summary --- */
+
+export const DaySummary = styled.div`
+  align-items: center;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  border-radius: 12px;
+  color: white;
+  display: flex;
   justify-content: space-between;
-  margin-top: 20px;
-  padding-top: 20px;
+  padding: 16px 20px;
 `;
 
-export const PreviewInfo = styled.div`
+export const DaySummaryTitle = styled.span`
+  font-size: 1rem;
+  font-weight: 600;
+`;
+
+export const DaySummaryCalories = styled.span`
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 4px 14px;
+`;
+
+/* --- Period Section --- */
+
+export const PeriodSection = styled.section`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+`;
+
+export const PeriodHeader = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+`;
+
+export const PeriodTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const PeriodCalories = styled.span`
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 20px;
+  color: #065f46;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  white-space: nowrap;
+`;
+
+export const PeriodInput = styled.input`
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 10px 14px;
+  transition: border-color 0.2s;
+  width: 100%;
+
+  &:focus {
+    border-color: #6366f1;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+`;
+
+export const PeriodEmpty = styled.div`
+  color: #94a3b8;
+  font-size: 0.85rem;
+  padding: 4px 0;
+`;
+
+/* --- Autocomplete Dropdown --- */
+
+export const AutocompleteWrapper = styled.div`
+  position: relative;
+`;
+
+export const Dropdown = styled.ul`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+  left: 0;
+  list-style: none;
+  margin: 4px 0 0;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px 0;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 50;
+`;
+
+export const DropdownItem = styled.li`
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.85rem;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 8px 14px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+`;
+
+export const DropdownItemLeft = styled.div`
+  display: flex;
   flex: 1;
-
-  strong {
-    color: #333;
-    font-size: 1rem;
-  }
-
-  span {
-    color: #666;
-    font-size: 0.9rem;
-  }
+  gap: 8px;
+  min-width: 0;
 `;
 
-export const SourceBadge = styled.span<{ $source?: string }>`
-  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : props.$source === 'manual' ? '#dcfce7' : '#fef3c7'};
+export const DropdownItemName = styled.span`
+  color: #1e293b;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const DropdownItemQty = styled.span`
+  color: #64748b;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+`;
+
+export const TypeBadge = styled.span<{ $type?: string }>`
+  background: ${props =>
+    props.$type === 'alimento' ? '#e0f2fe' :
+    props.$type === 'refeição' ? '#fef3c7' :
+    props.$type === 'receita' ? '#dcfce7' :
+    '#f3f4f6'};
   border-radius: 4px;
-  color: ${props => props.$source === 'edamam' ? '#0369a1' : props.$source === 'manual' ? '#16a34a' : '#92400e'};
-  display: inline-block;
-  font-size: 0.7rem;
+  color: ${props =>
+    props.$type === 'alimento' ? '#0369a1' :
+    props.$type === 'refeição' ? '#92400e' :
+    props.$type === 'receita' ? '#16a34a' :
+    '#6b7280'};
+  flex-shrink: 0;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.5px;
-  margin-left: 8px;
   padding: 2px 6px;
   text-transform: uppercase;
 `;
 
-export const AddButton = styled.button`
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  border: none;
+/* --- Entry Card --- */
+
+export const EntryCard = styled.div`
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  color: white;
+  overflow: hidden;
+`;
+
+export const EntryHeader = styled.div`
+  align-items: center;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 20px;
-  white-space: nowrap;
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  transition: background 0.2s;
 
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
+  &:hover {
+    background: #f1f5f9;
   }
 `;
 
-/* --- Label cards (reuse Nutrition Facts layout) --- */
+export const EntryName = styled.span`
+  color: #1e293b;
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
 
-export const LabelCard = styled.div`
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  padding: 30px;
-  width: 100%;
+export const EntryQty = styled.span`
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #6366f1;
+  }
+`;
+
+export const EntryQtyForm = styled.form`
+  flex-shrink: 0;
+`;
+
+export const EntryQtyInput = styled.input`
+  border: 1px solid #818cf8;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  width: 110px;
+
+  &:focus {
+    border-color: #6366f1;
+    outline: none;
+  }
+`;
+
+export const EntryCalories = styled.span`
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 20px;
+  color: #065f46;
+  font-size: 0.7rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  white-space: nowrap;
 `;
 
 export const RemoveButton = styled.button`
   background: none;
   border: none;
-  color: #999;
+  color: #94a3b8;
   cursor: pointer;
-  font-size: 1.2rem;
-  line-height: 1;
-  padding: 0 2px;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  padding: 2px 4px;
   transition: color 0.2s;
 
   &:hover {
@@ -216,143 +325,168 @@ export const RemoveButton = styled.button`
   }
 `;
 
-export const LoadingText = styled.div`
-  color: rgba(255, 255, 255, 0.8);
-  padding: 20px 0;
-  text-align: center;
+export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
+  color: #94a3b8;
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 0.6rem;
+  transition: transform 0.25s ease;
+  transform: rotate(${props => props.$expanded ? '180deg' : '0deg'});
+`;
+
+export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
+  border-top: ${props => props.$expanded ? '1px solid #e2e8f0' : 'none'};
+  max-height: ${props => props.$expanded ? '1500px' : '0'};
+  opacity: ${props => props.$expanded ? 1 : 0};
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.2s ease;
+`;
+
+export const NutritionCardBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+`;
+
+export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
+  align-items: baseline;
+  border-top: 1px solid #f1f5f9;
+  color: #334155;
+  display: flex;
+  font-size: 0.8rem;
+  font-weight: ${props => props.$bold ? '600' : '400'};
+  justify-content: space-between;
+  padding: 3px 0;
+  padding-left: ${props => props.$indent ? '14px' : '0'};
+
+  &:first-child {
+    border-top: none;
+  }
+
+  span:last-child {
+    color: #64748b;
+    white-space: nowrap;
+  }
 `;
 
 export const EmptyText = styled.div`
-  color: rgba(255, 255, 255, 0.7);
+  color: #64748b;
   font-size: 0.9rem;
   padding: 10px 0;
   text-align: center;
 `;
 
-/* --- Parse Meals --- */
+/* --- Chart --- */
 
-export const Divider = styled.div`
+export const ChartSection = styled.section`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 20px;
+
+  .recharts-responsive-container,
+  .recharts-wrapper,
+  .recharts-surface {
+    outline: none;
+  }
+`;
+
+export const ChartHeader = styled.div`
   align-items: center;
-  color: #999;
   display: flex;
-  font-size: 0.85rem;
-  gap: 12px;
-  margin: 20px 0;
-
-  &::before,
-  &::after {
-    border-top: 1px solid #e0e0e0;
-    content: '';
-    flex: 1;
-  }
+  justify-content: space-between;
+  margin-bottom: 16px;
 `;
 
-export const TextAreaWrapper = styled.div`
-  textarea {
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-family: inherit;
-    font-size: 15px;
-    min-height: 80px;
-    padding: 12px;
-    resize: vertical;
-    transition: border-color 0.2s;
-    width: 100%;
-
-    &:focus {
-      border-color: #8b5cf6;
-      outline: none;
-    }
-  }
-`;
-
-export const ParseButton = styled.button`
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
+export const ChartTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1rem;
   font-weight: 600;
-  margin-top: 10px;
-  padding: 12px 24px;
-  width: 100%;
-
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
-  }
+  margin: 0;
 `;
 
-export const ParsedList = styled.div`
+export const ChartToggle = styled.div`
+  background: #f1f5f9;
+  border-radius: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+`;
+
+export const ChartToggleOption = styled.button<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#fff' : 'transparent'};
+  border: none;
+  border-radius: 6px;
+  box-shadow: ${props => props.$active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'};
+  color: ${props => props.$active ? '#4f46e5' : '#64748b'};
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  padding: 5px 14px;
+  transition: all 0.15s;
+`;
+
+/* --- History --- */
+
+export const HistorySection = styled.section`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 12px;
+  padding: 20px;
 `;
 
-export const ParsedItem = styled.div`
-  align-items: center;
-  background: #f5f3ff;
-  border: 1px solid #e9e5ff;
-  border-radius: 8px;
+export const HistoryTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const HistoryAvg = styled.span`
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+`;
+
+export const MicroLegend = styled.div`
   display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  padding: 10px 14px;
-
-  span {
-    color: #333;
-    flex: 1;
-    font-size: 0.95rem;
-  }
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
 `;
 
-export const ParsedItemRemove = styled.button`
-  background: none;
-  border: none;
-  color: #999;
+export const MicroLegendItem = styled.span<{ $color: string }>`
+  color: ${props => props.$color};
+  font-size: 0.75rem;
+  font-weight: 500;
+`;
+
+export const HistoryList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+export const HistoryItem = styled.button`
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
   cursor: pointer;
-  font-size: 1.2rem;
-  line-height: 1;
-  padding: 0 4px;
-  transition: color 0.2s;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 8px 16px;
+  transition: all 0.15s;
 
   &:hover {
-    color: #ef4444;
+    background: #eef2ff;
+    border-color: #6366f1;
+    color: #4f46e5;
   }
-`;
-
-export const AddAllButton = styled.button`
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 600;
-  margin-top: 10px;
-  padding: 12px 24px;
-  width: 100%;
-
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
-  }
-`;
-
-export const ProgressText = styled.div`
-  color: #7c3aed;
-  font-size: 0.9rem;
-  margin-top: 10px;
-  text-align: center;
 `;
