@@ -84,24 +84,19 @@ function NutritionLookup() {
         });
         setResult({ ...result, favorited: false });
       } else {
-        // Fetch category and food image in parallel
-        const [catResult, imgResult] = await Promise.allSettled([
-          fetch(`${base}/api/categorize`, {
+        // Fetch category, then save
+        let category = 'Outros';
+        try {
+          const catRes = await fetch(`${base}/api/categorize`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ food: result.food }),
-          }).then(r => r.ok ? r.json() : null),
-          fetch(`${base}/api/food-image`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ food: result.food }),
-          }).then(r => r.ok ? r.json() : null),
-        ]);
-
-        const category = catResult.status === 'fulfilled' && catResult.value?.category
-          ? catResult.value.category : 'Outros';
-        const foodImage = imgResult.status === 'fulfilled' && imgResult.value?.foodImage
-          ? imgResult.value.foodImage : undefined;
+          });
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            if (catData?.category) category = catData.category;
+          }
+        } catch { /* keep default */ }
 
         await fetch(`${base}/api/favorites`, {
           method: 'POST',
@@ -111,7 +106,6 @@ function NutritionLookup() {
             quantity: result.quantity,
             source: result.source,
             category,
-            foodImage,
             nutrients: result.nutrients,
             foodKey: result.foodKey,
             quantityKey: result.quantityKey,
@@ -169,7 +163,7 @@ function NutritionLookup() {
 
       {result && (() => {
         const caloriesNutrient = getNutrient(result, 'calories');
-        const otherNutrients = result.nutrients.filter(n => n.key !== 'calories');
+        const otherNutrients = result.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
 
         return (
           <S.ResultContainer>
@@ -258,7 +252,7 @@ function NutritionLookup() {
                       {n.label} {formatValue(n)}
                     </S.NutrientLeft>
                     <S.NutrientDv $bold={isBold}>
-                      {n.percent > 0 ? `${n.percent} %` : n.dv > 0 ? '0 %' : '-'}
+                      {n.percent > 0 ? `${n.percent} %` : '-'}
                     </S.NutrientDv>
                   </S.NutrientRow>
                 </div>

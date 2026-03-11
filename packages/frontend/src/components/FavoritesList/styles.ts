@@ -1,18 +1,18 @@
 import styled from 'styled-components';
 
-// Martha Stewart-inspired muted, warm palette
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
-  Frutas: { bg: '#fdf6e3', text: '#8b6914', accent: '#d4a843' },
-  Vegetais: { bg: '#f0f5ec', text: '#4a6741', accent: '#7a9e6e' },
-  'Grãos': { bg: '#f5f0e8', text: '#7a6340', accent: '#b39a6e' },
-  'Proteínas': { bg: '#f5ece8', text: '#8b4a3a', accent: '#c47a68' },
-  'Laticínios': { bg: '#eef3f7', text: '#4a6a80', accent: '#7a9ab0' },
-  Industrializado: { bg: '#f0ecf5', text: '#6b5080', accent: '#9a80b3' },
-  'Fast Food': { bg: '#f5ede7', text: '#8b5530', accent: '#c48050' },
-  Bebidas: { bg: '#ecf3f3', text: '#3d6b6b', accent: '#6e9e9e' },
-  Doces: { bg: '#f5ecf0', text: '#8b4a6a', accent: '#c47a9a' },
-  Gorduras: { bg: '#f5f3e8', text: '#7a6b30', accent: '#b3a060' },
-  Outros: { bg: '#f2f1ef', text: '#6b6860', accent: '#9e9a90' },
+  Frutas: { bg: '#fef9c3', text: '#854d0e', accent: '#eab308' },
+  Vegetais: { bg: '#dcfce7', text: '#166534', accent: '#22c55e' },
+  'Grãos': { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
+  'Proteínas': { bg: '#fee2e2', text: '#991b1b', accent: '#ef4444' },
+  'Laticínios': { bg: '#dbeafe', text: '#1e40af', accent: '#3b82f6' },
+  Industrializado: { bg: '#ede9fe', text: '#5b21b6', accent: '#8b5cf6' },
+  'Fast Food': { bg: '#ffedd5', text: '#9a3412', accent: '#f97316' },
+  Bebidas: { bg: '#cffafe', text: '#155e75', accent: '#06b6d4' },
+  Doces: { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
+  Gorduras: { bg: '#fef9c3', text: '#854d0e', accent: '#ca8a04' },
+  Receitas: { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
+  Outros: { bg: '#f1f5f9', text: '#475569', accent: '#94a3b8' },
 };
 
 function getCategoryColor(cat: string) {
@@ -31,11 +31,10 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
   border-bottom: 2px solid ${props => getCategoryColor(props.$category).accent};
   color: ${props => getCategoryColor(props.$category).text};
   display: flex;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   gap: 8px;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.5px;
   margin: 0 0 8px;
   padding: 0 2px 6px;
   text-transform: uppercase;
@@ -52,15 +51,15 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
 
 export const ListCard = styled.div<{ $category?: string }>`
   background: #fff;
-  border: 1px solid #e8e6e1;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   overflow: visible;
 `;
 
 export const FavoriteRow = styled.div`
   &:not(:last-child) {
-    border-bottom: 1px solid #eae8e3;
+    border-bottom: 1px solid #f1f5f9;
   }
 
   &:first-child > div:first-child {
@@ -76,34 +75,86 @@ export const FavoriteRow = styled.div`
   }
 `;
 
-export const FavoriteHeader = styled.div`
+export const FavoriteHeader = styled.div<{ $foodImage?: string; $selected?: boolean }>`
   align-items: center;
+  background: ${props => props.$selected ? '#eef2ff' : 'transparent'};
+  border-left: 3px solid ${props => props.$selected ? '#6366f1' : 'transparent'};
   cursor: pointer;
   display: flex;
   gap: 10px;
   padding: 14px 18px;
-  transition: background 0.2s;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s, border-color 0.2s;
 
   &:hover {
-    background: #faf9f7;
+    background: ${props => props.$selected ? '#eef2ff' : '#f8fafc'};
+  }
+
+  ${props => props.$foodImage ? `
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: -10%;
+      width: 35%;
+      height: 120%;
+      background-image: url(${props.$foodImage});
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    &::before {
+      left: 0;
+      mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, transparent 100%);
+    }
+
+    &::after {
+      right: 0;
+      mask-image: linear-gradient(to left, rgba(0,0,0,0.18) 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.18) 0%, transparent 100%);
+    }
+
+    &:hover::before,
+    &:hover::after {
+      opacity: 1;
+    }
+  ` : ''}
+
+  & > * {
+    position: relative;
+    z-index: 1;
   }
 `;
 
-export const FoodThumb = styled.img`
-  border: 1px solid #e8e6e1;
+export const ExpandedRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 24px;
+`;
+
+export const FoodImageCircle = styled.img`
+  aspect-ratio: 1;
+  border: 3px solid #e2e8f0;
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  height: 36px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
   object-fit: cover;
-  width: 36px;
+  width: clamp(100px, 20vw, 180px);
 `;
 
 export const FoodName = styled.span`
-  color: #2c2c2c;
+  color: #1e293b;
   flex: 1;
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0.2px;
+  text-transform: lowercase;
 `;
 
 export const FoodNameEditForm = styled.form`
@@ -114,7 +165,7 @@ export const FoodNameEditForm = styled.form`
 `;
 
 export const FoodNameInput = styled.input`
-  border: 1px solid #b3a060;
+  border: 1px solid #818cf8;
   border-radius: 4px;
   font-family: inherit;
   font-size: 0.9rem;
@@ -123,13 +174,13 @@ export const FoodNameInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #8b6914;
+    border-color: #6366f1;
     outline: none;
   }
 `;
 
 export const FoodNameEditBtn = styled.button`
-  background: #6b6860;
+  background: #4f46e5;
   border: none;
   border-radius: 4px;
   color: white;
@@ -145,7 +196,7 @@ export const FoodNameEditBtn = styled.button`
 export const EditIcon = styled.button`
   background: none;
   border: none;
-  color: #c0bdb5;
+  color: #94a3b8;
   cursor: pointer;
   font-size: 0.75rem;
   opacity: 0;
@@ -157,21 +208,21 @@ export const EditIcon = styled.button`
   }
 
   &:hover {
-    color: #8b6914;
+    color: #6366f1;
   }
 `;
 
 export const Quantity = styled.span`
-  color: #8a8780;
+  color: #64748b;
   font-size: 0.8rem;
   font-style: italic;
 `;
 
 export const CalorieBadge = styled.span`
-  background: #e8f5e9;
-  border: 1px solid #a5d6a7;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   border-radius: 20px;
-  color: #2e7d32;
+  color: #065f46;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.3px;
@@ -180,29 +231,37 @@ export const CalorieBadge = styled.span`
 `;
 
 export const SourceBadge = styled.span<{ $source?: string }>`
-  border: 1px solid ${props => props.$source === 'edamam' ? '#7a9ab0' : props.$source === 'manual' ? '#7a9e6e' : '#b3a060'};
+  border: 1px solid ${props => props.$source === 'edamam' ? '#93c5fd' : props.$source === 'manual' ? '#86efac' : '#cbd5e1'};
   border-radius: 3px;
-  color: ${props => props.$source === 'edamam' ? '#4a6a80' : props.$source === 'manual' ? '#4a6741' : '#7a6340'};
+  color: ${props => props.$source === 'edamam' ? '#1e40af' : props.$source === 'manual' ? '#166534' : '#475569'};
+  display: inline-flex;
+  align-items: center;
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.8px;
-  padding: 1px 5px;
+  line-height: 1;
+  padding: 2px 6px;
   text-transform: uppercase;
 `;
 
 export const CategoryTagWrapper = styled.div`
+  display: inline-flex;
+  align-items: center;
   position: relative;
 `;
 
 export const CategoryTag = styled.span<{ $category: string }>`
   background: ${props => getCategoryColor(props.$category).bg};
-  border: 1px solid ${props => getCategoryColor(props.$category).accent};
+  border: 1px solid ${props => getCategoryColor(props.$category).accent}44;
   border-radius: 3px;
   color: ${props => getCategoryColor(props.$category).text};
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.8px;
+  line-height: 1;
   padding: 2px 6px;
   text-transform: uppercase;
   transition: background 0.15s;
@@ -215,7 +274,7 @@ export const CategoryTag = styled.span<{ $category: string }>`
 
 export const CategoryDropdown = styled.div`
   background: #fff;
-  border: 1px solid #e8e6e1;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   left: 0;
@@ -227,8 +286,8 @@ export const CategoryDropdown = styled.div`
 `;
 
 export const CategoryOption = styled.div<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#faf9f7' : 'transparent'};
-  color: #3c3c3c;
+  background: ${props => props.$active ? '#f1f5f9' : 'transparent'};
+  color: #334155;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: ${props => props.$active ? '600' : '400'};
@@ -237,15 +296,15 @@ export const CategoryOption = styled.div<{ $active?: boolean }>`
   transition: background 0.1s;
 
   &:hover {
-    background: #f5f3ef;
+    background: #f1f5f9;
   }
 `;
 
 export const CategorizeAllButton = styled.button`
   background: transparent;
-  border: 1px solid #b3a060;
+  border: 1px solid #cbd5e1;
   border-radius: 6px;
-  color: #7a6340;
+  color: #475569;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 600;
@@ -255,8 +314,9 @@ export const CategorizeAllButton = styled.button`
   transition: background 0.2s, color 0.2s;
 
   &:hover:not(:disabled) {
-    background: #f5f0e8;
-    color: #5a4a28;
+    background: #eef2ff;
+    color: #4f46e5;
+    border-color: #6366f1;
   }
 
   &:disabled {
@@ -268,7 +328,7 @@ export const CategorizeAllButton = styled.button`
 export const UnfavoriteButton = styled.button`
   background: none;
   border: none;
-  color: #d4a843;
+  color: #6366f1;
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
@@ -276,7 +336,7 @@ export const UnfavoriteButton = styled.button`
   transition: color 0.2s, transform 0.2s;
 
   &:hover:not(:disabled) {
-    color: #c44;
+    color: #ef4444;
     transform: scale(1.15);
   }
 
@@ -287,7 +347,7 @@ export const UnfavoriteButton = styled.button`
 `;
 
 export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
-  color: #c0bdb5;
+  color: #94a3b8;
   display: inline-block;
   font-size: 0.7rem;
   transition: transform 0.25s ease;
@@ -297,8 +357,12 @@ export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
 export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
   max-height: ${props => props.$expanded ? '2000px' : '0'};
   opacity: ${props => props.$expanded ? 1 : 0};
-  overflow: hidden;
+  overflow: ${props => props.$expanded ? 'visible' : 'hidden'};
   transition: max-height 0.3s ease, opacity 0.2s ease;
+`;
+
+export const ExpandedCategoryRow = styled.div`
+  padding: 12px 18px 0;
 `;
 
 export const LabelWrapper = styled.div`
@@ -306,25 +370,206 @@ export const LabelWrapper = styled.div`
 `;
 
 export const LoadingText = styled.div`
-  color: #8a8780;
+  color: #64748b;
   padding: 20px 0;
   text-align: center;
 `;
 
 export const EmptyText = styled.div`
-  color: #8a8780;
+  color: #64748b;
   font-size: 0.9rem;
   padding: 10px 0;
   text-align: center;
 `;
 
 export const ErrorText = styled.div`
-  background: #fdf2f0;
-  border: 1px solid #e8c8c0;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   border-radius: 8px;
-  color: #8b3a2a;
+  color: #991b1b;
   padding: 12px;
   text-align: center;
 `;
 
+export const AddManualButton = styled.button`
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 24px;
+  transition: opacity 0.2s;
+  white-space: nowrap;
 
+  &:hover {
+    opacity: 0.9;
+  }
+`;
+
+/* --- Master-Detail Layout --- */
+
+export const MasterDetail = styled.div`
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
+`;
+
+export const MasterList = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 24px;
+  min-width: 0;
+`;
+
+export const DetailPanel = styled.div<{ $visible?: boolean }>`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 24px;
+  position: sticky;
+  top: 140px;
+  width: 420px;
+
+  @media (max-width: 900px) {
+    display: ${props => props.$visible ? 'block' : 'none'};
+    position: static;
+    width: 100%;
+  }
+`;
+
+export const DetailEmpty = styled.div`
+  color: #94a3b8;
+  font-size: 0.9rem;
+  font-style: italic;
+  padding: 40px 0;
+  text-align: center;
+`;
+
+export const DetailHeader = styled.div`
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+`;
+
+export const DetailFoodImage = styled.img`
+  border: 3px solid #e2e8f0;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  height: 160px;
+  object-fit: cover;
+  width: 160px;
+`;
+
+export const DetailTitle = styled.h3`
+  color: #1e293b;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0;
+  text-align: center;
+  text-transform: lowercase;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #6366f1;
+  }
+`;
+
+export const DetailQuantity = styled.span`
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-style: italic;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #6366f1;
+  }
+`;
+
+export const DetailEditHint = styled.span`
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-style: normal;
+  margin-left: 6px;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  ${() => DetailTitle}:hover &,
+  ${() => DetailQuantity}:hover & {
+    opacity: 1;
+  }
+`;
+
+export const DetailNameInput = styled.input`
+  border: 1px solid #818cf8;
+  border-radius: 6px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  text-align: center;
+  text-transform: lowercase;
+  width: 100%;
+
+  &:focus {
+    border-color: #6366f1;
+    outline: none;
+  }
+`;
+
+export const DetailMeta = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+`;
+
+export const AltQtyButton = styled.button`
+  background: transparent;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #eef2ff;
+    border-color: #6366f1;
+    color: #4f46e5;
+  }
+`;
+
+export const AltQtyForm = styled.form`
+  align-items: center;
+  display: flex;
+  gap: 6px;
+`;
+
+export const AltQtyCancelBtn = styled.button`
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.75rem;
+
+  &:hover {
+    color: #ef4444;
+  }
+`;

@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
+import { SEARCH_PORTAL_ID } from '../App/index';
+import ManualFoodForm from '../ManualFoodForm';
 import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
 
@@ -18,7 +21,7 @@ interface FavoriteEntry {
 
 const CATEGORIES = [
   'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Receitas', 'Outros',
 ];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
@@ -36,7 +39,7 @@ function NutritionLabel({ food, quantity, calories, nutrients }: {
   calories: number;
   nutrients: Nutrient[];
 }) {
-  const otherNutrients = nutrients.filter(n => n.key !== 'calories');
+  const otherNutrients = nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
 
   return (
     <NL.Label>
@@ -73,7 +76,7 @@ function NutritionLabel({ food, quantity, calories, nutrients }: {
                 {n.label} {formatValue(n)}
               </NL.NutrientLeft>
               <NL.NutrientDv $bold={isBold}>
-                {n.percent > 0 ? `${n.percent} %` : n.dv > 0 ? '0 %' : '-'}
+                {n.percent > 0 ? `${n.percent} %` : '-'}
               </NL.NutrientDv>
             </NL.NutrientRow>
           </div>
@@ -93,7 +96,7 @@ function FavoritesList() {
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
   const [editNameValue, setEditNameValue] = useState('');
@@ -101,6 +104,10 @@ function FavoritesList() {
   const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
   const [categorizingAll, setCategorizingAll] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [addingAltQty, setAddingAltQty] = useState(false);
+  const [altQtyValue, setAltQtyValue] = useState('');
+  const [altQtySaving, setAltQtySaving] = useState(false);
 
   // --- Search state ---
   const [searchFood, setSearchFood] = useState('');
@@ -220,24 +227,19 @@ function FavoritesList() {
           !(f.foodKey === searchResult.foodKey && f.quantityKey === searchResult.quantityKey)
         ));
       } else {
-        // Favorite: categorize + food-image in parallel, save, add to list
-        const [catResult, imgResult] = await Promise.allSettled([
-          fetch(`${base}/api/categorize`, {
+        // Favorite: categorize, then save
+        let category = 'Outros';
+        try {
+          const catRes = await fetch(`${base}/api/categorize`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ food: searchResult.food }),
-          }).then(r => r.ok ? r.json() : null),
-          fetch(`${base}/api/food-image`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ food: searchResult.food }),
-          }).then(r => r.ok ? r.json() : null),
-        ]);
-
-        const category = catResult.status === 'fulfilled' && catResult.value?.category
-          ? catResult.value.category : 'Outros';
-        const foodImage = imgResult.status === 'fulfilled' && imgResult.value?.foodImage
-          ? imgResult.value.foodImage : undefined;
+          });
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            if (catData?.category) category = catData.category;
+          }
+        } catch { /* keep default */ }
 
         const saveRes = await fetch(`${base}/api/favorites`, {
           method: 'POST',
@@ -247,7 +249,6 @@ function FavoritesList() {
             quantity: searchResult.quantity,
             source: searchResult.source,
             category,
-            foodImage,
             nutrients: searchResult.nutrients,
             foodKey: searchResult.foodKey,
             quantityKey: searchResult.quantityKey,
@@ -275,14 +276,9 @@ function FavoritesList() {
   // Favorites list functions
   // =============================================
 
-  const toggleExpand = (fav: FavoriteEntry) => {
+  const selectItem = (fav: FavoriteEntry) => {
     const key = composeKey(fav);
-    setExpandedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setSelectedKey(prev => prev === key ? null : key);
   };
 
   const handleRemove = async (e: React.MouseEvent, fav: FavoriteEntry) => {
@@ -301,11 +297,7 @@ function FavoritesList() {
 
       if (response.ok) {
         setFavorites(prev => prev.filter(f => composeKey(f) !== key));
-        setExpandedIds(prev => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
+        if (selectedKey === key) setSelectedKey(null);
       }
     } catch {
       // silently fail
@@ -325,11 +317,14 @@ function FavoritesList() {
     setEditNameValue(fav.food);
   };
 
-  const handleRenameSubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleRenameSubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     const newName = editNameValue.trim();
-    if (!newName) return;
+    if (!newName || newName === fav.food) {
+      setEditingNameKey(null);
+      return;
+    }
 
     try {
       const response = await fetch(`${base}/api/favorites`, {
@@ -360,9 +355,9 @@ function FavoritesList() {
     return match ? parseFloat(match[1]) : null;
   };
 
-  const handleQuantitySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleQuantitySubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     const newQty = editQtyValue.trim();
     if (!newQty || newQty === fav.quantity) {
       setEditingQtyKey(null);
@@ -411,14 +406,7 @@ function FavoritesList() {
       const newKey = composeKey(newFav);
 
       setFavorites(prev => prev.map(f => composeKey(f) === oldKey ? newFav : f));
-      setExpandedIds(prev => {
-        const next = new Set(prev);
-        if (next.has(oldKey)) {
-          next.delete(oldKey);
-          next.add(newKey);
-        }
-        return next;
-      });
+      if (selectedKey === oldKey) setSelectedKey(newKey);
     } catch {
       // silently fail
     } finally {
@@ -478,43 +466,101 @@ function FavoritesList() {
     setCategorizingAll(false);
   };
 
+  const handleAltQtySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
+    e.preventDefault();
+    const newQty = altQtyValue.trim();
+    if (!newQty) return;
+
+    const oldNum = parseNumber(fav.quantity);
+    const newNum = parseNumber(newQty);
+    const ratio = oldNum && newNum ? newNum / oldNum : null;
+
+    const newNutrients = ratio
+      ? fav.nutrients.map(n => ({
+          ...n,
+          value: parseFloat((n.value * ratio).toFixed(2)),
+          percent: n.dv > 0 ? Math.round((n.value * ratio / n.dv) * 100) : 0,
+        }))
+      : fav.nutrients;
+
+    const newQuantityKey = newQty.toLowerCase().replace(/\s+/g, '_');
+
+    setAltQtySaving(true);
+    try {
+      const saveRes = await fetch(`${base}/api/favorites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          food: fav.food,
+          foodKey: fav.foodKey,
+          quantity: newQty,
+          quantityKey: newQuantityKey,
+          source: fav.source,
+          category: fav.category,
+          foodImage: fav.foodImage,
+          nutrients: newNutrients,
+        }),
+      });
+
+      if (saveRes.ok) {
+        const saved: FavoriteEntry = await saveRes.json();
+        setFavorites(prev => {
+          const newKey = `${saved.foodKey}::${saved.quantityKey}`;
+          const without = prev.filter(f => composeKey(f) !== newKey);
+          return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
+        });
+        setSelectedKey(`${saved.foodKey}::${saved.quantityKey}`);
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setAltQtySaving(false);
+      setAddingAltQty(false);
+      setAltQtyValue('');
+    }
+  };
+
   // =============================================
   // Render: Search section
   // =============================================
 
-  const searchSection = (
-    <>
-      <NL.Container>
-        <NL.SearchForm onSubmit={handleSearchSubmit}>
-          <NL.FormGroup>
-            <label htmlFor="search-food">Alimento</label>
-            <NL.InputWrapper>
-              <input
-                id="search-food"
-                type="text"
-                value={searchFood}
-                onChange={(e) => setSearchFood(e.target.value)}
-                placeholder="Ex: banana, arroz, frango"
-                required
-              />
-              {searchFood && (
-                <NL.ClearButton type="button" onClick={() => setSearchFood('')} aria-label="Limpar">
-                  &times;
-                </NL.ClearButton>
-              )}
-            </NL.InputWrapper>
-          </NL.FormGroup>
-          <NL.SearchButton type="submit" disabled={searchLoading}>
-            {searchLoading ? 'Buscando...' : 'Buscar'}
-          </NL.SearchButton>
-        </NL.SearchForm>
+  const portalTarget = document.getElementById(SEARCH_PORTAL_ID);
 
-        {searchError && <NL.Error>{searchError}</NL.Error>}
-      </NL.Container>
+  const searchForm = (
+    <NL.SearchForm onSubmit={handleSearchSubmit}>
+      <NL.FormGroup>
+        <NL.InputWrapper>
+          <input
+            id="search-food"
+            type="text"
+            value={searchFood}
+            onChange={(e) => setSearchFood(e.target.value)}
+
+            required
+          />
+          {searchFood && (
+            <NL.ClearButton type="button" onClick={() => setSearchFood('')} aria-label="Limpar">
+              &times;
+            </NL.ClearButton>
+          )}
+        </NL.InputWrapper>
+      </NL.FormGroup>
+      <NL.SearchButton type="submit" disabled={searchLoading}>
+        {searchLoading ? 'Buscando...' : 'Buscar'}
+      </NL.SearchButton>
+      <S.AddManualButton type="button" onClick={() => setShowManualForm(prev => !prev)}>
+        {showManualForm ? '− Manual' : '+ Manual'}
+      </S.AddManualButton>
+    </NL.SearchForm>
+  );
+
+  const searchResults = (
+    <>
+      {searchError && <NL.Error>{searchError}</NL.Error>}
 
       {searchResult && (() => {
         const caloriesNutrient = getNutrient(searchResult, 'calories');
-        const otherNutrients = searchResult.nutrients.filter(n => n.key !== 'calories');
+        const otherNutrients = searchResult.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
 
         return (
           <NL.ResultContainer>
@@ -605,7 +651,7 @@ function FavoritesList() {
                           {n.label} {formatValue(n)}
                         </NL.NutrientLeft>
                         <NL.NutrientDv $bold={isBold}>
-                          {n.percent > 0 ? `${n.percent} %` : n.dv > 0 ? '0 %' : '-'}
+                          {n.percent > 0 ? `${n.percent} %` : '-'}
                         </NL.NutrientDv>
                       </NL.NutrientRow>
                     </div>
@@ -628,8 +674,18 @@ function FavoritesList() {
   // Render: Favorites list
   // =============================================
 
-  if (loading) return <S.Container>{searchSection}<S.LoadingText>Carregando favoritos...</S.LoadingText></S.Container>;
-  if (error) return <S.Container>{searchSection}<S.ErrorText>{error}</S.ErrorText></S.Container>;
+  if (loading) return (
+    <>
+      {portalTarget && createPortal(searchForm, portalTarget)}
+      <S.Container>{searchResults}<S.LoadingText>Carregando favoritos...</S.LoadingText></S.Container>
+    </>
+  );
+  if (error) return (
+    <>
+      {portalTarget && createPortal(searchForm, portalTarget)}
+      <S.Container>{searchResults}<S.ErrorText>{error}</S.ErrorText></S.Container>
+    </>
+  );
 
   // Group by category
   const grouped = new Map<string, FavoriteEntry[]>();
@@ -651,9 +707,26 @@ function FavoritesList() {
 
   const hasUncategorized = favorites.some(f => !f.category);
 
+  const handleManualSaved = (saved: FavoriteEntry) => {
+    setFavorites(prev => {
+      const key = `${saved.foodKey}::${saved.quantityKey}`;
+      const without = prev.filter(f => composeKey(f) !== key);
+      return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
+    });
+    setShowManualForm(false);
+  };
+
   return (
+    <>
+      {portalTarget && createPortal(searchForm, portalTarget)}
     <S.Container>
-      {searchSection}
+      {searchResults}
+      {showManualForm && (
+        <ManualFoodForm
+          onSaved={handleManualSaved}
+          onCancel={() => setShowManualForm(false)}
+        />
+      )}
       {hasUncategorized && (
         <S.CategorizeAllButton onClick={handleCategorizeAll} disabled={categorizingAll}>
           {categorizingAll ? 'Categorizando...' : 'Categorizar todos'}
@@ -662,43 +735,109 @@ function FavoritesList() {
       {favorites.length === 0 ? (
         <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>
       ) : (
-        sections.map(({ category, items }) => (
-          <div key={category}>
-            <S.CategoryHeader $category={category}>{category}</S.CategoryHeader>
-            <S.ListCard $category={category}>
-              {items.map(fav => {
-                const key = composeKey(fav);
-                const expanded = expandedIds.has(key);
-                const calories = fav.nutrients.find(n => n.key === 'calories');
+        <S.MasterDetail>
+          <S.MasterList>
+            {sections.map(({ category, items }) => (
+              <div key={category}>
+                <S.CategoryHeader $category={category}>{category}</S.CategoryHeader>
+                <S.ListCard $category={category}>
+                  {items.map(fav => {
+                    const key = composeKey(fav);
+                    const isSelected = selectedKey === key;
+                    const calories = fav.nutrients.find(n => n.key === 'calories');
 
-                return (
-                  <S.FavoriteRow key={key}>
-                    <S.FavoriteHeader onClick={() => toggleExpand(fav)}>
-                      <S.UnfavoriteButton
-                        onClick={(e) => handleRemove(e, fav)}
-                        disabled={removingIds.has(key)}
-                        title="Remover dos favoritos"
-                      >
-                        ★
-                      </S.UnfavoriteButton>
-                      <S.CategoryTagWrapper onClick={(e) => e.stopPropagation()}>
+                    return (
+                      <S.FavoriteRow key={key}>
+                        <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
+                          <S.UnfavoriteButton
+                            onClick={(e) => handleRemove(e, fav)}
+                            disabled={removingIds.has(key)}
+                            title="Remover dos favoritos"
+                          >
+                            ★
+                          </S.UnfavoriteButton>
+                          <S.FoodName>{fav.food}</S.FoodName>
+                          <S.Quantity>{fav.quantity}</S.Quantity>
+                          <S.CalorieBadge>
+                            {calories ? Math.round(calories.value) : 0} kcal
+                          </S.CalorieBadge>
+                        </S.FavoriteHeader>
+                      </S.FavoriteRow>
+                    );
+                  })}
+                </S.ListCard>
+              </div>
+            ))}
+          </S.MasterList>
+
+          <S.DetailPanel $visible={!!selectedKey}>
+            {(() => {
+              const selectedFav = selectedKey ? favorites.find(f => composeKey(f) === selectedKey) : null;
+              if (!selectedFav) return <S.DetailEmpty>Selecione um alimento para ver detalhes</S.DetailEmpty>;
+
+              const key = composeKey(selectedFav);
+              const calories = selectedFav.nutrients.find(n => n.key === 'calories');
+
+              return (
+                <>
+                  <S.DetailHeader>
+                    {selectedFav.foodImage && <S.DetailFoodImage src={selectedFav.foodImage} alt={selectedFav.food} />}
+                    {editingNameKey === key ? (
+                      <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, selectedFav)}>
+                        <S.DetailNameInput
+                          type="text"
+                          value={editNameValue}
+                          onChange={(e) => setEditNameValue(e.target.value)}
+                          autoFocus
+                          onBlur={() => handleRenameSubmit(null, selectedFav)}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { setEditingNameKey(null); } }}
+                        />
+                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                      </S.FoodNameEditForm>
+                    ) : (
+                      <S.DetailTitle onClick={() => startEditName({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)} title="Clique para renomear">
+                        {selectedFav.food}
+                        <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                      </S.DetailTitle>
+                    )}
+                    <S.DetailMeta>
+                      {editingQtyKey === key ? (
+                        <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>
+                          <S.FoodNameInput
+                            type="text"
+                            value={editQtyValue}
+                            onChange={(e) => setEditQtyValue(e.target.value)}
+                            autoFocus
+                            onBlur={() => handleQuantitySubmit(null, selectedFav)}
+                            onKeyDown={(e) => { if (e.key === 'Escape') { setEditingQtyKey(null); } }}
+                            style={{ width: '140px' }}
+                          />
+                          <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                        </S.FoodNameEditForm>
+                      ) : (
+                        <S.DetailQuantity onClick={() => startEditQuantity({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)} title="Clique para alterar quantidade">
+                          {selectedFav.quantity}
+                          <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                        </S.DetailQuantity>
+                      )}
+                      <S.SourceBadge $source={selectedFav.source || 'edamam'}>
+                        {selectedFav.source === 'manual' ? 'Manual' : selectedFav.source === 'openai' || selectedFav.source === 'claude' ? 'Claude' : 'Edamam'}
+                      </S.SourceBadge>
+                      <S.CategoryTagWrapper>
                         <S.CategoryTag
-                          $category={fav.category || 'Outros'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCategoryDropdownKey(categoryDropdownKey === key ? null : key);
-                          }}
+                          $category={selectedFav.category || 'Outros'}
+                          onClick={(e) => { e.stopPropagation(); setCategoryDropdownKey(categoryDropdownKey === key ? null : key); }}
                           title="Alterar categoria"
                         >
-                          {fav.category || 'Outros'}
+                          {selectedFav.category || 'Outros'}
                         </S.CategoryTag>
                         {categoryDropdownKey === key && (
                           <S.CategoryDropdown>
                             {CATEGORIES.map(cat => (
                               <S.CategoryOption
                                 key={cat}
-                                $active={cat === (fav.category || 'Outros')}
-                                onClick={() => handleCategoryChange(fav, cat)}
+                                $active={cat === (selectedFav.category || 'Outros')}
+                                onClick={() => handleCategoryChange(selectedFav, cat)}
                               >
                                 {cat}
                               </S.CategoryOption>
@@ -706,71 +845,46 @@ function FavoritesList() {
                           </S.CategoryDropdown>
                         )}
                       </S.CategoryTagWrapper>
-                      {fav.foodImage && <S.FoodThumb src={fav.foodImage} alt={fav.food} />}
-                      {editingNameKey === key ? (
-                        <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
-                          <S.FoodNameInput
-                            type="text"
-                            value={editNameValue}
-                            onChange={(e) => setEditNameValue(e.target.value)}
-                            autoFocus
-                            onBlur={() => setEditingNameKey(null)}
-                          />
-                          <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                        </S.FoodNameEditForm>
-                      ) : (
-                        <>
-                          <S.FoodName>{fav.food}</S.FoodName>
-                          <S.EditIcon onClick={(e) => startEditName(e, fav)} title="Renomear">&#9998;</S.EditIcon>
-                        </>
-                      )}
-                      {editingQtyKey === key ? (
-                        <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, fav)} onClick={(e) => e.stopPropagation()}>
-                          <S.FoodNameInput
-                            type="text"
-                            value={editQtyValue}
-                            onChange={(e) => setEditQtyValue(e.target.value)}
-                            autoFocus
-                            onBlur={() => setEditingQtyKey(null)}
-                            style={{ width: '120px', flex: 'none' }}
-                          />
-                          <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                        </S.FoodNameEditForm>
-                      ) : (
-                        <>
-                          <S.Quantity>{fav.quantity}</S.Quantity>
-                          <S.EditIcon onClick={(e) => startEditQuantity(e, fav)} title="Alterar quantidade">&#9998;</S.EditIcon>
-                        </>
-                      )}
-                      <S.SourceBadge $source={fav.source || 'edamam'}>
-                        {fav.source === 'manual' ? 'Manual' : fav.source === 'openai' || fav.source === 'claude' ? 'Claude' : 'Edamam'}
-                      </S.SourceBadge>
-                      <S.CalorieBadge>
-                        {calories ? Math.round(calories.value) : 0} kcal
-                      </S.CalorieBadge>
-                      <S.ChevronIcon $expanded={expanded}>▼</S.ChevronIcon>
-                    </S.FavoriteHeader>
-                    <S.ExpandedContent $expanded={expanded}>
-                      <S.LabelWrapper>
-                        <NL.ResultWithImage>
-                          {fav.image && <NL.ImagePreview src={fav.image} alt="Tabela nutricional" />}
-                          <NutritionLabel
-                            food={fav.food}
-                            quantity={fav.quantity}
-                            calories={calories?.value ?? 0}
-                            nutrients={fav.nutrients}
-                          />
-                        </NL.ResultWithImage>
-                      </S.LabelWrapper>
-                    </S.ExpandedContent>
-                  </S.FavoriteRow>
-                );
-              })}
-            </S.ListCard>
-          </div>
-        ))
+                    </S.DetailMeta>
+                    {addingAltQty ? (
+                      <S.AltQtyForm onSubmit={(e) => handleAltQtySubmit(e, selectedFav)}>
+                        <S.FoodNameInput
+                          type="text"
+                          value={altQtyValue}
+                          onChange={(e) => setAltQtyValue(e.target.value)}
+                          placeholder="Ex: 30g"
+                          autoFocus
+                          onKeyDown={(e) => { if (e.key === 'Escape') { setAddingAltQty(false); setAltQtyValue(''); } }}
+                          style={{ width: '120px' }}
+                        />
+                        <S.FoodNameEditBtn type="submit" disabled={altQtySaving} onMouseDown={(e) => e.preventDefault()}>
+                          {altQtySaving ? '...' : 'Salvar'}
+                        </S.FoodNameEditBtn>
+                        <S.AltQtyCancelBtn type="button" onClick={() => { setAddingAltQty(false); setAltQtyValue(''); }}>
+                          Cancelar
+                        </S.AltQtyCancelBtn>
+                      </S.AltQtyForm>
+                    ) : (
+                      <S.AltQtyButton onClick={() => { setAddingAltQty(true); setAltQtyValue(''); }}>
+                        + Salvar outra quantidade
+                      </S.AltQtyButton>
+                    )}
+                  </S.DetailHeader>
+                  {selectedFav.image && <NL.ImagePreview src={selectedFav.image} alt="Tabela nutricional" />}
+                  <NutritionLabel
+                    food={selectedFav.food}
+                    quantity={selectedFav.quantity}
+                    calories={calories?.value ?? 0}
+                    nutrients={selectedFav.nutrients}
+                  />
+                </>
+              );
+            })()}
+          </S.DetailPanel>
+        </S.MasterDetail>
       )}
     </S.Container>
+    </>
   );
 }
 

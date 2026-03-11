@@ -1,24 +1,45 @@
 import { useState } from 'react';
 import DailyTracker from '../DailyTracker/index';
 import FavoritesList from '../FavoritesList/index';
+import MealForm from '../MealForm/index';
+import RecipeForm from '../RecipeForm/index';
 import * as S from './styles';
 
+const SEARCH_PORTAL_ID = 'topbar-search-portal';
+
+export { SEARCH_PORTAL_ID };
+
 function App() {
-  const [activeTab, setActiveTab] = useState<'favorites' | 'daily'>('favorites');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'daily' | 'meals' | 'recipes'>('favorites');
 
   return (
     <S.AppContainer>
-      <h1>Calculadora de Nutrientes</h1>
-      <S.TabBar>
-        <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
-          Favoritos
-        </S.Tab>
-        <S.Tab $active={activeTab === 'daily'} onClick={() => setActiveTab('daily')}>
-          O que comi hoje?
-        </S.Tab>
-      </S.TabBar>
-      {activeTab === 'daily' && <DailyTracker />}
-      {activeTab === 'favorites' && <FavoritesList />}
+      <S.TopBar>
+        <S.TopBarInner>
+          <S.Title>food-calc</S.Title>
+          <S.TabBar>
+            <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
+              Alimentos
+            </S.Tab>
+            <S.Tab $active={activeTab === 'meals'} onClick={() => setActiveTab('meals')}>
+              Refeições
+            </S.Tab>
+            <S.Tab $active={activeTab === 'recipes'} onClick={() => setActiveTab('recipes')}>
+              Receitas
+            </S.Tab>
+            <S.Tab $active={activeTab === 'daily'} onClick={() => setActiveTab('daily')}>
+              Log
+            </S.Tab>
+          </S.TabBar>
+        </S.TopBarInner>
+        <S.SearchPortal id={SEARCH_PORTAL_ID} />
+      </S.TopBar>
+      <S.ContentArea>
+        {activeTab === 'daily' && <DailyTracker />}
+        {activeTab === 'favorites' && <FavoritesList />}
+        {activeTab === 'meals' && <MealForm />}
+        {activeTab === 'recipes' && <RecipeForm />}
+      </S.ContentArea>
     </S.AppContainer>
   );
 }

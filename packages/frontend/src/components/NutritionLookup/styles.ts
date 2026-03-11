@@ -2,9 +2,10 @@ import styled from 'styled-components';
 
 export const Container = styled.div`
   background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  padding: 30px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 24px;
   width: 100%;
 `;
 
@@ -22,10 +23,11 @@ export const SearchForm = styled.form`
 
 export const FormGroup = styled.div`
   label {
-    color: #333;
+    color: #1e293b;
     display: block;
     font-weight: 600;
-    margin-bottom: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 6px;
     text-align: center;
   }
 `;
@@ -36,16 +38,17 @@ export const InputWrapper = styled.div`
   width: 300px;
 
   input {
-    border: 2px solid #e0e0e0;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
     box-sizing: border-box;
     font-size: 16px;
     padding: 10px 36px 10px 12px;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
     width: 100%;
 
     &:focus {
-      border-color: #22c55e;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
       outline: none;
     }
   }
@@ -55,7 +58,7 @@ export const ClearButton = styled.button`
   align-items: center;
   background: none;
   border: none;
-  color: #999;
+  color: #94a3b8;
   cursor: pointer;
   display: flex;
   font-size: 24px;
@@ -68,12 +71,12 @@ export const ClearButton = styled.button`
   transition: color 0.2s;
 
   &:hover {
-    color: #333;
+    color: #334155;
   }
 `;
 
 export const SearchButton = styled.button`
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
   border: none;
   border-radius: 8px;
   color: white;
@@ -81,24 +84,26 @@ export const SearchButton = styled.button`
   font-size: 16px;
   font-weight: 600;
   padding: 12px 24px;
+  transition: opacity 0.2s;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    opacity: 0.85;
+    opacity: 0.9;
   }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.7;
+    opacity: 0.6;
   }
 `;
 
 export const ResultContainer = styled.div`
   background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   margin-top: 20px;
-  padding: 30px;
+  padding: 24px;
   width: 100%;
 `;
 
@@ -116,7 +121,7 @@ export const ResultWithImage = styled.div`
 
 export const ImagePreview = styled.img`
   border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   max-height: 500px;
   max-width: 280px;
   object-fit: contain;
@@ -128,10 +133,10 @@ export const ImagePreview = styled.img`
 
 
 export const Error = styled.div`
-  background: #fee;
-  border: 1px solid #fcc;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   border-radius: 8px;
-  color: #c00;
+  color: #991b1b;
   margin-top: 16px;
   padding: 12px;
   text-align: center;
@@ -140,7 +145,7 @@ export const Error = styled.div`
 /* --- Nutrition Facts Label --- */
 
 export const Label = styled.div`
-  border: 2px solid #000;
+  border: 2px solid #1e293b;
   font-family: Helvetica, Arial, sans-serif;
   margin: 24px auto 0;
   max-width: 400px;
@@ -148,6 +153,7 @@ export const Label = styled.div`
 `;
 
 export const LabelTitle = styled.h2`
+  color: #1e293b;
   font-size: 2.2rem;
   font-weight: 900;
   letter-spacing: -1px;
@@ -156,27 +162,28 @@ export const LabelTitle = styled.h2`
 `;
 
 export const ThickDivider = styled.hr`
-  background: #000;
+  background: #1e293b;
   border: none;
   height: 8px;
   margin: 2px 0;
 `;
 
 export const MediumDivider = styled.hr`
-  background: #000;
+  background: #1e293b;
   border: none;
   height: 4px;
   margin: 2px 0;
 `;
 
 export const ThinDivider = styled.hr`
-  background: #000;
+  background: #1e293b;
   border: none;
   height: 1px;
   margin: 0;
 `;
 
 export const ServingInfo = styled.div`
+  color: #334155;
   font-size: 0.85rem;
   padding: 4px 0 2px;
 `;
@@ -189,11 +196,13 @@ export const CalorieRow = styled.div`
 `;
 
 export const CalorieLabel = styled.span`
+  color: #1e293b;
   font-size: 0.85rem;
   font-weight: 700;
 `;
 
 export const CalorieAmount = styled.span`
+  color: #1e293b;
   font-size: 2.2rem;
   font-weight: 900;
   line-height: 1;
@@ -208,7 +217,7 @@ export const DvHeader = styled.div`
 
 export const NutrientRow = styled.div<{ $indent?: boolean }>`
   align-items: baseline;
-  border-top: 1px solid #000;
+  border-top: 1px solid #1e293b;
   display: flex;
   font-size: 0.85rem;
   justify-content: space-between;
@@ -217,19 +226,21 @@ export const NutrientRow = styled.div<{ $indent?: boolean }>`
 `;
 
 export const NutrientLeft = styled.span<{ $bold?: boolean }>`
+  color: #1e293b;
   font-weight: ${props => props.$bold ? '700' : '400'};
 `;
 
 export const NutrientDv = styled.span<{ $bold?: boolean }>`
+  color: #1e293b;
   font-weight: ${props => props.$bold ? '700' : '400'};
   text-align: right;
   white-space: nowrap;
 `;
 
 export const SourceBadge = styled.span<{ $source?: string }>`
-  background: ${props => props.$source === 'edamam' ? '#e0f2fe' : props.$source === 'manual' ? '#dcfce7' : '#fef3c7'};
+  background: ${props => props.$source === 'edamam' ? '#dbeafe' : props.$source === 'manual' ? '#dcfce7' : '#fef3c7'};
   border-radius: 4px;
-  color: ${props => props.$source === 'edamam' ? '#0369a1' : props.$source === 'manual' ? '#16a34a' : '#92400e'};
+  color: ${props => props.$source === 'edamam' ? '#1e40af' : props.$source === 'manual' ? '#166534' : '#92400e'};
   display: inline-block;
   font-size: 0.7rem;
   font-weight: 700;
@@ -240,24 +251,24 @@ export const SourceBadge = styled.span<{ $source?: string }>`
 `;
 
 export const QuantityLink = styled.span`
-  border-bottom: 1px dashed #666;
+  border-bottom: 1px dashed #64748b;
   cursor: pointer;
   transition: color 0.2s;
 
   &:hover {
-    color: #22c55e;
-    border-bottom-color: #22c55e;
+    color: #6366f1;
+    border-bottom-color: #6366f1;
   }
 `;
 
 export const FoodNameLink = styled.strong`
-  border-bottom: 1px dashed #666;
+  border-bottom: 1px dashed #64748b;
   cursor: pointer;
   transition: color 0.2s;
 
   &:hover {
-    color: #22c55e;
-    border-bottom-color: #22c55e;
+    color: #6366f1;
+    border-bottom-color: #6366f1;
   }
 `;
 
@@ -268,28 +279,33 @@ export const QuantityEditForm = styled.form`
 `;
 
 export const QuantityInput = styled.input`
-  border: 1px solid #000;
+  border: 1px solid #cbd5e1;
   font-family: inherit;
   font-size: 0.85rem;
   padding: 2px 4px;
   width: 100px;
+
+  &:focus {
+    border-color: #6366f1;
+    outline: none;
+  }
 `;
 
 export const QuantityEditBtn = styled.button`
-  background: #000;
+  background: #4f46e5;
   border: none;
-  border-radius: 2px;
+  border-radius: 4px;
   color: white;
   cursor: pointer;
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 3px 6px;
+  padding: 3px 8px;
 `;
 
 export const FavoriteButton = styled.button<{ $active?: boolean }>`
   background: none;
   border: none;
-  color: ${props => props.$active ? '#f59e0b' : '#d1d5db'};
+  color: ${props => props.$active ? '#6366f1' : '#cbd5e1'};
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;
@@ -307,7 +323,8 @@ export const FavoriteButton = styled.button<{ $active?: boolean }>`
 `;
 
 export const Footer = styled.p`
-  border-top: 1px solid #000;
+  border-top: 1px solid #1e293b;
+  color: #475569;
   font-size: 0.7rem;
   margin: 0;
   padding: 6px 0 2px;
