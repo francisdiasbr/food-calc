@@ -1,0 +1,197 @@
+import styled from 'styled-components';
+
+export const FormCard = styled.div`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 20px;
+`;
+
+export const FormTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+`;
+
+export const MainFields = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+
+  @media (max-width: 500px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+export const FieldGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 8px 10px;
+
+    &:focus {
+      border-color: #6366f1;
+      outline: none;
+    }
+  }
+
+  select {
+    background: #fff;
+    cursor: pointer;
+  }
+`;
+
+export const Section = styled.div`
+  margin-bottom: 16px;
+`;
+
+export const SectionHeader = styled.button`
+  align-items: center;
+  background: none;
+  border: none;
+  color: #475569;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 6px;
+  letter-spacing: 0.5px;
+  padding: 8px 0;
+  width: 100%;
+
+  &:hover {
+    color: #1e293b;
+  }
+`;
+
+export const SectionChevron = styled.span<{ $expanded: boolean }>`
+  color: #6366f1;
+  display: inline-block;
+  font-size: 0.65rem;
+  transition: transform 0.2s ease;
+  transform: rotate(${props => props.$expanded ? '180deg' : '0deg'});
+`;
+
+export const SectionContent = styled.div<{ $expanded: boolean }>`
+  display: ${props => props.$expanded ? 'grid' : 'none'};
+  gap: 8px 16px;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 8px 0;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @media (max-width: 400px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+export const NutrientField = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 6px;
+
+  label {
+    color: #64748b;
+    flex: 1;
+    font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  input {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    padding: 4px 6px;
+    text-align: right;
+    width: 70px;
+
+    &:focus {
+      border-color: #6366f1;
+      outline: none;
+    }
+  }
+
+  span {
+    color: #999;
+    font-size: 0.7rem;
+    min-width: 28px;
+  }
+`;
+
+export const Actions = styled.div`
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+`;
+
+export const SaveButton = styled.button`
+  background: #4f46e5;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 10px 24px;
+  transition: background 0.2s;
+
+  &:hover:not(:disabled) {
+    background: #4338ca;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
+
+export const CancelButton = styled.button`
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 10px 20px;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+`;
+
+export const ErrorText = styled.div`
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #991b1b;
+  font-size: 0.85rem;
+  margin-top: 12px;
+  padding: 10px 12px;
+`;

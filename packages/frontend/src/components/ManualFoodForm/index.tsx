@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { Nutrient } from '../../types';
+import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import * as S from './styles';
+
+interface FavoriteEntry {
+  _id: string;
+  foodKey: string;
+  quantityKey: string;
+  food: string;
+  quantity: string;
+  source?: string;
+  category?: string;
+  image?: string;
+  foodImage?: string;
+  nutrients: Nutrient[];
+}
+
+const CATEGORIES = [
+  'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
+];
+
+const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
+
+interface Props {
+  onSaved: (entry: FavoriteEntry) => void;
+  onCancel: () => void;
+}
+
+export default function ManualFoodForm({ onSaved, onCancel }: Props) {
+  const [food, setFood] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [category, setCategory] = useState('');
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['Macronutrientes']));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+  const toggleSection = (title: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
+  };
+
+  const handleValueChange = (key: string, val: string) => {
+    setValues(prev => ({ ...prev, [key]: val }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!food.trim() || !quantity.trim()) return;
+
+    setSaving(true);
+    setError('');
+
+    try {
+      const nutrients: Nutrient[] = NUTRIENT_DEFS.map(def => {
+        const raw = values[def.key];
+        const value = raw ? parseFloat(raw) || 0 : 0;
+        const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
+        return { key: def.key, label: def.label, value, unit: def.unit, dv: def.dv, percent };
+      });
+
+      const foodKey = food.trim().toLowerCase().replace(/\s+/g, '_');
+      const quantityKey = quantity.trim().toLowerCase().replace(/\s+/g, '_');
+
+      // Auto-categorize if no category selected
+      let finalCategory = category;
+      if (!finalCategory) {
+        try {
+          const catRes = await fetch(`${base}/api/categorize`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ food: food.trim() }),
+          });
+          if (catRes.ok) {
+            const data = await catRes.json();
+            if (data.category) finalCategory = data.category;
+          }
+        } catch {
+          // fallback to 'Outros'
+        }
+        if (!finalCategory) finalCategory = 'Outros';
+      }
+
+      const saveRes = await fetch(`${base}/api/favorites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          food: food.trim(),
+          quantity: quantity.trim(),
+          source: 'manual',
+          category: finalCategory,
+          nutrients,
+          foodKey,
+          quantityKey,
+        }),
+      });
+
+      if (!saveRes.ok) throw new Error('Erro ao salvar alimento.');
+
+      const saved: FavoriteEntry = await saveRes.json();
+      onSaved(saved);
+    } catch (err: any) {
+      setError(err?.message || 'Erro ao salvar alimento.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <S.FormCard>
+      <S.FormTitle>Adicionar Alimento Manual</S.FormTitle>
+      <form onSubmit={handleSubmit}>
+        <S.MainFields>
+          <S.FieldGroup>
+            <label htmlFor="manual-food">Alimento *</label>
+            <input
+              id="manual-food"
+              type="text"
+              value={food}
+              onChange={e => setFood(e.target.value)}
+              placeholder="Ex: Arroz integral"
+              required
+            />
+          </S.FieldGroup>
+          <S.FieldGroup>
+            <label htmlFor="manual-qty">Quantidade *</label>
+            <input
+              id="manual-qty"
+              type="text"
+              value={quantity}
+              onChange={e => setQuantity(e.target.value)}
+              placeholder="Ex: 100g"
+              required
+            />
+          </S.FieldGroup>
+          <S.FieldGroup>
+            <label htmlFor="manual-category">Categoria</label>
+            <select
+              id="manual-category"
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+            >
+              <option value="">Automática</option>
+              {CATEGORIES.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </S.FieldGroup>
+        </S.MainFields>
+
+        {NUTRIENT_SECTIONS.map(section => {
+          const expanded = expandedSections.has(section.title);
+          return (
+            <S.Section key={section.title}>
+              <S.SectionHeader type="button" onClick={() => toggleSection(section.title)}>
+                <S.SectionChevron $expanded={expanded}>▼</S.SectionChevron>
+                {section.title}
+              </S.SectionHeader>
+              <S.SectionContent $expanded={expanded}>
+                {section.keys.map(key => {
+                  const def = defMap.get(key);
+                  if (!def) return null;
+                  return (
+                    <S.NutrientField key={key}>
+                      <label title={def.label}>{def.label}</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={values[key] || ''}
+                        onChange={e => handleValueChange(key, e.target.value)}
+                        placeholder="0"
+                      />
+                      <span>{def.unit}</span>
+                    </S.NutrientField>
+                  );
+                })}
+              </S.SectionContent>
+            </S.Section>
+          );
+        })}
+
+        {error && <S.ErrorText>{error}</S.ErrorText>}
+
+        <S.Actions>
+          <S.CancelButton type="button" onClick={onCancel}>Cancelar</S.CancelButton>
+          <S.SaveButton type="submit" disabled={saving || !food.trim() || !quantity.trim()}>
+            {saving ? 'Salvando...' : 'Salvar'}
+          </S.SaveButton>
+        </S.Actions>
+      </form>
+    </S.FormCard>
+  );
+}
