@@ -82,7 +82,7 @@ function NutritionLookup() {
             food: newName,
           }),
         });
-      } catch { /* silently fail */ }
+      } catch (err) { console.warn('[NutritionLookup] Falha ao sincronizar nome do favorito:', err); }
     }
   };
 

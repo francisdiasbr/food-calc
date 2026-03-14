@@ -20,7 +20,7 @@ function App() {
           <S.Title>food-calc</S.Title>
           <S.TabBar>
             <S.Tab $active={activeTab === 'daily'} onClick={() => setActiveTab('daily')}>
-              Log
+              Diário
             </S.Tab>
             <S.Tab $active={activeTab === 'history'} onClick={() => setActiveTab('history')}>
               Histórico

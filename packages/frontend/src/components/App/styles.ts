@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
-const BRAT = '#8ACE00';
-const BRAT_DARK = '#6BA300';
+const PRIMARY = '#6366f1';
+const PRIMARY_DARK = '#4f46e5';
 
 export const AppContainer = styled.div`
   background: #f8fafc;
@@ -31,7 +31,7 @@ export const TopBarInner = styled.div`
 `;
 
 export const Title = styled.h1`
-  color: ${BRAT_DARK};
+  color: ${PRIMARY_DARK};
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -48,7 +48,7 @@ export const TabBar = styled.nav`
 export const Tab = styled.button<{ $active?: boolean }>`
   background: transparent;
   border: none;
-  border-bottom: 2px solid ${props => props.$active ? BRAT : 'transparent'};
+  border-bottom: 2px solid ${props => props.$active ? PRIMARY : 'transparent'};
   color: ${props => props.$active ? '#1a1a1a' : '#999'};
   cursor: pointer;
   font-size: 0.8rem;

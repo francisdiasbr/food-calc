@@ -108,7 +108,7 @@ function FavoritesList() {
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
-  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set(CATEGORIES));
+  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
 
   // --- Search state ---
   const [searchFood, setSearchFood] = useState('');
