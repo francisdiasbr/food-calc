@@ -61,13 +61,29 @@ function NutritionLookup() {
     await fetchNutrition(food.trim(), customQuantity.trim());
   };
 
-  const handleFoodNameSubmit = (e: React.FormEvent) => {
+  const handleFoodNameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newName = customFoodName.trim();
     if (!newName || !result) return;
     const newFoodKey = newName.toLowerCase().replace(/\s+/g, '_');
-    setResult({ ...result, food: newName, foodKey: newFoodKey });
+    const updated = { ...result, food: newName, foodKey: newFoodKey };
+    setResult(updated);
     setEditingFoodName(false);
+
+    if (result.favorited) {
+      const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+      try {
+        await fetch(`${base}/api/favorites`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            foodKey: result.foodKey,
+            quantityKey: result.quantityKey,
+            food: newName,
+          }),
+        });
+      } catch { /* silently fail */ }
+    }
   };
 
   const handleToggleFavorite = async () => {

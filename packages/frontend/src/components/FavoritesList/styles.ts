@@ -3,7 +3,9 @@ import styled from 'styled-components';
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
   Frutas: { bg: '#fef9c3', text: '#854d0e', accent: '#eab308' },
   Vegetais: { bg: '#dcfce7', text: '#166534', accent: '#22c55e' },
-  'Grãos': { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
+  Cereais: { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
+  Refinados: { bg: '#f5f0e6', text: '#78350f', accent: '#d97706' },
+  'Grãos': { bg: '#fefce8', text: '#713f12', accent: '#ca8a04' },
   'Proteínas': { bg: '#fee2e2', text: '#991b1b', accent: '#ef4444' },
   'Laticínios': { bg: '#dbeafe', text: '#1e40af', accent: '#3b82f6' },
   Industrializado: { bg: '#ede9fe', text: '#5b21b6', accent: '#8b5cf6' },
@@ -30,6 +32,7 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
   align-items: center;
   border-bottom: 2px solid ${props => getCategoryColor(props.$category).accent};
   color: ${props => getCategoryColor(props.$category).text};
+  cursor: pointer;
   display: flex;
   font-size: 0.85rem;
   font-weight: 600;
@@ -38,6 +41,11 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
   margin: 0 0 8px;
   padding: 0 2px 6px;
   text-transform: uppercase;
+  user-select: none;
+
+  &:hover {
+    opacity: 0.8;
+  }
 
   &::before {
     background: ${props => getCategoryColor(props.$category).accent};
@@ -47,6 +55,23 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
     height: 8px;
     width: 8px;
   }
+`;
+
+export const CategoryChevron = styled.span<{ $collapsed?: boolean }>`
+  color: inherit;
+  display: inline-block;
+  font-size: 0.55rem;
+  transition: transform 0.2s ease;
+  transform: rotate(${props => props.$collapsed ? '-90deg' : '0deg'});
+`;
+
+export const CategoryCount = styled.span`
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-left: auto;
+  padding: 1px 8px;
 `;
 
 export const ListCard = styled.div<{ $category?: string }>`
@@ -82,7 +107,7 @@ export const FavoriteHeader = styled.div<{ $foodImage?: string; $selected?: bool
   cursor: pointer;
   display: flex;
   gap: 10px;
-  padding: 14px 18px;
+  padding: 8px 18px;
   position: relative;
   overflow: hidden;
   transition: background 0.2s, border-color 0.2s;
@@ -471,6 +496,13 @@ export const DetailFoodImage = styled.img`
   height: 160px;
   object-fit: cover;
   width: 160px;
+`;
+
+export const DetailTitleRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
 `;
 
 export const DetailTitle = styled.h3`

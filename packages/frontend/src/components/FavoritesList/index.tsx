@@ -20,8 +20,8 @@ interface FavoriteEntry {
 }
 
 const CATEGORIES = [
-  'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Receitas', 'Outros',
+  'Gorduras', 'Frutas', 'Vegetais', 'Cereais', 'Refinados', 'Grãos', 'Proteínas', 'Laticínios',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Receitas', 'Outros',
 ];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
@@ -108,6 +108,7 @@ function FavoritesList() {
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
+  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set(CATEGORIES));
 
   // --- Search state ---
   const [searchFood, setSearchFood] = useState('');
@@ -737,37 +738,47 @@ function FavoritesList() {
       ) : (
         <S.MasterDetail>
           <S.MasterList>
-            {sections.map(({ category, items }) => (
-              <div key={category}>
-                <S.CategoryHeader $category={category}>{category}</S.CategoryHeader>
-                <S.ListCard $category={category}>
-                  {items.map(fav => {
-                    const key = composeKey(fav);
-                    const isSelected = selectedKey === key;
-                    const calories = fav.nutrients.find(n => n.key === 'calories');
+            {sections.map(({ category, items }) => {
+              const collapsed = collapsedCats.has(category);
+              return (
+                <div key={category}>
+                  <S.CategoryHeader
+                    $category={category}
+                    onClick={() => setCollapsedCats(prev => {
+                      const next = new Set(prev);
+                      if (next.has(category)) next.delete(category);
+                      else next.add(category);
+                      return next;
+                    })}
+                  >
+                    <S.CategoryChevron $collapsed={collapsed}>&#9660;</S.CategoryChevron>
+                    {category}
+                    <S.CategoryCount>{items.length}</S.CategoryCount>
+                  </S.CategoryHeader>
+                  {!collapsed && (
+                    <S.ListCard $category={category}>
+                      {items.map(fav => {
+                        const key = composeKey(fav);
+                        const isSelected = selectedKey === key;
+                        const calories = fav.nutrients.find(n => n.key === 'calories');
 
-                    return (
-                      <S.FavoriteRow key={key}>
-                        <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
-                          <S.UnfavoriteButton
-                            onClick={(e) => handleRemove(e, fav)}
-                            disabled={removingIds.has(key)}
-                            title="Remover dos favoritos"
-                          >
-                            ★
-                          </S.UnfavoriteButton>
-                          <S.FoodName>{fav.food}</S.FoodName>
-                          <S.Quantity>{fav.quantity}</S.Quantity>
-                          <S.CalorieBadge>
-                            {calories ? Math.round(calories.value) : 0} kcal
-                          </S.CalorieBadge>
-                        </S.FavoriteHeader>
-                      </S.FavoriteRow>
-                    );
-                  })}
-                </S.ListCard>
-              </div>
-            ))}
+                        return (
+                          <S.FavoriteRow key={key}>
+                            <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
+                              <S.FoodName>{fav.food}</S.FoodName>
+                              <S.Quantity>{fav.quantity}</S.Quantity>
+                              <S.CalorieBadge>
+                                {calories ? Math.round(calories.value) : 0} kcal
+                              </S.CalorieBadge>
+                            </S.FavoriteHeader>
+                          </S.FavoriteRow>
+                        );
+                      })}
+                    </S.ListCard>
+                  )}
+                </div>
+              );
+            })}
           </S.MasterList>
 
           <S.DetailPanel $visible={!!selectedKey}>
@@ -782,6 +793,14 @@ function FavoritesList() {
                 <>
                   <S.DetailHeader>
                     {selectedFav.foodImage && <S.DetailFoodImage src={selectedFav.foodImage} alt={selectedFav.food} />}
+                    <S.DetailTitleRow>
+                      <S.UnfavoriteButton
+                        onClick={(e) => { e.stopPropagation(); handleRemove(e, selectedFav); }}
+                        disabled={removingIds.has(key)}
+                        title="Remover dos favoritos"
+                      >
+                        ★
+                      </S.UnfavoriteButton>
                     {editingNameKey === key ? (
                       <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, selectedFav)}>
                         <S.DetailNameInput
@@ -800,6 +819,7 @@ function FavoritesList() {
                         <S.DetailEditHint>&#9998;</S.DetailEditHint>
                       </S.DetailTitle>
                     )}
+                    </S.DetailTitleRow>
                     <S.DetailMeta>
                       {editingQtyKey === key ? (
                         <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>

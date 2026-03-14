@@ -1,14 +1,16 @@
 import styled from 'styled-components';
 
+const BRAT = '#8ACE00';
+const BRAT_DARK = '#6BA300';
+
 export const AppContainer = styled.div`
   background: #f8fafc;
   min-height: 100vh;
 `;
 
 export const TopBar = styled.header`
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #fafafa;
+  border-bottom: 1px solid #e8e8e8;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -20,49 +22,51 @@ export const TopBarInner = styled.div`
   justify-content: space-between;
   margin: 0 auto;
   max-width: 1200px;
-  padding: 14px 20px 0;
+  padding: 12px 20px 0;
 
   @media (max-width: 600px) {
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
 `;
 
 export const Title = styled.h1`
-  color: #1e293b;
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  color: ${BRAT_DARK};
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
   margin: 0;
+  text-transform: lowercase;
   white-space: nowrap;
 `;
 
 export const TabBar = styled.nav`
   display: flex;
-  gap: 4px;
+  gap: 2px;
 `;
 
 export const Tab = styled.button<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#f8fafc' : 'transparent'};
-  border: 1px solid ${props => props.$active ? '#e2e8f0' : 'transparent'};
-  border-bottom: ${props => props.$active ? '1px solid #f8fafc' : '1px solid transparent'};
-  border-radius: 8px 8px 0 0;
-  color: ${props => props.$active ? '#4f46e5' : '#64748b'};
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid ${props => props.$active ? BRAT : 'transparent'};
+  color: ${props => props.$active ? '#1a1a1a' : '#999'};
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: ${props => props.$active ? '600' : '500'};
-  padding: 8px 16px;
+  font-size: 0.8rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  letter-spacing: 0.3px;
+  padding: 8px 14px 10px;
+  text-transform: lowercase;
   transition: all 0.2s;
 
   &:hover {
-    color: ${props => props.$active ? '#4f46e5' : '#334155'};
+    color: ${props => props.$active ? '#1a1a1a' : '#555'};
   }
 `;
 
 export const SearchPortal = styled.div`
   margin: 0 auto;
   max-width: 1200px;
-  padding: 12px 20px 14px;
+  padding: 10px 20px 12px;
 `;
 
 export const ContentArea = styled.main`

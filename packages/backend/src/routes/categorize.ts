@@ -3,7 +3,7 @@ import { Router, Request, Response } from 'express';
 const router = Router();
 
 const CATEGORIES = [
-  'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
+  'Frutas', 'Vegetais', 'Cereais', 'Refinados', 'Grãos', 'Proteínas', 'Laticínios',
   'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
 ];
 
@@ -26,8 +26,12 @@ const KEYWORD_CATEGORIES: [string[], string][] = [
   [['frango', 'carne', 'peixe', 'ovo', 'salmão', 'atum', 'camarão', 'porco', 'bife', 'filé', 'picanha', 'alcatra', 'costela', 'linguiça', 'salsicha', 'presunto', 'bacon', 'peru', 'pato', 'sardinha', 'tilápia', 'bacalhau', 'lula', 'polvo', 'peito de frango', 'coxa', 'feijão', 'lentilha', 'grão de bico', 'grão-de-bico', 'soja', 'tofu', 'ervilha', 'proteína'], 'Proteínas'],
   // Vegetais
   [['alface', 'tomate', 'cenoura', 'brócolis', 'couve', 'espinafre', 'rúcula', 'pepino', 'pimentão', 'cebola', 'alho', 'beterraba', 'abobrinha', 'abóbora', 'berinjela', 'quiabo', 'vagem', 'repolho', 'agrião', 'milho', 'rabanete', 'nabo', 'aspargo', 'aipo', 'chuchu', 'jiló', 'maxixe', 'batata', 'batata doce', 'mandioca', 'inhame', 'mandioquinha', 'salada'], 'Vegetais'],
+  // Cereais
+  [['arroz', 'aveia', 'granola', 'cereal', 'centeio', 'cevada'], 'Cereais'],
+  // Refinados
+  [['pão', 'macarrão', 'espaguete', 'farinha', 'farofa', 'torrada', 'biscoito', 'bolacha', 'massa'], 'Refinados'],
   // Grãos
-  [['arroz', 'pão', 'macarrão', 'espaguete', 'aveia', 'quinoa', 'tapioca', 'cuscuz', 'farinha', 'farofa', 'torrada', 'biscoito', 'bolacha', 'cereal', 'granola', 'centeio', 'cevada', 'trigo', 'massa'], 'Grãos'],
+  [['quinoa', 'tapioca', 'cuscuz', 'trigo'], 'Grãos'],
   // Gorduras
   [['azeite', 'óleo', 'margarina', 'banha', 'gordura', 'castanha', 'amendoim', 'amêndoa', 'noz', 'semente', 'pasta de amendoim', 'chia', 'linhaça'], 'Gorduras'],
   // Industrializado

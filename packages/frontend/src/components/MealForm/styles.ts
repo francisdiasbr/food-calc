@@ -53,20 +53,35 @@ export const FormGroup = styled.div`
   }
 `;
 
-export const IngredientRow = styled.div`
+export const SelectedItem = styled.div`
   align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
   display: flex;
   gap: 8px;
+  justify-content: space-between;
+  padding: 8px 12px;
 `;
 
-export const IngredientInputs = styled.div`
+export const SelectedItemInfo = styled.div`
+  align-items: center;
   display: flex;
   flex: 1;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+`;
 
-  & > input:last-child {
-    flex: 1;
-  }
+export const SelectedItemName = styled.span`
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+`;
+
+export const SelectedItemQty = styled.span`
+  color: #64748b;
+  font-size: 0.8rem;
+  font-style: italic;
 `;
 
 export const AutocompleteWrapper = styled.div`
@@ -119,6 +134,24 @@ export const DropdownItem = styled.li`
   }
 `;
 
+export const DropdownItemMeta = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 8px;
+
+  span {
+    color: #64748b;
+    font-size: 0.8rem;
+  }
+`;
+
+export const DropdownEmpty = styled.li`
+  color: #94a3b8;
+  font-size: 0.85rem;
+  padding: 10px 14px;
+  text-align: center;
+`;
+
 export const RemoveButton = styled.button`
   background: none;
   border: 1px solid #e0c8c0;
@@ -135,22 +168,6 @@ export const RemoveButton = styled.button`
   }
 `;
 
-export const AddIngredientButton = styled.button`
-  align-self: flex-start;
-  background: transparent;
-  border: 1px dashed #6366f1;
-  border-radius: 6px;
-  color: #475569;
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 500;
-  padding: 8px 16px;
-  transition: background 0.2s;
-
-  &:hover {
-    background: #f1f5f9;
-  }
-`;
 
 export const SubmitButton = styled.button`
   align-self: flex-start;
@@ -266,13 +283,29 @@ export const IngredientList = styled.ul`
 `;
 
 export const IngredientItem = styled.li`
+  align-items: center;
   color: #1e293b;
+  display: flex;
   font-size: 0.9rem;
+  gap: 8px;
 
   span {
     color: #64748b;
     font-style: italic;
   }
+`;
+
+export const IngredientCalorieBadge = styled.span`
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 20px;
+  color: #065f46;
+  font-size: 0.7rem;
+  font-style: normal !important;
+  font-weight: 600;
+  margin-left: 4px;
+  padding: 1px 8px;
+  white-space: nowrap;
 `;
 
 export const EmptyText = styled.div`
@@ -291,27 +324,6 @@ export const ErrorText = styled.div`
   text-align: center;
 `;
 
-export const LookupButton = styled.button`
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  border: none;
-  border-radius: 6px;
-  color: white;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 8px 14px;
-  white-space: nowrap;
-  transition: opacity 0.2s;
-
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-`;
 
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
   background: ${props => props.$highlight ? '#f0f7f0' : '#f8fafc'};
@@ -373,12 +385,6 @@ export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
   }
 `;
 
-export const IngredientError = styled.div`
-  color: #ef4444;
-  font-size: 0.8rem;
-  margin: 4px 0 8px;
-  padding-left: 4px;
-`;
 
 export const MealCalorieBadge = styled.span`
   background: #ecfdf5;
