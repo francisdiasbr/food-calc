@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
 import { SEARCH_PORTAL_ID } from '../App/index';
 import ManualFoodForm from '../ManualFoodForm';
@@ -23,6 +26,32 @@ const CATEGORIES = [
   'Gorduras', 'Frutas', 'Vegetais', 'Cereais', 'Refinados', 'Grãos', 'Proteínas', 'Laticínios',
   'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Receitas', 'Outros',
 ];
+
+const CATEGORY_ORDER_KEY = 'food-calc:category-order';
+const COLLAPSED_CATS_KEY = 'food-calc:collapsed-categories';
+
+function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[]) => void] {
+  const [order, setOrder] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem(CATEGORY_ORDER_KEY);
+      if (!stored) return defaultOrder;
+      const parsed: string[] = JSON.parse(stored);
+      const known = new Set(defaultOrder);
+      const result = parsed.filter(c => known.has(c));
+      const missing = defaultOrder.filter(c => !result.includes(c));
+      return [...result, ...missing];
+    } catch {
+      return defaultOrder;
+    }
+  });
+
+  const updateOrder = (newOrder: string[]) => {
+    setOrder(newOrder);
+    localStorage.setItem(CATEGORY_ORDER_KEY, JSON.stringify(newOrder));
+  };
+
+  return [order, updateOrder];
+}
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
@@ -91,6 +120,22 @@ function NutritionLabel({ food, quantity, calories, nutrients }: {
   );
 }
 
+function SortableCategoryWrapper({ id, children }: { id: string; children: (listeners: Record<string, unknown>) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+    zIndex: isDragging ? 10 : undefined,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes}>
+      {children(listeners ?? {})}
+    </div>
+  );
+}
+
 function FavoritesList() {
   // --- Favorites state ---
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
@@ -108,7 +153,16 @@ function FavoritesList() {
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
-  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set(CATEGORIES));
+  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(() => {
+    try {
+      const stored = localStorage.getItem(COLLAPSED_CATS_KEY);
+      if (!stored) return new Set(CATEGORIES);
+      return new Set(JSON.parse(stored) as string[]);
+    } catch {
+      return new Set(CATEGORIES);
+    }
+  });
+  const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
 
   // --- Search state ---
   const [searchFood, setSearchFood] = useState('');
@@ -696,15 +750,24 @@ function FavoritesList() {
     grouped.get(cat)!.push(fav);
   }
 
-  const sections = CATEGORIES
+  const sections = categoryOrder
     .filter(cat => grouped.has(cat))
     .map(cat => ({ category: cat, items: grouped.get(cat)! }));
 
   for (const [cat, items] of grouped) {
-    if (!CATEGORIES.includes(cat)) {
+    if (!categoryOrder.includes(cat)) {
       sections.push({ category: cat, items });
     }
   }
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = categoryOrder.indexOf(active.id as string);
+    const newIndex = categoryOrder.indexOf(over.id as string);
+    if (oldIndex === -1 || newIndex === -1) return;
+    setCategoryOrder(arrayMove(categoryOrder, oldIndex, newIndex));
+  };
 
   const hasUncategorized = favorites.some(f => !f.category);
 
@@ -738,19 +801,27 @@ function FavoritesList() {
       ) : (
         <S.MasterDetail>
           <S.MasterList>
+            <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={sections.map(s => s.category)} strategy={verticalListSortingStrategy}>
             {sections.map(({ category, items }) => {
               const collapsed = collapsedCats.has(category);
               return (
-                <div key={category}>
+                <SortableCategoryWrapper key={category} id={category}>
+                  {(dragListeners) => (<>
                   <S.CategoryHeader
                     $category={category}
                     onClick={() => setCollapsedCats(prev => {
                       const next = new Set(prev);
                       if (next.has(category)) next.delete(category);
                       else next.add(category);
+                      localStorage.setItem(COLLAPSED_CATS_KEY, JSON.stringify([...next]));
                       return next;
                     })}
                   >
+                    <S.DragHandle
+                      {...dragListeners}
+                      onClick={(e) => e.stopPropagation()}
+                    >⠿</S.DragHandle>
                     <S.CategoryChevron $collapsed={collapsed}>&#9660;</S.CategoryChevron>
                     {category}
                     <S.CategoryCount>{items.length}</S.CategoryCount>
@@ -776,9 +847,12 @@ function FavoritesList() {
                       })}
                     </S.ListCard>
                   )}
-                </div>
+                  </>)}
+                </SortableCategoryWrapper>
               );
             })}
+              </SortableContext>
+            </DndContext>
           </S.MasterList>
 
           <S.DetailPanel $visible={!!selectedKey}>

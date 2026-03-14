@@ -57,6 +57,25 @@ export const CategoryHeader = styled.h3<{ $category: string }>`
   }
 `;
 
+export const DragHandle = styled.span`
+  color: #94a3b8;
+  cursor: grab;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0 2px;
+  touch-action: none;
+  user-select: none;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #6366f1;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+`;
+
 export const CategoryChevron = styled.span<{ $collapsed?: boolean }>`
   color: inherit;
   display: inline-block;
