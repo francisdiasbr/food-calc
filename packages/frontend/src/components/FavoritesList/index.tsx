@@ -717,6 +717,7 @@ function FavoritesList() {
                 <NL.Footer>
                   *Valores Diários baseados em uma dieta de 2.000 kcal.
                 </NL.Footer>
+                <NL.QuantityHint>Quantidade aceita (formatos): 200g, 200ml, 1kg, 1L, 10un</NL.QuantityHint>
               </NL.Label>
             </NL.ResultWithImage>
           </NL.ResultContainer>

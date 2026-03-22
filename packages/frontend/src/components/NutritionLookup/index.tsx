@@ -175,6 +175,9 @@ function NutritionLookup() {
         </S.SearchForm>
 
         {error && <S.Error>{error}</S.Error>}
+        <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '10px 0 0', textAlign: 'center' }}>
+          Quantidade: 200g · 200ml · 1kg · 1l · 2un · 200 (unidades) · 1 cup · 2 tbsp
+        </p>
       </S.Container>
 
       {result && (() => {

@@ -1,6 +1,60 @@
 # food-calc — Calculadora de Nutrientes
 
-Aplicação para consulta de informações nutricionais de alimentos, com perfil personalizado de metas diárias.
+Aplicação para consulta de informações nutricionais, registro de refeições e acompanhamento da dieta diária.
+
+---
+
+## Abas
+
+### Diário
+Registro do que foi consumido no dia, organizado por período (Manhã, Tarde, Noite). Aceita alimentos avulsos, refeições e receitas salvas. Mostra o total de calorias e macros do dia.
+
+### Histórico
+Gráfico de evolução calórica ao longo dos dias registrados.
+
+### Alimentos
+Busca nutricional via Edamam e lista de alimentos favoritos, agrupados por categoria (Proteínas, Frutas, Vegetais, etc.).
+
+**Como buscar:** Digite o nome do alimento em português ou inglês e clique em Buscar. Após obter o resultado, clique na quantidade exibida para editá-la e recalcular os nutrientes.
+
+**Unidades de medida aceitas no campo quantidade:**
+
+| Formato | Exemplo | Comportamento |
+|---------|---------|---------------|
+| Gramas | `200g` ou `200 gram` | Calcula para 200g do alimento |
+| Quilogramas | `1kg` | Convertido para 1000g |
+| Mililitros | `200ml` | Calcula para 200ml |
+| Litros | `1l` | Convertido para 1000ml |
+| Unidades | `10un` ou `10unidade` | Calcula para 10 unidades inteiras |
+| Número puro | `200` | Interpretado como 200 unidades pela Edamam |
+| Medidas culinárias | `1 cup`, `2 tbsp` | Repassado diretamente à Edamam |
+| Vazio | *(sem valor)* | Usa 100g como padrão |
+
+> As medidas culinárias (cup, tbsp, tsp, etc.) são aceitas em inglês e interpretadas pela Edamam conforme o alimento. Nem todo alimento tem essas medidas mapeadas — nesses casos, use gramas ou mililitros.
+
+Alimentos encontrados podem ser salvos como favoritos (★) e ficam disponíveis nas demais abas via autocomplete.
+
+### Refeições
+Criação de refeições compostas por múltiplos alimentos com quantidades. Salvas automaticamente nos favoritos (categoria "Refeições") e disponíveis no Diário e Receitas.
+
+### Receitas
+Semelhante a Refeições, com campo adicional para modo de preparo. Salvas automaticamente nos favoritos (categoria "Receitas").
+
+### Corpo
+Registro de medidas corporais para acompanhamento ao longo do tempo.
+
+---
+
+## Execução
+
+```bash
+npm run dev:frontend   # http://localhost:5173
+npm run dev:backend    # http://localhost:3001
+```
+
+**Requisitos:** Node.js 18+, MongoDB, credenciais Edamam (`EDAMAM_APP_ID`, `EDAMAM_APP_KEY`) no `.env` do backend.
+
+---
 
 ## Arquitetura
 
@@ -177,4 +231,4 @@ O backend usa a [Edamam Nutrition Analysis API](https://developer.edamam.com/eda
 
 - Node.js 18+
 - MongoDB (local ou Atlas)
-- Credenciais Edamam: `EDAMAM_APP_ID` e `EDAMAM_APP_KEY` no `.env`
+- Credenciais Edamam: `EDAMAM_APP_ID` e `EDAMAM_APP_KEY` no `.env` do backend
