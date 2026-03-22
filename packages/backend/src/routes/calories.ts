@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { getNutritionFromEdamam } from '../services/edamamApi.js';
+import { getNutritionFromEdamam, lastFailReason } from '../services/edamamApi.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { NutritionCache } from '../models/NutritionCache.js';
 
@@ -85,8 +85,12 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
       return res.json({ ...edamamResult, favorited: false, foodKey, quantityKey });
     }
 
-    // Edamam não encontrou — retorna erro
-    res.status(404).json({ error: `Alimento "${food}" não encontrado. Tente buscar em inglês ou com outra grafia.` });
+    // Edamam não encontrou — retorna erro com motivo adequado
+    if (lastFailReason === 'rate_limited') {
+      res.status(429).json({ error: 'Limite de buscas atingido. Tente novamente em alguns minutos.' });
+    } else {
+      res.status(404).json({ error: `Alimento "${food}" não encontrado. Tente buscar em inglês ou com outra grafia.` });
+    }
   } catch (error: any) {
     console.error('[Calories] Error:', error?.message);
     res.status(500).json({ error: 'Failed to calculate calories' });

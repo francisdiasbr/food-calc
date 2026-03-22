@@ -63,6 +63,8 @@ function MealForm() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
+  const [editQtyValue, setEditQtyValue] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -120,6 +122,37 @@ function MealForm() {
 
   const removeIngredient = (index: number) => {
     setIngredients(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleQtySubmit = (index: number) => {
+    const ing = ingredients[index];
+    const oldMatch = ing.quantity.match(/(\d+(?:\.\d+)?)/);
+    const newMatch = editQtyValue.match(/(\d+(?:\.\d+)?)/);
+    if (!oldMatch || !newMatch) {
+      setEditingQtyIndex(null);
+      return;
+    }
+    const oldNum = parseFloat(oldMatch[1]);
+    const newNum = parseFloat(newMatch[1]);
+    if (oldNum === 0 || newNum === oldNum) {
+      setEditingQtyIndex(null);
+      return;
+    }
+    const ratio = newNum / oldNum;
+    setIngredients(prev => prev.map((item, i) => {
+      if (i !== index) return item;
+      return {
+        ...item,
+        quantity: editQtyValue,
+        calories: item.calories * ratio,
+        nutrients: item.nutrients.map(n => {
+          const value = parseFloat((n.value * ratio).toFixed(2));
+          const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
+          return { ...n, value, percent };
+        }),
+      };
+    }));
+    setEditingQtyIndex(null);
   };
 
   const getFilteredFavorites = () => {
@@ -214,7 +247,20 @@ function MealForm() {
             <S.SelectedItem key={i}>
               <S.SelectedItemInfo>
                 <S.SelectedItemName>{ing.food}</S.SelectedItemName>
-                <S.SelectedItemQty>{ing.quantity}</S.SelectedItemQty>
+                {editingQtyIndex === i ? (
+                  <S.EditQtyInput
+                    type="text"
+                    value={editQtyValue}
+                    onChange={(e) => setEditQtyValue(e.target.value)}
+                    onBlur={() => handleQtySubmit(i)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQtySubmit(i); } }}
+                    autoFocus
+                  />
+                ) : (
+                  <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); }}>
+                    {ing.quantity}
+                  </S.SelectedItemQty>
+                )}
                 <S.IngredientCalorieBadge>{Math.round(ing.calories)} kcal</S.IngredientCalorieBadge>
               </S.SelectedItemInfo>
               <S.RemoveButton type="button" onClick={() => removeIngredient(i)} title="Remover">

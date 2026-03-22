@@ -3,15 +3,16 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Ca
 import { Nutrient } from '../../types';
 import * as S from './styles';
 
-type Period = 'manha' | 'tarde' | 'noite';
+type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
 
 const PERIOD_LABELS: Record<Period, string> = {
   manha: 'Manhã',
+  almoco: 'Almoço',
   tarde: 'Tarde',
   noite: 'Noite',
 };
 
-const PERIODS: Period[] = ['manha', 'tarde', 'noite'];
+const PERIODS: Period[] = ['manha', 'almoco', 'tarde', 'noite'];
 
 interface DailyMealEntry {
   _id: string;
@@ -62,7 +63,6 @@ const MACRO_KEYS = [
   { key: 'carbs', label: 'Carboidratos', color: '#f59e0b' },
   { key: 'fat', label: 'Gordura', color: '#6366f1' },
   { key: 'fiber', label: 'Fibra', color: '#22c55e' },
-  { key: 'cholesterol', label: 'Colesterol', color: '#8b5cf6' },
 ];
 
 const VITAMIN_KEYS = [
@@ -145,7 +145,7 @@ function DailyTracker() {
 
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
   const [datesWithData, setDatesWithData] = useState<string[]>([]);
-  const [inputs, setInputs] = useState<Record<Period, string>>({ manha: '', tarde: '', noite: '' });
+  const [inputs, setInputs] = useState<Record<Period, string>>({ manha: '', almoco: '', tarde: '', noite: '' });
   const [dropdownPeriod, setDropdownPeriod] = useState<Period | null>(null);
 
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);

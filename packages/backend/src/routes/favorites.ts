@@ -10,6 +10,7 @@ interface FavoriteRequest {
   category?: string;
   image?: string;
   foodImage?: string;
+  foodEN?: string;
   foodKey?: string;
   quantityKey?: string;
   nutrients: Array<{
@@ -38,7 +39,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, category, image, foodImage, nutrients } = req.body;
+  const { food, quantity, source, category, image, foodImage, foodEN, nutrients } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -55,6 +56,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
     if (category) updateFields.category = category;
     if (image) updateFields.image = image;
     if (foodImage) updateFields.foodImage = foodImage;
+    if (foodEN) updateFields.foodEN = foodEN;
 
     const saved = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
@@ -70,11 +72,11 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage, foodEN } = req.body;
 
-  if (!foodKey || (!food && !category && !foodImage)) {
-    res.status(400).json({ error: 'foodKey and (food, category, or foodImage) are required' });
+  if (!foodKey || (!food && !category && !foodImage && !foodEN)) {
+    res.status(400).json({ error: 'foodKey and (food, category, foodImage, or foodEN) are required' });
     return;
   }
 
@@ -82,6 +84,7 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (food) update.food = food;
   if (category) update.category = category;
   if (foodImage) update.foodImage = foodImage;
+  if (foodEN) update.foodEN = foodEN;
 
   try {
     const updated = await FavoriteFood.findOneAndUpdate(

@@ -15,25 +15,33 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request, res: Response) => {
-  const { name, ingredients, instructions, totalCalories, totalNutrients } = req.body;
+  const { name, ingredients, instructions, servings, totalCalories, totalNutrients } = req.body;
 
   if (!name || !ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
     res.status(400).json({ error: 'name and at least one ingredient are required' });
     return;
   }
 
-  try {
-    const recipe = await Recipe.create({ name, ingredients, instructions, totalCalories, totalNutrients });
-    console.log(`[Recipes] Created: "${name}" with ${ingredients.length} ingredients`);
+  const servingsNum = Math.max(1, Math.round(servings || 1));
 
-    // Also save as favorite under "Receitas" category
+  try {
+    const recipe = await Recipe.create({ name, ingredients, instructions, servings: servingsNum, totalCalories, totalNutrients });
+    console.log(`[Recipes] Created: "${name}" with ${ingredients.length} ingredients, ${servingsNum} servings`);
+
+    // Also save as favorite under "Receitas" category (per-serving nutrients)
     if (totalNutrients && totalNutrients.length > 0) {
       const foodKey = name.trim().toLowerCase().replace(/\s+/g, '_');
-      const quantity = `${ingredients.length} ingrediente${ingredients.length !== 1 ? 's' : ''}`;
-      const quantityKey = quantity.toLowerCase().replace(/\s+/g, '_');
+      const quantity = `1 porção`;
+      const quantityKey = '1_porcao';
+
+      const perServingNutrients = totalNutrients.map((n: { key: string; label: string; value: number; unit: string; dv: number; percent: number }) => {
+        const value = parseFloat((n.value / servingsNum).toFixed(2));
+        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
+        return { ...n, value, percent };
+      });
 
       await FavoriteFood.findOneAndUpdate(
-        { foodKey, quantityKey },
+        { foodKey, category: 'Receitas' },
         {
           foodKey,
           quantityKey,
@@ -41,11 +49,11 @@ router.post('/', async (req: Request, res: Response) => {
           quantity,
           source: 'manual',
           category: 'Receitas',
-          nutrients: totalNutrients,
+          nutrients: perServingNutrients,
         },
         { upsert: true, new: true }
       );
-      console.log(`[Recipes] Saved as favorite: "${name}"`);
+      console.log(`[Recipes] Saved as favorite: "${name}" (1 porção = 1/${servingsNum} da receita)`);
     }
 
     res.status(201).json(recipe);

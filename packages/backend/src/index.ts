@@ -11,6 +11,7 @@ import categorizeRouter from './routes/categorize.js';
 import foodImageRouter from './routes/foodImage.js';
 import mealsRouter from './routes/meals.js';
 import recipesRouter from './routes/recipes.js';
+import bodyMeasurementsRouter from './routes/bodyMeasurements.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -35,6 +36,7 @@ app.use('/api/categorize', categorizeRouter);
 app.use('/api/food-image', foodImageRouter);
 app.use('/api/meals', mealsRouter);
 app.use('/api/recipes', recipesRouter);
+app.use('/api/body', bodyMeasurementsRouter);
 
 connectDatabase().then(() => {
   app.listen(PORT, () => {

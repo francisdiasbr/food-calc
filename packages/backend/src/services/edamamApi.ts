@@ -281,19 +281,27 @@ interface NutritionResponse {
 
 // Pula Edamam temporariamente após rate limit (429)
 let rateLimitedUntil = 0;
+export let lastFailReason: EdamamFailReason | null = null;
+
+export type EdamamFailReason = 'not_found' | 'rate_limited' | 'no_credentials';
 
 export async function getNutritionFromEdamam(food: string, quantity: string, foodEN?: string): Promise<NutritionResponse | null> {
   const appId = APP_ID();
   const appKey = APP_KEY();
 
+  lastFailReason = null;
+
   if (!appId || !appKey) {
     console.log('[Edamam] API credentials not configured, skipping');
+    lastFailReason = 'no_credentials';
     return null;
   }
 
   // Pula se ainda em rate limit
   if (Date.now() < rateLimitedUntil) {
-    console.log('[Edamam] Rate limit ativo, pulando');
+    const remainingSec = Math.ceil((rateLimitedUntil - Date.now()) / 1000);
+    console.log(`[Edamam] Rate limit ativo, pulando (${remainingSec}s restantes)`);
+    lastFailReason = 'rate_limited';
     return null;
   }
 
@@ -310,6 +318,7 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
 
     if (!nutrition) {
       console.log(`[Edamam] Sem resultados válidos para "${food}"`);
+      lastFailReason = 'not_found';
       return null;
     }
 
@@ -317,6 +326,7 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
     const caloriesNutrient = nutrition.nutrients.find(n => n.key === 'calories');
     if (!caloriesNutrient || caloriesNutrient.value === 0) {
       console.log(`[Edamam] Sem resultados válidos para "${food}"`);
+      lastFailReason = 'not_found';
       return null;
     }
 
@@ -333,8 +343,10 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
     if (error instanceof Error && error.message.includes('429')) {
       rateLimitedUntil = Date.now() + 10 * 60 * 1000;
       console.log('[Edamam] Rate limit atingido, pausando por 10 minutos');
+      lastFailReason = 'rate_limited';
     } else {
       console.error('[Edamam] Erro ao buscar dados:', error);
+      lastFailReason = 'not_found';
     }
     return null;
   }

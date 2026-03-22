@@ -80,8 +80,27 @@ export const SelectedItemName = styled.span`
 
 export const SelectedItemQty = styled.span`
   color: #64748b;
+  cursor: pointer;
   font-size: 0.8rem;
   font-style: italic;
+
+  &:hover {
+    color: #6366f1;
+    text-decoration: underline;
+  }
+`;
+
+export const EditQtyInput = styled.input`
+  border: 1px solid #6366f1;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  width: 80px;
+
+  &:focus {
+    outline: none;
+  }
 `;
 
 export const AutocompleteWrapper = styled.div`

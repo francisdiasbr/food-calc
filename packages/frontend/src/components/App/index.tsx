@@ -4,6 +4,7 @@ import HistoryChart from '../HistoryChart/index';
 import FavoritesList from '../FavoritesList/index';
 import MealForm from '../MealForm/index';
 import RecipeForm from '../RecipeForm/index';
+import BodyTracker from '../BodyTracker/index';
 import * as S from './styles';
 
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
@@ -11,7 +12,7 @@ const SEARCH_PORTAL_ID = 'topbar-search-portal';
 export { SEARCH_PORTAL_ID };
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'favorites' | 'daily' | 'history' | 'meals' | 'recipes'>('daily');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'daily' | 'history' | 'meals' | 'recipes' | 'corpo'>('daily');
 
   return (
     <S.AppContainer>
@@ -34,6 +35,9 @@ function App() {
             <S.Tab $active={activeTab === 'recipes'} onClick={() => setActiveTab('recipes')}>
               Receitas
             </S.Tab>
+            <S.Tab $active={activeTab === 'corpo'} onClick={() => setActiveTab('corpo')}>
+              Corpo
+            </S.Tab>
           </S.TabBar>
         </S.TopBarInner>
         <S.SearchPortal id={SEARCH_PORTAL_ID} />
@@ -44,6 +48,7 @@ function App() {
         {activeTab === 'favorites' && <FavoritesList />}
         {activeTab === 'meals' && <MealForm />}
         {activeTab === 'recipes' && <RecipeForm />}
+        {activeTab === 'corpo' && <BodyTracker />}
       </S.ContentArea>
     </S.AppContainer>
   );

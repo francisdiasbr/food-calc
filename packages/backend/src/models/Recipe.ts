@@ -20,6 +20,7 @@ export interface IRecipe extends Document {
   name: string;
   ingredients: RecipeIngredient[];
   instructions: string;
+  servings: number;
   totalCalories?: number;
   totalNutrients?: Nutrient[];
   createdAt: Date;
@@ -47,6 +48,7 @@ const RecipeSchema = new Schema<IRecipe>(
       },
     ],
     instructions: { type: String, default: '' },
+    servings: { type: Number, default: 1, min: 1 },
     totalCalories: { type: Number },
     totalNutrients: [
       {
