@@ -70,24 +70,7 @@ export default function ManualFoodForm({ onSaved, onCancel }: Props) {
       const foodKey = food.trim().toLowerCase().replace(/\s+/g, '_');
       const quantityKey = quantity.trim().toLowerCase().replace(/\s+/g, '_');
 
-      // Auto-categorize if no category selected
-      let finalCategory = category;
-      if (!finalCategory) {
-        try {
-          const catRes = await fetch(`${base}/api/categorize`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ food: food.trim() }),
-          });
-          if (catRes.ok) {
-            const data = await catRes.json();
-            if (data.category) finalCategory = data.category;
-          }
-        } catch {
-          // fallback to 'Outros'
-        }
-        if (!finalCategory) finalCategory = 'Outros';
-      }
+      const finalCategory = category || 'Outros';
 
       const saveRes = await fetch(`${base}/api/favorites`, {
         method: 'POST',

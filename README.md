@@ -32,6 +32,13 @@ Busca nutricional via Edamam e lista de alimentos favoritos, agrupados por categ
 
 > As medidas culinárias (cup, tbsp, tsp, etc.) são aceitas em inglês e interpretadas pela Edamam conforme o alimento. Nem todo alimento tem essas medidas mapeadas — nesses casos, use gramas ou mililitros.
 
+**Quais unidades funcionam para cada alimento?** Não há como saber de antemão — depende do que a Edamam tem mapeado internamente. A quantidade exibida na tabela após a busca (ex: `200 gram (200g)`) mostra exatamente o que a API interpretou. Como regra geral:
+
+- **Gramas e kg** funcionam para quase tudo (a Edamam usa peso como base)
+- **ml e litros** funcionam para líquidos (vinho, leite, suco) — a Edamam conhece a densidade
+- **Unidades** funcionam para alimentos contáveis (ovo, banana, fatia de pão)
+- **cup, tbsp** dependem de a Edamam ter essa medida cadastrada para o alimento específico
+
 Alimentos encontrados podem ser salvos como favoritos (★) e ficam disponíveis nas demais abas via autocomplete.
 
 ### Refeições

@@ -7,23 +7,87 @@ export const Container = styled.div`
   width: 100%;
 `;
 
-export const Form = styled.form`
+export const NewMealButton = styled.button`
+  align-self: flex-start;
+  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 12px 24px;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.9;
+  }
+`;
+
+export const ModalOverlay = styled.div`
+  align-items: flex-start;
+  background: rgba(15, 23, 42, 0.5);
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  left: 0;
+  overflow-y: auto;
+  padding: 40px 16px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 200;
+`;
+
+export const ModalBox = styled.div`
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  padding: 0;
+  width: 100%;
+`;
+
+export const ModalHeader = styled.div`
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 24px;
+`;
+
+export const ModalTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const ModalClose = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 4px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #ef4444;
+  }
+`;
+
+export const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 20px;
   padding: 24px;
 `;
 
-export const FormTitle = styled.h3`
-  color: #1e293b;
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0;
-`;
 
 export const FormGroup = styled.div`
   display: flex;

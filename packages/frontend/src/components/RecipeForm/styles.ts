@@ -7,11 +7,82 @@ export const Container = styled.div`
   width: 100%;
 `;
 
-export const Form = styled.form`
+export const NewRecipeButton = styled.button`
+  align-self: flex-start;
+  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 12px 24px;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.9;
+  }
+`;
+
+export const ModalOverlay = styled.div`
+  align-items: flex-start;
+  background: rgba(15, 23, 42, 0.5);
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  left: 0;
+  overflow-y: auto;
+  padding: 40px 16px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 200;
+`;
+
+export const ModalBox = styled.div`
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 560px;
+  padding: 0;
+  width: 100%;
+`;
+
+export const ModalHeader = styled.div`
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 24px;
+`;
+
+export const ModalTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const ModalClose = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 4px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #ef4444;
+  }
+`;
+
+export const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -87,8 +158,27 @@ export const SelectedItemName = styled.span`
 
 export const SelectedItemQty = styled.span`
   color: #64748b;
+  cursor: pointer;
   font-size: 0.8rem;
   font-style: italic;
+
+  &:hover {
+    color: #6366f1;
+    text-decoration: underline;
+  }
+`;
+
+export const EditQtyInput = styled.input`
+  border: 1px solid #6366f1;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  width: 80px;
+
+  &:focus {
+    outline: none;
+  }
 `;
 
 export const IngredientCalorieBadge = styled.span`
@@ -146,7 +236,6 @@ export const RecipeCard = styled.div`
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
 `;
 
 export const RecipeHeader = styled.div`
@@ -172,6 +261,20 @@ export const RecipeName = styled.span`
 export const RecipeMeta = styled.span`
   color: #64748b;
   font-size: 0.8rem;
+`;
+
+export const EditButton = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 2px 4px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #6366f1;
+  }
 `;
 
 export const DeleteButton = styled.button`
@@ -329,6 +432,12 @@ export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
 
 export const AutocompleteWrapper = styled.div`
   position: relative;
+  width: 100%;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+  }
 `;
 
 export const Dropdown = styled.ul`
@@ -375,6 +484,56 @@ export const DropdownEmpty = styled.li`
   color: #94a3b8;
   font-size: 0.85rem;
   padding: 8px 14px;
+`;
+
+export const CategoryBadgeWrapper = styled.div`
+  position: relative;
+`;
+
+export const CategoryBadge = styled.span<{ $hasCategory?: boolean }>`
+  background: ${props => props.$hasCategory ? '#ede9fe' : '#f1f5f9'};
+  border: 1px solid ${props => props.$hasCategory ? '#c4b5fd' : '#e2e8f0'};
+  border-radius: 20px;
+  color: ${props => props.$hasCategory ? '#5b21b6' : '#94a3b8'};
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 2px 10px;
+  transition: background 0.2s;
+  white-space: nowrap;
+
+  &:hover {
+    background: ${props => props.$hasCategory ? '#ddd6fe' : '#e2e8f0'};
+  }
+`;
+
+export const CategoryDropdown = styled.div`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+  left: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 0;
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 50;
+  min-width: 140px;
+`;
+
+export const CategoryOption = styled.div<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#ede9fe' : 'transparent'};
+  color: ${props => props.$active ? '#5b21b6' : '#1e293b'};
+  cursor: pointer;
+  font-size: 0.82rem;
+  padding: 7px 14px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
 `;
 
 export const RecipeCalorieBadge = styled.span`

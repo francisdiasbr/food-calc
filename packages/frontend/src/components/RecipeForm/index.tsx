@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Nutrient } from '../../types';
 import * as S from './styles';
 
@@ -19,6 +20,7 @@ interface Favorite {
 interface Recipe {
   _id: string;
   name: string;
+  category?: string;
   ingredients: Ingredient[];
   instructions: string;
   servings: number;
@@ -26,6 +28,10 @@ interface Recipe {
   totalNutrients?: Nutrient[];
   createdAt: string;
 }
+
+const RECIPE_CATEGORIES = [
+  'Doces Fit', 'Salgados Fit', 'Doces', 'Basics',
+];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
@@ -58,12 +64,19 @@ function RecipeForm() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [showModal, setShowModal] = useState(false);
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
 
   const [name, setName] = useState('');
+  const [category, setCategory] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [instructions, setInstructions] = useState('');
   const [servings, setServings] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [categoryDropdownId, setCategoryDropdownId] = useState<string | null>(null);
+
+  const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
+  const [editQtyValue, setEditQtyValue] = useState('');
 
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,10 +121,71 @@ function RecipeForm() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showDropdown]);
 
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [showModal]);
+
+  const handleQtySubmit = (index: number) => {
+    const ing = ingredients[index];
+    const oldMatch = ing.quantity.match(/(\d+(?:\.\d+)?)/);
+    const newMatch = editQtyValue.match(/(\d+(?:\.\d+)?)/);
+    if (!oldMatch || !newMatch) { setEditingQtyIndex(null); return; }
+    const oldNum = parseFloat(oldMatch[1]);
+    const newNum = parseFloat(newMatch[1]);
+    if (oldNum === 0 || newNum === oldNum) { setEditingQtyIndex(null); return; }
+    const ratio = newNum / oldNum;
+    setIngredients(prev => prev.map((item, i) => {
+      if (i !== index) return item;
+      return {
+        ...item,
+        quantity: editQtyValue,
+        calories: item.calories * ratio,
+        nutrients: item.nutrients.map(n => {
+          const value = parseFloat((n.value * ratio).toFixed(2));
+          const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
+          return { ...n, value, percent };
+        }),
+      };
+    }));
+    setEditingQtyIndex(null);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setEditingRecipe(null);
+    setName('');
+    setCategory('');
+    setIngredients([]);
+    setInstructions('');
+    setServings(1);
+    setSearchQuery('');
+    setEditingQtyIndex(null);
+  };
+
+  const openEditModal = (recipe: Recipe) => {
+    setEditingRecipe(recipe);
+    setName(recipe.name);
+    setCategory(recipe.category || '');
+    setIngredients(recipe.ingredients.map(ing => ({
+      food: ing.food,
+      quantity: ing.quantity,
+      calories: ing.calories ?? 0,
+      nutrients: ing.nutrients ?? [],
+    })));
+    setInstructions(recipe.instructions || '');
+    setServings(recipe.servings || 1);
+    setShowModal(true);
+  };
+
   const getFilteredFavorites = () => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return favorites.slice(0, 8);
-    return favorites.filter(f => f.food.toLowerCase().includes(q)).slice(0, 8);
+    if (q.length < 3) return [];
+    return favorites.filter(f => f.food.toLowerCase().includes(q));
   };
 
   const addFavorite = (fav: Favorite) => {
@@ -139,33 +213,43 @@ function RecipeForm() {
     e.preventDefault();
     if (!name.trim() || ingredients.length === 0) return;
 
+    const payload = {
+      name: name.trim(),
+      category: category || undefined,
+      ingredients: ingredients.map(ing => ({
+        food: ing.food,
+        quantity: ing.quantity,
+        calories: Math.round(ing.calories),
+        nutrients: ing.nutrients,
+      })),
+      instructions: instructions.trim(),
+      servings,
+      totalCalories: Math.round(totalCalories),
+      totalNutrients,
+    };
+
     setSaving(true);
     try {
-      const res = await fetch(`${base}/api/recipes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          ingredients: ingredients.map(ing => ({
-            food: ing.food,
-            quantity: ing.quantity,
-            calories: Math.round(ing.calories),
-            nutrients: ing.nutrients,
-          })),
-          instructions: instructions.trim(),
-          servings,
-          totalCalories: Math.round(totalCalories),
-          totalNutrients,
-        }),
-      });
-
-      if (!res.ok) throw new Error('Failed to save');
-      const saved: Recipe = await res.json();
-      setRecipes(prev => [saved, ...prev]);
-      setName('');
-      setIngredients([]);
-      setInstructions('');
-      setServings(1);
+      if (editingRecipe) {
+        const res = await fetch(`${base}/api/recipes/${editingRecipe._id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        const saved: Recipe = await res.json();
+        setRecipes(prev => prev.map(r => r._id === saved._id ? saved : r));
+      } else {
+        const res = await fetch(`${base}/api/recipes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        const saved: Recipe = await res.json();
+        setRecipes(prev => [saved, ...prev]);
+      }
+      closeModal();
     } catch {
       setError('Erro ao salvar receita.');
     } finally {
@@ -187,6 +271,18 @@ function RecipeForm() {
     }
   };
 
+  const handleCategoryChange = async (id: string, newCategory: string) => {
+    setRecipes(prev => prev.map(r => r._id === id ? { ...r, category: newCategory } : r));
+    setCategoryDropdownId(null);
+    try {
+      await fetch(`${base}/api/recipes/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: newCategory }),
+      });
+    } catch { /* silently fail */ }
+  };
+
   const toggleExpand = (id: string) => {
     setExpandedIds(prev => {
       const next = new Set(prev);
@@ -196,148 +292,190 @@ function RecipeForm() {
     });
   };
 
-  return (
-    <S.Container>
-      <S.Form onSubmit={handleSubmit}>
-        <S.FormTitle>Nova Receita</S.FormTitle>
+  const modal = showModal ? createPortal(
+    <S.ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
+      <S.ModalBox>
+        <S.ModalHeader>
+          <S.ModalTitle>{editingRecipe ? 'Editar Receita' : 'Nova Receita'}</S.ModalTitle>
+          <S.ModalClose onClick={closeModal}>&times;</S.ModalClose>
+        </S.ModalHeader>
 
-        <S.FormGroup>
-          <label htmlFor="recipe-name">Nome da receita</label>
-          <input
-            id="recipe-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ex: Bolo de cenoura"
-            required
-          />
-        </S.FormGroup>
-
-        <S.FormGroup>
-          <label>Ingredientes</label>
-
-          {ingredients.map((ing, i) => (
-            <S.SelectedItem key={i}>
-              <S.SelectedItemInfo>
-                <S.SelectedItemName>{ing.food}</S.SelectedItemName>
-                <S.SelectedItemQty>{ing.quantity}</S.SelectedItemQty>
-                <S.IngredientCalorieBadge>{Math.round(ing.calories)} kcal</S.IngredientCalorieBadge>
-              </S.SelectedItemInfo>
-              <S.RemoveButton type="button" onClick={() => removeIngredient(i)} title="Remover">
-                &times;
-              </S.RemoveButton>
-            </S.SelectedItem>
-          ))}
-
-          <S.AutocompleteWrapper ref={dropdownRef}>
+        <S.Form onSubmit={handleSubmit}>
+          <S.FormGroup>
+            <label htmlFor="recipe-name">Nome da receita</label>
             <input
+              id="recipe-name"
               type="text"
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
-              onFocus={() => setShowDropdown(true)}
-              placeholder="Buscar alimento para adicionar..."
-              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ex: Bolo de cenoura"
+              required
             />
-            {showDropdown && (() => {
-              const filtered = getFilteredFavorites();
-              return filtered.length > 0 ? (
-                <S.Dropdown>
-                  {filtered.map(fav => {
-                    const cal = fav.nutrients?.find(n => n.key === 'calories');
-                    return (
-                      <S.DropdownItem key={fav._id} onMouseDown={() => addFavorite(fav)}>
-                        <span>{fav.food}</span>
-                        <S.DropdownItemMeta>
-                          <span>{fav.quantity}</span>
-                          {cal && <span>{Math.round(cal.value)} kcal</span>}
-                        </S.DropdownItemMeta>
-                      </S.DropdownItem>
-                    );
-                  })}
-                </S.Dropdown>
-              ) : searchQuery.trim() ? (
-                <S.Dropdown>
-                  <S.DropdownEmpty>Nenhum favorito encontrado</S.DropdownEmpty>
-                </S.Dropdown>
-              ) : null;
-            })()}
-          </S.AutocompleteWrapper>
-        </S.FormGroup>
+          </S.FormGroup>
 
-        <S.FormGroup>
-          <label htmlFor="recipe-servings">Porções</label>
-          <input
-            id="recipe-servings"
-            type="number"
-            min={1}
-            value={servings}
-            onChange={(e) => setServings(Math.max(1, parseInt(e.target.value) || 1))}
-            style={{ width: 80 }}
-          />
-        </S.FormGroup>
+          <S.FormGroup>
+            <label htmlFor="recipe-category">Categoria</label>
+            <select
+              id="recipe-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              style={{ border: '1px solid #cbd5e1', borderRadius: 8, fontFamily: 'inherit', fontSize: '0.9rem', padding: '10px 14px' }}
+            >
+              <option value="">Sem categoria</option>
+              {RECIPE_CATEGORIES.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </S.FormGroup>
 
-        {totalNutrients.length > 0 && (
-          <>
-            <S.NutritionCard $highlight>
-              <S.NutritionCardHeader>
-                <S.NutritionCardTitle>Total da Receita</S.NutritionCardTitle>
-                <S.NutritionCardCalories>{Math.round(totalCalories)} kcal</S.NutritionCardCalories>
-              </S.NutritionCardHeader>
-              <S.NutritionCardBody>
-                {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                  const isBold = boldKeys.has(n.key);
-                  const isIndent = indentKeys.has(n.key);
-                  return (
-                    <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
-                      <span>{n.label} {formatValue(n)}</span>
-                      <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                    </S.NutrientRow>
-                  );
-                })}
-              </S.NutritionCardBody>
-            </S.NutritionCard>
+          <S.FormGroup>
+            <label>Ingredientes</label>
 
-            {servings > 1 && (
-              <S.NutritionCard>
+            {ingredients.map((ing, i) => (
+              <S.SelectedItem key={i}>
+                <S.SelectedItemInfo>
+                  <S.SelectedItemName>{ing.food}</S.SelectedItemName>
+                  {editingQtyIndex === i ? (
+                    <S.EditQtyInput
+                      type="text"
+                      value={editQtyValue}
+                      onChange={(e) => setEditQtyValue(e.target.value)}
+                      onBlur={() => handleQtySubmit(i)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQtySubmit(i); } }}
+                      autoFocus
+                    />
+                  ) : (
+                    <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); }}>
+                      {ing.quantity}
+                    </S.SelectedItemQty>
+                  )}
+                  <S.IngredientCalorieBadge>{Math.round(ing.calories)} kcal</S.IngredientCalorieBadge>
+                </S.SelectedItemInfo>
+                <S.RemoveButton type="button" onClick={() => removeIngredient(i)} title="Remover">
+                  &times;
+                </S.RemoveButton>
+              </S.SelectedItem>
+            ))}
+
+            <S.AutocompleteWrapper ref={dropdownRef}>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(e.target.value.trim().length >= 3); }}
+                onFocus={() => { if (searchQuery.trim().length >= 3) setShowDropdown(true); }}
+                placeholder="Buscar alimento para adicionar..."
+                autoComplete="off"
+              />
+              {showDropdown && (() => {
+                const filtered = getFilteredFavorites();
+                return filtered.length > 0 ? (
+                  <S.Dropdown>
+                    {filtered.map(fav => {
+                      const cal = fav.nutrients?.find(n => n.key === 'calories');
+                      return (
+                        <S.DropdownItem key={fav._id} onMouseDown={() => addFavorite(fav)}>
+                          <span>{fav.food}</span>
+                          <S.DropdownItemMeta>
+                            <span>{fav.quantity}</span>
+                            {cal && <span>{Math.round(cal.value)} kcal</span>}
+                          </S.DropdownItemMeta>
+                        </S.DropdownItem>
+                      );
+                    })}
+                  </S.Dropdown>
+                ) : searchQuery.trim() ? (
+                  <S.Dropdown>
+                    <S.DropdownEmpty>Nenhum favorito encontrado</S.DropdownEmpty>
+                  </S.Dropdown>
+                ) : null;
+              })()}
+            </S.AutocompleteWrapper>
+          </S.FormGroup>
+
+          <S.FormGroup>
+            <label htmlFor="recipe-servings">Porções</label>
+            <input
+              id="recipe-servings"
+              type="number"
+              min={1}
+              value={servings}
+              onChange={(e) => setServings(Math.max(1, parseInt(e.target.value) || 1))}
+              style={{ width: 80 }}
+            />
+          </S.FormGroup>
+
+          {totalNutrients.length > 0 && (
+            <>
+              <S.NutritionCard $highlight>
                 <S.NutritionCardHeader>
-                  <S.NutritionCardTitle>Por Porção (1/{servings})</S.NutritionCardTitle>
-                  <S.NutritionCardCalories>{Math.round(totalCalories / servings)} kcal</S.NutritionCardCalories>
+                  <S.NutritionCardTitle>Total da Receita</S.NutritionCardTitle>
+                  <S.NutritionCardCalories>{Math.round(totalCalories)} kcal</S.NutritionCardCalories>
                 </S.NutritionCardHeader>
                 <S.NutritionCardBody>
                   {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                    const perServing = { ...n, value: parseFloat((n.value / servings).toFixed(2)) };
-                    perServing.percent = n.dv > 0 ? Math.round((perServing.value / n.dv) * 100) : 0;
                     const isBold = boldKeys.has(n.key);
                     const isIndent = indentKeys.has(n.key);
                     return (
                       <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
-                        <span>{n.label} {formatValue(perServing)}</span>
-                        <span>{perServing.percent > 0 ? `${perServing.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
+                        <span>{n.label} {formatValue(n)}</span>
+                        <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
                       </S.NutrientRow>
                     );
                   })}
                 </S.NutritionCardBody>
               </S.NutritionCard>
-            )}
-          </>
-        )}
 
-        <S.FormGroup>
-          <label htmlFor="recipe-instructions">Modo de preparo</label>
-          <textarea
-            id="recipe-instructions"
-            value={instructions}
-            onChange={(e) => setInstructions(e.target.value)}
-            placeholder="Descreva o passo a passo..."
-          />
-        </S.FormGroup>
+              {servings > 1 && (
+                <S.NutritionCard>
+                  <S.NutritionCardHeader>
+                    <S.NutritionCardTitle>Por Porção (1/{servings})</S.NutritionCardTitle>
+                    <S.NutritionCardCalories>{Math.round(totalCalories / servings)} kcal</S.NutritionCardCalories>
+                  </S.NutritionCardHeader>
+                  <S.NutritionCardBody>
+                    {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
+                      const perServing = { ...n, value: parseFloat((n.value / servings).toFixed(2)) };
+                      perServing.percent = n.dv > 0 ? Math.round((perServing.value / n.dv) * 100) : 0;
+                      const isBold = boldKeys.has(n.key);
+                      const isIndent = indentKeys.has(n.key);
+                      return (
+                        <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
+                          <span>{n.label} {formatValue(perServing)}</span>
+                          <span>{perServing.percent > 0 ? `${perServing.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
+                        </S.NutrientRow>
+                      );
+                    })}
+                  </S.NutritionCardBody>
+                </S.NutritionCard>
+              )}
+            </>
+          )}
 
-        <S.SubmitButton type="submit" disabled={saving || ingredients.length === 0}>
-          {saving ? 'Salvando...' : 'Salvar Receita'}
-        </S.SubmitButton>
-      </S.Form>
+          <S.FormGroup>
+            <label htmlFor="recipe-instructions">Modo de preparo</label>
+            <textarea
+              id="recipe-instructions"
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              placeholder="Descreva o passo a passo..."
+            />
+          </S.FormGroup>
 
+          <S.SubmitButton type="submit" disabled={saving || ingredients.length === 0}>
+            {saving ? 'Salvando...' : editingRecipe ? 'Salvar Alterações' : 'Salvar Receita'}
+          </S.SubmitButton>
+        </S.Form>
+      </S.ModalBox>
+    </S.ModalOverlay>,
+    document.body
+  ) : null;
+
+  return (
+    <S.Container>
       {error && <S.ErrorText>{error}</S.ErrorText>}
+
+      <S.NewRecipeButton onClick={() => setShowModal(true)}>
+        + Nova Receita
+      </S.NewRecipeButton>
 
       {loading ? (
         <S.EmptyText>Carregando receitas...</S.EmptyText>
@@ -354,9 +492,33 @@ function RecipeForm() {
                   {recipe.ingredients.length} ingrediente{recipe.ingredients.length !== 1 ? 's' : ''}
                   {recipe.servings > 1 && ` · ${recipe.servings} porções`}
                 </S.RecipeMeta>
+                <S.CategoryBadgeWrapper onClick={(e) => { e.stopPropagation(); setCategoryDropdownId(categoryDropdownId === recipe._id ? null : recipe._id); }}>
+                  <S.CategoryBadge $hasCategory={!!recipe.category}>
+                    {recipe.category || 'Categoria'}
+                  </S.CategoryBadge>
+                  {categoryDropdownId === recipe._id && (
+                    <S.CategoryDropdown>
+                      {RECIPE_CATEGORIES.map(cat => (
+                        <S.CategoryOption
+                          key={cat}
+                          $active={recipe.category === cat}
+                          onMouseDown={(e) => { e.stopPropagation(); handleCategoryChange(recipe._id, cat); }}
+                        >
+                          {cat}
+                        </S.CategoryOption>
+                      ))}
+                    </S.CategoryDropdown>
+                  )}
+                </S.CategoryBadgeWrapper>
                 {recipe.totalCalories != null && recipe.totalCalories > 0 && (
                   <S.RecipeCalorieBadge>{recipe.totalCalories} kcal</S.RecipeCalorieBadge>
                 )}
+                <S.EditButton
+                  onClick={(e) => { e.stopPropagation(); openEditModal(recipe); }}
+                  title="Editar receita"
+                >
+                  ✎
+                </S.EditButton>
                 <S.DeleteButton
                   onClick={(e) => { e.stopPropagation(); handleDelete(recipe._id); }}
                   title="Excluir receita"
@@ -412,6 +574,8 @@ function RecipeForm() {
           );
         })
       )}
+
+      {modal}
     </S.Container>
   );
 }

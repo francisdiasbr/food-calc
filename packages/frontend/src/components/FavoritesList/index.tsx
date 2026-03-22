@@ -24,7 +24,7 @@ interface FavoriteEntry {
 
 const CATEGORIES = [
   'Gorduras', 'Frutas', 'Vegetais', 'Cereais', 'Refinados', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Receitas', 'Outros',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Álcool', 'Doces', 'Condimentos', 'Receitas', 'Outros',
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
@@ -148,7 +148,6 @@ function FavoritesList() {
   const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
-  const [categorizingAll, setCategorizingAll] = useState(false);
   const [showManualForm, setShowManualForm] = useState(false);
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
@@ -174,8 +173,18 @@ function FavoritesList() {
   const [searchEditingName, setSearchEditingName] = useState(false);
   const [searchCustomName, setSearchCustomName] = useState('');
   const [searchFavoriting, setSearchFavoriting] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+  useEffect(() => {
+    if (!showToast) return;
+    const timer = setTimeout(() => {
+      setShowToast(false);
+      setSearchResult(null);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [showToast]);
 
   // --- Fetch favorites on mount ---
   useEffect(() => {
@@ -282,20 +291,6 @@ function FavoritesList() {
           !(f.foodKey === searchResult.foodKey && f.quantityKey === searchResult.quantityKey)
         ));
       } else {
-        // Favorite: categorize, then save
-        let category = 'Outros';
-        try {
-          const catRes = await fetch(`${base}/api/categorize`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ food: searchResult.food }),
-          });
-          if (catRes.ok) {
-            const catData = await catRes.json();
-            if (catData?.category) category = catData.category;
-          }
-        } catch { /* keep default */ }
-
         const saveRes = await fetch(`${base}/api/favorites`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -303,7 +298,7 @@ function FavoritesList() {
             food: searchResult.food,
             quantity: searchResult.quantity,
             source: searchResult.source,
-            category,
+            category: 'Outros',
             nutrients: searchResult.nutrients,
             foodKey: searchResult.foodKey,
             quantityKey: searchResult.quantityKey,
@@ -313,6 +308,7 @@ function FavoritesList() {
         if (saveRes.ok) {
           const saved: FavoriteEntry = await saveRes.json();
           setSearchResult({ ...searchResult, favorited: true });
+          setShowToast(true);
           setFavorites(prev => {
             const key = `${saved.foodKey}::${saved.quantityKey}`;
             const without = prev.filter(f => composeKey(f) !== key);
@@ -488,38 +484,6 @@ function FavoritesList() {
     }
   };
 
-  const handleCategorizeAll = async () => {
-    const uncategorized = favorites.filter(f => !f.category);
-    if (uncategorized.length === 0) return;
-
-    setCategorizingAll(true);
-
-    for (const fav of uncategorized) {
-      try {
-        const catRes = await fetch(`${base}/api/categorize`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ food: fav.food }),
-        });
-
-        if (!catRes.ok) continue;
-        const { category } = await catRes.json();
-
-        await fetch(`${base}/api/favorites`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, category }),
-        });
-
-        const key = composeKey(fav);
-        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category } : f));
-      } catch {
-        // continue with next
-      }
-    }
-
-    setCategorizingAll(false);
-  };
 
   const handleAltQtySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
     e.preventDefault();
@@ -752,11 +716,11 @@ function FavoritesList() {
   }
 
   const sections = categoryOrder
-    .filter(cat => grouped.has(cat))
+    .filter(cat => grouped.has(cat) && cat !== 'Refeições')
     .map(cat => ({ category: cat, items: grouped.get(cat)! }));
 
   for (const [cat, items] of grouped) {
-    if (!categoryOrder.includes(cat)) {
+    if (!categoryOrder.includes(cat) && cat !== 'Refeições') {
       sections.push({ category: cat, items });
     }
   }
@@ -770,7 +734,6 @@ function FavoritesList() {
     setCategoryOrder(arrayMove(categoryOrder, oldIndex, newIndex));
   };
 
-  const hasUncategorized = favorites.some(f => !f.category);
 
   const handleManualSaved = (saved: FavoriteEntry) => {
     setFavorites(prev => {
@@ -784,6 +747,12 @@ function FavoritesList() {
   return (
     <>
       {portalTarget && createPortal(searchForm, portalTarget)}
+      {showToast && (
+        <S.Toast>
+          ✓ Adicionado aos favoritos
+          <S.ToastClose onClick={() => { setShowToast(false); setSearchResult(null); }}>×</S.ToastClose>
+        </S.Toast>
+      )}
     <S.Container>
       {searchResults}
       {showManualForm && (
@@ -791,11 +760,6 @@ function FavoritesList() {
           onSaved={handleManualSaved}
           onCancel={() => setShowManualForm(false)}
         />
-      )}
-      {hasUncategorized && (
-        <S.CategorizeAllButton onClick={handleCategorizeAll} disabled={categorizingAll}>
-          {categorizingAll ? 'Categorizando...' : 'Categorizar todos'}
-        </S.CategorizeAllButton>
       )}
       {favorites.length === 0 ? (
         <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>

@@ -100,20 +100,6 @@ function NutritionLookup() {
         });
         setResult({ ...result, favorited: false });
       } else {
-        // Fetch category, then save
-        let category = 'Outros';
-        try {
-          const catRes = await fetch(`${base}/api/categorize`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ food: result.food }),
-          });
-          if (catRes.ok) {
-            const catData = await catRes.json();
-            if (catData?.category) category = catData.category;
-          }
-        } catch { /* keep default */ }
-
         await fetch(`${base}/api/favorites`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -121,7 +107,7 @@ function NutritionLookup() {
             food: result.food,
             quantity: result.quantity,
             source: result.source,
-            category,
+            category: 'Outros',
             nutrients: result.nutrients,
             foodKey: result.foodKey,
             quantityKey: result.quantityKey,

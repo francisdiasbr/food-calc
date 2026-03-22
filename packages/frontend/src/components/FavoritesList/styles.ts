@@ -344,31 +344,6 @@ export const CategoryOption = styled.div<{ $active?: boolean }>`
   }
 `;
 
-export const CategorizeAllButton = styled.button`
-  background: transparent;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  color: #475569;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  padding: 8px 18px;
-  align-self: flex-start;
-  transition: background 0.2s, color 0.2s;
-
-  &:hover:not(:disabled) {
-    background: #eef2ff;
-    color: #4f46e5;
-    border-color: #6366f1;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-`;
-
 export const UnfavoriteButton = styled.button`
   background: none;
   border: none;
@@ -622,5 +597,38 @@ export const AltQtyCancelBtn = styled.button`
 
   &:hover {
     color: #ef4444;
+  }
+`;
+
+export const Toast = styled.div`
+  align-items: center;
+  background: #1e293b;
+  border-radius: 8px;
+  top: 32px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  color: white;
+  display: flex;
+  font-size: 0.9rem;
+  font-weight: 500;
+  gap: 12px;
+  justify-content: space-between;
+  left: 50%;
+  padding: 12px 20px;
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 1000;
+`;
+
+export const ToastClose = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0;
+
+  &:hover {
+    color: white;
   }
 `;

@@ -18,6 +18,7 @@ interface RecipeIngredient {
 
 export interface IRecipe extends Document {
   name: string;
+  category?: string;
   ingredients: RecipeIngredient[];
   instructions: string;
   servings: number;
@@ -30,6 +31,7 @@ export interface IRecipe extends Document {
 const RecipeSchema = new Schema<IRecipe>(
   {
     name: { type: String, required: true },
+    category: { type: String },
     ingredients: [
       {
         food: { type: String, required: true },
