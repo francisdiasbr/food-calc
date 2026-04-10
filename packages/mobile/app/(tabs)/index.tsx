@@ -8,14 +8,15 @@ import {
   View,
   RefreshControl,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { getFavorites } from '../src/services/api';
-import { CategorySectionHeader } from '../src/components/CategorySection';
-import { FoodItem } from '../src/components/FoodItem';
-import { SearchBar } from '../src/components/SearchBar';
-import { CATEGORY_ORDER } from '../src/constants/categories';
-import type { CategorySection, FavoriteEntry } from '../src/types';
+import { getFavorites } from '../../src/services/api';
+import { CategorySectionHeader } from '../../src/components/CategorySection';
+import { FoodItem } from '../../src/components/FoodItem';
+import { SearchBar } from '../../src/components/SearchBar';
+import { CATEGORY_ORDER } from '../../src/constants/categories';
+import type { CategorySection, FavoriteEntry } from '../../src/types';
 
 export default function FavoritesScreen() {
   const router = useRouter();
@@ -104,7 +105,7 @@ export default function FavoritesScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <SearchBar value={query} onChangeText={setQuery} />
       {sections.length === 0 ? (
         <View style={styles.center}>
@@ -129,7 +130,7 @@ export default function FavoritesScreen() {
           contentContainerStyle={styles.list}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
