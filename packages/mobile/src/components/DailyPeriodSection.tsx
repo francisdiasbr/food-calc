@@ -20,7 +20,7 @@ const PERIOD_META: Record<Period, { label: string; icon: string; color: string }
 function getPeriodKcal(entries: DailyMealEntry[]): number {
   let total = 0;
   for (const entry of entries) {
-    const en = entry.nutrients.find((n: Nutrient) => n.key === 'ENERC_KCAL');
+    const en = entry.nutrients.find((n: Nutrient) => n.key === 'calories');
     if (en) total += en.value;
   }
   return Math.round(total);
@@ -35,7 +35,9 @@ export function DailyPeriodSection({ period, entries, onAdd, onDelete }: Props) 
       <View style={[styles.header, { backgroundColor: meta.color }]}>
         <Text style={styles.icon}>{meta.icon}</Text>
         <Text style={styles.label}>{meta.label}</Text>
-        {kcal > 0 && <Text style={styles.total}>{kcal} kcal</Text>}
+        <Text style={[styles.total, kcal === 0 && styles.totalEmpty]}>
+          {kcal > 0 ? `${kcal} kcal` : '0 kcal'}
+        </Text>
       </View>
 
       {entries.map((entry) => (
@@ -82,6 +84,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#64748b',
+  },
+  totalEmpty: {
+    color: '#cbd5e1',
   },
   addBtn: {
     paddingVertical: 10,

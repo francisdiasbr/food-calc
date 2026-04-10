@@ -8,7 +8,7 @@ interface Props {
 }
 
 function getKcal(nutrients: Nutrient[]): number | null {
-  const en = nutrients.find((n) => n.key === 'ENERC_KCAL');
+  const en = nutrients.find((n) => n.key === 'calories');
   return en ? Math.round(en.value) : null;
 }
 

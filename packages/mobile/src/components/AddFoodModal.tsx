@@ -75,7 +75,7 @@ export function AddFoodModal({ visible, period, favorites, onSelect, onClose }: 
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => {
             const isAdding = adding === item._id;
-            const kcalNutrient = item.nutrients.find((n) => n.key === 'ENERC_KCAL');
+            const kcalNutrient = item.nutrients.find((n) => n.key === 'calories');
             const kcal = kcalNutrient ? Math.round(kcalNutrient.value) : null;
 
             return (

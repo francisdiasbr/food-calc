@@ -28,7 +28,7 @@ const SOURCE_COLORS: Record<string, { bg: string; text: string }> = {
 };
 
 function getKcal(nutrients: Nutrient[]): number | null {
-  const en = nutrients.find((n) => n.key === 'ENERC_KCAL');
+  const en = nutrients.find((n) => n.key === 'calories');
   return en ? Math.round(en.value) : null;
 }
 
@@ -65,12 +65,9 @@ export default function FoodDetailScreen() {
   const sourceBadge = SOURCE_COLORS[sourceKey] ?? { bg: '#f1f5f9', text: '#475569' };
   const imageUri = item.foodImage ?? item.image ?? null;
 
-  const macros = item.nutrients.filter((n) =>
-    ['ENERC_KCAL', 'PROCNT', 'CHOCDF', 'FAT', 'FIBTG'].includes(n.key),
-  );
-  const others = item.nutrients.filter(
-    (n) => !['ENERC_KCAL', 'PROCNT', 'CHOCDF', 'FAT', 'FIBTG'].includes(n.key),
-  );
+  const MACRO_KEYS = ['calories', 'protein', 'carbs', 'fat', 'fiber'];
+  const macros = item.nutrients.filter((n) => MACRO_KEYS.includes(n.key));
+  const others = item.nutrients.filter((n) => !MACRO_KEYS.includes(n.key));
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>

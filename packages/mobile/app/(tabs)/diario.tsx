@@ -21,7 +21,7 @@ const PERIODS: Period[] = ['manha', 'almoco', 'tarde', 'noite'];
 function getTotalKcal(entries: DailyMealEntry[]): number {
   let total = 0;
   for (const entry of entries) {
-    const en = entry.nutrients.find((n: Nutrient) => n.key === 'ENERC_KCAL');
+    const en = entry.nutrients.find((n: Nutrient) => n.key === 'calories');
     if (en) total += en.value;
   }
   return Math.round(total);
