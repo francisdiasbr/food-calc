@@ -76,13 +76,17 @@ export const ClearButton = styled.button`
 `;
 
 export const SearchButton = styled.button`
+  align-items: center;
   background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
   border: none;
   border-radius: 8px;
   color: white;
   cursor: pointer;
+  display: inline-flex;
   font-size: 16px;
   font-weight: 600;
+  justify-content: center;
+  line-height: 1;
   padding: 12px 24px;
   transition: opacity 0.2s;
   white-space: nowrap;
