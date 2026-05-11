@@ -482,7 +482,7 @@ function DailyTracker() {
                         strokeWidth={2}
                         dot={{ r: 4, fill: nk.color }}
                         activeDot={{ r: 6 }}
-                        connectNulls={false}
+                        connectNulls={true}
                       />
                     ))}
                   </LineChart>

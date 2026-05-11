@@ -322,6 +322,13 @@ export const FavoriteButton = styled.button<{ $active?: boolean }>`
   }
 `;
 
+export const Composition = styled.p`
+  color: #475569;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin: 0 0 10px;
+`;
+
 export const QuantityHint = styled.div`
   border-top: 1px solid #1e293b;
   color: #64748b;

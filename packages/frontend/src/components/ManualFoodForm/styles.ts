@@ -39,6 +39,20 @@ export const FieldGroup = styled.div`
     text-transform: uppercase;
   }
 
+  textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 8px 10px;
+    resize: vertical;
+
+    &:focus {
+      border-color: #6366f1;
+      outline: none;
+    }
+  }
+
   input, select {
     border: 1px solid #cbd5e1;
     border-radius: 6px;

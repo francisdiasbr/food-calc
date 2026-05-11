@@ -23,17 +23,45 @@ const CATEGORIES = [
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
+interface InitialValues {
+  composition?: string;
+  food?: string;
+  foodImage?: string;
+  nutrients?: Record<string, number>;
+  quantity?: string;
+}
+
 interface Props {
   onSaved: (entry: FavoriteEntry) => void;
   onCancel: () => void;
+  initialValues?: InitialValues;
 }
 
-export default function ManualFoodForm({ onSaved, onCancel }: Props) {
-  const [food, setFood] = useState('');
-  const [quantity, setQuantity] = useState('');
+export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Props) {
+  const [food, setFood] = useState(initialValues?.food ?? '');
+  const [quantity, setQuantity] = useState(initialValues?.quantity ?? '');
   const [category, setCategory] = useState('');
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['Macronutrientes']));
+  const [composition, setComposition] = useState(initialValues?.composition ?? '');
+  const [values, setValues] = useState<Record<string, string>>(
+    initialValues?.nutrients
+      ? Object.fromEntries(
+          Object.entries(initialValues.nutrients)
+            .filter(([, v]) => v > 0)
+            .map(([k, v]) => [k, String(v)])
+        )
+      : {}
+  );
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
+    const defaultExpanded = new Set(['Macronutrientes']);
+    if (initialValues?.nutrients) {
+      for (const section of NUTRIENT_SECTIONS) {
+        if (section.keys.some(k => (initialValues.nutrients![k] ?? 0) > 0)) {
+          defaultExpanded.add(section.title);
+        }
+      }
+    }
+    return defaultExpanded;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -80,6 +108,8 @@ export default function ManualFoodForm({ onSaved, onCancel }: Props) {
           quantity: quantity.trim(),
           source: 'manual',
           category: finalCategory,
+          composition: composition.trim() || undefined,
+          foodImage: initialValues?.foodImage || undefined,
           nutrients,
           foodKey,
           quantityKey,
@@ -138,6 +168,17 @@ export default function ManualFoodForm({ onSaved, onCancel }: Props) {
             </select>
           </S.FieldGroup>
         </S.MainFields>
+
+        <S.FieldGroup>
+          <label htmlFor="manual-composition">Composição / Ingredientes</label>
+          <textarea
+            id="manual-composition"
+            value={composition}
+            onChange={e => setComposition(e.target.value)}
+            placeholder="Ex: Tomates 82%, cebola, sal, azeite..."
+            rows={3}
+          />
+        </S.FieldGroup>
 
         {NUTRIENT_SECTIONS.map(section => {
           const expanded = expandedSections.has(section.title);

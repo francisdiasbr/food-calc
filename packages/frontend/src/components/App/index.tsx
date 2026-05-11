@@ -19,28 +19,28 @@ function App() {
       <S.TopBar>
         <S.TopBarInner>
           <S.Title>food-calc</S.Title>
+          <S.SearchPortal id={SEARCH_PORTAL_ID} />
           <S.TabBar>
+            <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
+              Alimentos
+            </S.Tab>
             <S.Tab $active={activeTab === 'daily'} onClick={() => setActiveTab('daily')}>
               Diário
             </S.Tab>
             <S.Tab $active={activeTab === 'history'} onClick={() => setActiveTab('history')}>
               Histórico
             </S.Tab>
-            <S.Tab $active={activeTab === 'favorites'} onClick={() => setActiveTab('favorites')}>
-              Alimentos
+            <S.Tab $active={activeTab === 'recipes'} onClick={() => setActiveTab('recipes')}>
+              Receitas
             </S.Tab>
             <S.Tab $active={activeTab === 'meals'} onClick={() => setActiveTab('meals')}>
               Refeições
             </S.Tab>
-            <S.Tab $active={activeTab === 'recipes'} onClick={() => setActiveTab('recipes')}>
-              Receitas
-            </S.Tab>
             <S.Tab $active={activeTab === 'corpo'} onClick={() => setActiveTab('corpo')}>
-              Corpo
+              Stats
             </S.Tab>
           </S.TabBar>
         </S.TopBarInner>
-        <S.SearchPortal id={SEARCH_PORTAL_ID} />
       </S.TopBar>
       <S.ContentArea>
         {activeTab === 'daily' && <DailyTracker />}

@@ -64,9 +64,11 @@ export const Tab = styled.button<{ $active?: boolean }>`
 `;
 
 export const SearchPortal = styled.div`
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 10px 20px 12px;
+  align-items: center;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding-bottom: 2px;
 `;
 
 export const ContentArea = styled.main`
