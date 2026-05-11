@@ -274,6 +274,34 @@ export const CalorieBadge = styled.span`
   white-space: nowrap;
 `;
 
+const GRADE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
+  A: { bg: '#dcfce7', color: '#166534', border: '#86efac' },
+  B: { bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
+  C: { bg: '#fef9c3', color: '#854d0e', border: '#fde047' },
+  D: { bg: '#ffedd5', color: '#9a3412', border: '#fdba74' },
+  E: { bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
+};
+
+export const NutriScoreGradeBadge = styled.span<{ $grade: string }>`
+  align-items: center;
+  background: ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).bg};
+  border: 1px solid ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).border};
+  border-radius: 20px;
+  color: ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).color};
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 4px;
+  letter-spacing: 0.3px;
+  padding: 3px 10px;
+  white-space: nowrap;
+
+  span {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+`;
+
 export const NutriScoreBadge = styled.span`
   background: #eef2ff;
   border: 1px solid #c7d2fe;

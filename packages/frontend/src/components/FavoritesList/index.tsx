@@ -4,7 +4,7 @@ import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
-import { calculateNutriScore } from '../../utils/nutriScore';
+import { calculateScore } from '../../utils/nutriScore';
 import { SEARCH_PORTAL_ID } from '../App/index';
 import ManualFoodForm from '../ManualFoodForm';
 import * as S from './styles';
@@ -22,6 +22,7 @@ interface FavoriteEntry {
   foodImage?: string;
   composition?: string;
   nutriScore?: number;
+  nutriScoreGrade?: string | null;
   nutrients: Nutrient[];
 }
 
@@ -659,7 +660,7 @@ function FavoritesList() {
       {searchResult && (() => {
         const caloriesNutrient = getNutrient(searchResult, 'calories');
         const otherNutrients = searchResult.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
-        const searchScore = calculateNutriScore(searchResult.nutrients);
+        const searchComputed = calculateScore(searchResult.nutrients, undefined, searchResult.quantity);
 
         return (
           <NL.ResultContainer>
@@ -732,13 +733,19 @@ function FavoritesList() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <NL.CalorieAmount>{caloriesNutrient?.value ?? 0}</NL.CalorieAmount>
-                    {searchScore > 0 && (
+                    {searchComputed.nutriScoreGrade ? (
+                      <div>
+                        <S.NutriScoreGradeBadge $grade={searchComputed.nutriScoreGrade} title={`Nutri-Score: ${searchComputed.nutriScore}`}>
+                          {searchComputed.nutriScoreGrade} <span>{searchComputed.nutriScore}</span>
+                        </S.NutriScoreGradeBadge>
+                      </div>
+                    ) : searchComputed.nutriScore > 0 ? (
                       <div>
                         <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                          IND {searchScore}
+                          IND {searchComputed.nutriScore}
                         </S.NutriScoreBadge>
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 </NL.CalorieRow>
                 <NL.MediumDivider />
@@ -909,7 +916,9 @@ function FavoritesList() {
                         const isSelected = selectedKey === key;
                         const calories = fav.nutrients.find(n => n.key === 'calories');
 
-                        const score = fav.nutriScore ?? calculateNutriScore(fav.nutrients);
+                        const computed = fav.nutriScoreGrade !== undefined
+                          ? { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade }
+                          : calculateScore(fav.nutrients, fav.category, fav.quantity);
 
                         return (
                           <S.FavoriteRow key={key}>
@@ -919,11 +928,15 @@ function FavoritesList() {
                               <S.CalorieBadge>
                                 {calories ? Math.round(calories.value) : 0} kcal
                               </S.CalorieBadge>
-                              {score > 0 && (
+                              {computed.nutriScoreGrade ? (
+                                <S.NutriScoreGradeBadge $grade={computed.nutriScoreGrade} title={`Nutri-Score: ${computed.nutriScore}`}>
+                                  {computed.nutriScoreGrade} <span>{computed.nutriScore}</span>
+                                </S.NutriScoreGradeBadge>
+                              ) : computed.nutriScore > 0 ? (
                                 <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                                  IND {score}
+                                  IND {computed.nutriScore}
                                 </S.NutriScoreBadge>
-                              )}
+                              ) : null}
                             </S.FavoriteHeader>
                           </S.FavoriteRow>
                         );
@@ -945,7 +958,9 @@ function FavoritesList() {
 
               const key = composeKey(selectedFav);
               const calories = selectedFav.nutrients.find(n => n.key === 'calories');
-              const detailScore = selectedFav.nutriScore ?? calculateNutriScore(selectedFav.nutrients);
+              const detailComputed = selectedFav.nutriScoreGrade !== undefined
+                ? { nutriScore: selectedFav.nutriScore ?? 0, nutriScoreGrade: selectedFav.nutriScoreGrade }
+                : calculateScore(selectedFav.nutrients, selectedFav.category, selectedFav.quantity);
 
               return (
                 <>
@@ -979,11 +994,15 @@ function FavoritesList() {
                     )}
                     </S.DetailTitleRow>
                     <S.DetailMeta>
-                      {detailScore > 0 && (
+                      {detailComputed.nutriScoreGrade ? (
+                        <S.NutriScoreGradeBadge $grade={detailComputed.nutriScoreGrade} title={`Nutri-Score: ${detailComputed.nutriScore}`}>
+                          {detailComputed.nutriScoreGrade} <span>{detailComputed.nutriScore}</span>
+                        </S.NutriScoreGradeBadge>
+                      ) : detailComputed.nutriScore > 0 ? (
                         <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                          IND {detailScore}
+                          IND {detailComputed.nutriScore}
                         </S.NutriScoreBadge>
-                      )}
+                      ) : null}
                       {editingQtyKey === key ? (
                         <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>
                           <S.FoodNameInput

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { FavoriteFood } from '../models/FavoriteFood.js';
-import { calculateNutriScore } from '../utils/nutriScore.js';
+import { calculateScore } from '../utils/nutriScore.js';
 
 const router = Router();
 
@@ -54,8 +54,8 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   try {
     // Only include fields that are actually provided, so we don't overwrite
     // existing values (e.g. foodImage populated by /populate-food-images skill)
-    const nutriScore = calculateNutriScore(nutrients);
-    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore };
+    const { nutriScore, nutriScoreGrade } = calculateScore(nutrients, category, quantity);
+    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore, nutriScoreGrade: nutriScoreGrade ?? null };
     if (category) updateFields.category = category;
     if (image) updateFields.image = image;
     if (foodImage) updateFields.foodImage = foodImage;
@@ -84,7 +84,7 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
     return;
   }
 
-  const update: Record<string, string> = {};
+  const update: Record<string, unknown> = {};
   if (food) update.food = food;
   if (category) update.category = category;
   if (foodImage) update.foodImage = foodImage;
@@ -92,6 +92,15 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (composition) update.composition = composition;
 
   try {
+    if (category) {
+      const existing = await FavoriteFood.findOne({ foodKey, quantityKey });
+      if (existing) {
+        const { nutriScore, nutriScoreGrade } = calculateScore(existing.nutrients, category, existing.quantity);
+        update.nutriScore = nutriScore;
+        update.nutriScoreGrade = nutriScoreGrade ?? null;
+      }
+    }
+
     const updated = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
       update,

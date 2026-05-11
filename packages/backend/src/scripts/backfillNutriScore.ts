@@ -1,13 +1,9 @@
 import dotenv from 'dotenv';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: resolve(__dirname, '../../.env') });
+dotenv.config({ path: 'packages/backend/.env' });
 
 import mongoose from 'mongoose';
 import { FavoriteFood } from '../models/FavoriteFood.js';
-import { calculateNutriScore } from '../utils/nutriScore.js';
+import { calculateScore } from '../utils/nutriScore.js';
 
 async function main() {
   const uri = process.env.MONGODB_URI;
@@ -24,9 +20,13 @@ async function main() {
 
   let updated = 0;
   for (const fav of favorites) {
-    const score = calculateNutriScore(fav.nutrients);
-    await FavoriteFood.updateOne({ _id: fav._id }, { nutriScore: score });
-    console.log(`  "${fav.food}" (${fav.quantity}) → IND: ${score}`);
+    const { nutriScore, nutriScoreGrade } = calculateScore(fav.nutrients, fav.category, fav.quantity);
+    await FavoriteFood.updateOne(
+      { _id: fav._id },
+      { nutriScore, nutriScoreGrade: nutriScoreGrade ?? null },
+    );
+    const label = nutriScoreGrade ? `Nutri-Score ${nutriScoreGrade} (${nutriScore})` : `IND ${nutriScore}`;
+    console.log(`  [${fav.category ?? 'sem categoria'}] "${fav.food}" → ${label}`);
     updated++;
   }
 
