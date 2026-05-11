@@ -274,6 +274,18 @@ export const CalorieBadge = styled.span`
   white-space: nowrap;
 `;
 
+export const NutriScoreBadge = styled.span`
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 20px;
+  color: #3730a3;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 3px 10px;
+  white-space: nowrap;
+`;
+
 export const SourceBadge = styled.span<{ $source?: string }>`
   border: 1px solid ${props => props.$source === 'edamam' ? '#93c5fd' : props.$source === 'manual' ? '#86efac' : '#cbd5e1'};
   border-radius: 3px;
@@ -424,6 +436,28 @@ export const AddManualButton = styled.button`
 
   &:hover {
     opacity: 0.9;
+  }
+`;
+
+export const PhotoButton = styled.button`
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 16px;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.8;
   }
 `;
 
@@ -597,6 +631,50 @@ export const AltQtyCancelBtn = styled.button`
 
   &:hover {
     color: #ef4444;
+  }
+`;
+
+export const FilterBar = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  position: relative;
+`;
+
+export const FilterInput = styled.input`
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  flex: 1;
+  font-size: 0.85rem;
+  outline: none;
+  padding: 6px 32px 6px 10px;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: #6366f1;
+  }
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+`;
+
+export const FilterClear = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  position: absolute;
+  right: 8px;
+
+  &:hover {
+    color: #475569;
   }
 `;
 

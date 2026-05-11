@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { FavoriteFood } from '../models/FavoriteFood.js';
+import { calculateNutriScore } from '../utils/nutriScore.js';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ interface FavoriteRequest {
   foodEN?: string;
   foodKey?: string;
   quantityKey?: string;
+  composition?: string;
   nutrients: Array<{
     key: string;
     label: string;
@@ -39,7 +41,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, category, image, foodImage, foodEN, nutrients } = req.body;
+  const { food, quantity, source, category, image, foodImage, foodEN, nutrients, composition } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -52,11 +54,13 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   try {
     // Only include fields that are actually provided, so we don't overwrite
     // existing values (e.g. foodImage populated by /populate-food-images skill)
-    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients };
+    const nutriScore = calculateNutriScore(nutrients);
+    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore };
     if (category) updateFields.category = category;
     if (image) updateFields.image = image;
     if (foodImage) updateFields.foodImage = foodImage;
     if (foodEN) updateFields.foodEN = foodEN;
+    if (composition) updateFields.composition = composition;
 
     const saved = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
@@ -72,11 +76,11 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage, foodEN } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition } = req.body;
 
-  if (!foodKey || (!food && !category && !foodImage && !foodEN)) {
-    res.status(400).json({ error: 'foodKey and (food, category, foodImage, or foodEN) are required' });
+  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition)) {
+    res.status(400).json({ error: 'foodKey and at least one field to update are required' });
     return;
   }
 
@@ -85,6 +89,7 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (category) update.category = category;
   if (foodImage) update.foodImage = foodImage;
   if (foodEN) update.foodEN = foodEN;
+  if (composition) update.composition = composition;
 
   try {
     const updated = await FavoriteFood.findOneAndUpdate(

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { NutritionResult, Nutrient, getNutrient } from '../../types';
+import { calculateNutriScore } from '../../utils/nutriScore';
 import { SEARCH_PORTAL_ID } from '../App/index';
 import ManualFoodForm from '../ManualFoodForm';
 import * as S from './styles';
@@ -19,12 +20,14 @@ interface FavoriteEntry {
   category?: string;
   image?: string;
   foodImage?: string;
+  composition?: string;
+  nutriScore?: number;
   nutrients: Nutrient[];
 }
 
 const CATEGORIES = [
-  'Gorduras', 'Frutas', 'Vegetais', 'Cereais', 'Refinados', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Álcool', 'Doces', 'Condimentos', 'Receitas', 'Outros',
+  'Bebidas', 'Cereais', 'Condimentos', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
+  'Industrializado', 'Laticínios', 'Outros', 'Proteínas', 'Receitas', 'Refinados', 'Vegetais',
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
@@ -36,10 +39,11 @@ function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[
       const stored = localStorage.getItem(CATEGORY_ORDER_KEY);
       if (!stored) return defaultOrder;
       const parsed: string[] = JSON.parse(stored);
-      const known = new Set(defaultOrder);
-      const result = parsed.filter(c => known.has(c));
-      const missing = defaultOrder.filter(c => !result.includes(c));
-      return [...result, ...missing];
+      const defaultSet = new Set(defaultOrder);
+      const storedSet = new Set(parsed);
+      const sameCategories = defaultOrder.every(c => storedSet.has(c)) && parsed.every(c => defaultSet.has(c));
+      if (!sameCategories) return defaultOrder;
+      return parsed;
     } catch {
       return defaultOrder;
     }
@@ -62,15 +66,18 @@ const formatValue = (n: Nutrient) => {
   return `${Math.round(n.value)} ${n.unit}`;
 };
 
-function NutritionLabel({ food, quantity, calories, nutrients }: {
+function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
   food: string;
   quantity: string;
   calories: number;
   nutrients: Nutrient[];
+  composition?: string;
 }) {
   const otherNutrients = nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
 
   return (
+    <>
+      {composition && <NL.Composition>{composition}</NL.Composition>}
     <NL.Label>
       <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
       <NL.ThinDivider />
@@ -117,6 +124,7 @@ function NutritionLabel({ food, quantity, calories, nutrients }: {
         *Valores Diários baseados em uma dieta de 2.000 kcal.
       </NL.Footer>
     </NL.Label>
+    </>
   );
 }
 
@@ -149,6 +157,10 @@ function FavoritesList() {
   const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
   const [showManualForm, setShowManualForm] = useState(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [photoInitialValues, setPhotoInitialValues] = useState<{ composition?: string; food?: string; foodImage?: string; nutrients?: Record<string, number>; quantity?: string } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
@@ -162,6 +174,7 @@ function FavoritesList() {
     }
   });
   const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
+  const [tableFilter, setTableFilter] = useState('');
 
   // --- Search state ---
   const [searchFood, setSearchFood] = useState('');
@@ -540,6 +553,62 @@ function FavoritesList() {
   };
 
   // =============================================
+  // Photo: parse nutritional label
+  // =============================================
+
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    setPhotoError('');
+    setPhotoLoading(true);
+
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve((reader.result as string).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const uploadRes = await fetch(`${base}/api/parse-nutrition-label`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64, mimeType: file.type }),
+      });
+
+      if (!uploadRes.ok) throw new Error('Erro ao enviar imagem.');
+
+      const { id } = await uploadRes.json();
+
+      // Poll until Claude Code submits the result (max 90s)
+      const deadline = Date.now() + 90_000;
+      const poll = async (): Promise<void> => {
+        if (Date.now() > deadline) throw new Error('Tempo esgotado.');
+        const r = await fetch(`${base}/api/parse-nutrition-label/${id}/result`);
+        if (!r.ok) throw new Error('Erro ao buscar resultado.');
+        const data = await r.json();
+        if (data.status === 'pending') {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          return poll();
+        }
+        setPhotoInitialValues({ composition: data.composition, food: data.food, foodImage: data.foodImage, nutrients: data.nutrients, quantity: data.quantity });
+        setShowManualForm(true);
+        setPhotoLoading(false);
+      };
+
+      poll().catch(() => {
+        setPhotoError('Não foi possível processar a foto. Tente novamente.');
+        setPhotoLoading(false);
+      });
+    } catch {
+      setPhotoError('Não foi possível enviar a imagem.');
+      setPhotoLoading(false);
+    }
+  };
+
+  // =============================================
   // Render: Search section
   // =============================================
 
@@ -567,9 +636,19 @@ function FavoritesList() {
       <NL.SearchButton type="submit" disabled={searchLoading}>
         {searchLoading ? 'Buscando...' : 'Buscar'}
       </NL.SearchButton>
-      <S.AddManualButton type="button" onClick={() => setShowManualForm(prev => !prev)}>
+      <S.AddManualButton type="button" onClick={() => { setPhotoInitialValues(null); setShowManualForm(prev => !prev); }}>
         {showManualForm ? '− Manual' : '+ Manual'}
       </S.AddManualButton>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handlePhotoSelect}
+      />
+      <S.PhotoButton type="button" onClick={() => !photoLoading && photoInputRef.current?.click()} disabled={photoLoading} title={photoLoading ? 'Aguardando Claude Code processar a foto...' : 'Inserir via foto de tabela nutricional'}>
+        {photoLoading ? 'Aguardando...' : '📷'}
+      </S.PhotoButton>
     </NL.SearchForm>
   );
 
@@ -580,6 +659,7 @@ function FavoritesList() {
       {searchResult && (() => {
         const caloriesNutrient = getNutrient(searchResult, 'calories');
         const otherNutrients = searchResult.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
+        const searchScore = calculateNutriScore(searchResult.nutrients);
 
         return (
           <NL.ResultContainer>
@@ -650,7 +730,16 @@ function FavoritesList() {
                     <br />
                     <NL.CalorieAmount>Calorias</NL.CalorieAmount>
                   </div>
-                  <NL.CalorieAmount>{caloriesNutrient?.value ?? 0}</NL.CalorieAmount>
+                  <div style={{ textAlign: 'right' }}>
+                    <NL.CalorieAmount>{caloriesNutrient?.value ?? 0}</NL.CalorieAmount>
+                    {searchScore > 0 && (
+                      <div>
+                        <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                          IND {searchScore}
+                        </S.NutriScoreBadge>
+                      </div>
+                    )}
+                  </div>
                 </NL.CalorieRow>
                 <NL.MediumDivider />
 
@@ -725,6 +814,13 @@ function FavoritesList() {
     }
   }
 
+  const filterTerm = tableFilter.trim().toLowerCase();
+  const filteredSections = filterTerm
+    ? sections
+        .map(s => ({ ...s, items: s.items.filter(f => f.food.toLowerCase().includes(filterTerm)) }))
+        .filter(s => s.items.length > 0)
+    : sections;
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -755,10 +851,12 @@ function FavoritesList() {
       )}
     <S.Container>
       {searchResults}
+      {photoError && <NL.Error>{photoError}</NL.Error>}
       {showManualForm && (
         <ManualFoodForm
-          onSaved={handleManualSaved}
-          onCancel={() => setShowManualForm(false)}
+          initialValues={photoInitialValues ?? undefined}
+          onSaved={(entry) => { setPhotoInitialValues(null); handleManualSaved(entry); }}
+          onCancel={() => { setPhotoInitialValues(null); setShowManualForm(false); }}
         />
       )}
       {favorites.length === 0 ? (
@@ -766,10 +864,23 @@ function FavoritesList() {
       ) : (
         <S.MasterDetail>
           <S.MasterList>
+            <S.FilterBar>
+              <S.FilterInput
+                type="text"
+                placeholder="Filtrar na lista..."
+                value={tableFilter}
+                onChange={e => setTableFilter(e.target.value)}
+              />
+              {tableFilter && (
+                <S.FilterClear type="button" onClick={() => setTableFilter('')} aria-label="Limpar filtro">
+                  &times;
+                </S.FilterClear>
+              )}
+            </S.FilterBar>
             <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={sections.map(s => s.category)} strategy={verticalListSortingStrategy}>
-            {sections.map(({ category, items }) => {
-              const collapsed = collapsedCats.has(category);
+              <SortableContext items={filteredSections.map(s => s.category)} strategy={verticalListSortingStrategy}>
+            {filteredSections.map(({ category, items }) => {
+              const collapsed = filterTerm ? false : collapsedCats.has(category);
               return (
                 <SortableCategoryWrapper key={category} id={category}>
                   {(dragListeners) => (<>
@@ -798,6 +909,8 @@ function FavoritesList() {
                         const isSelected = selectedKey === key;
                         const calories = fav.nutrients.find(n => n.key === 'calories');
 
+                        const score = fav.nutriScore ?? calculateNutriScore(fav.nutrients);
+
                         return (
                           <S.FavoriteRow key={key}>
                             <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
@@ -806,6 +919,11 @@ function FavoritesList() {
                               <S.CalorieBadge>
                                 {calories ? Math.round(calories.value) : 0} kcal
                               </S.CalorieBadge>
+                              {score > 0 && (
+                                <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                                  IND {score}
+                                </S.NutriScoreBadge>
+                              )}
                             </S.FavoriteHeader>
                           </S.FavoriteRow>
                         );
@@ -827,6 +945,7 @@ function FavoritesList() {
 
               const key = composeKey(selectedFav);
               const calories = selectedFav.nutrients.find(n => n.key === 'calories');
+              const detailScore = selectedFav.nutriScore ?? calculateNutriScore(selectedFav.nutrients);
 
               return (
                 <>
@@ -860,6 +979,11 @@ function FavoritesList() {
                     )}
                     </S.DetailTitleRow>
                     <S.DetailMeta>
+                      {detailScore > 0 && (
+                        <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                          IND {detailScore}
+                        </S.NutriScoreBadge>
+                      )}
                       {editingQtyKey === key ? (
                         <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>
                           <S.FoodNameInput
@@ -935,6 +1059,7 @@ function FavoritesList() {
                     quantity={selectedFav.quantity}
                     calories={calories?.value ?? 0}
                     nutrients={selectedFav.nutrients}
+                    composition={selectedFav.composition}
                   />
                 </>
               );

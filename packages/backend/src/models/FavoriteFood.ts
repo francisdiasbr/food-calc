@@ -19,6 +19,8 @@ export interface IFavoriteFood extends Document {
   category?: string;
   image?: string;
   foodImage?: string;
+  composition?: string;
+  nutriScore?: number;
   nutrients: Nutrient[];
   createdAt: Date;
   updatedAt: Date;
@@ -35,6 +37,8 @@ const FavoriteFoodSchema = new Schema<IFavoriteFood>(
     category: { type: String },
     image: { type: String },
     foodImage: { type: String },
+    composition: { type: String },
+    nutriScore: { type: Number },
     nutrients: [
       {
         key: String,
