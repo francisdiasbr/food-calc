@@ -274,32 +274,50 @@ export const CalorieBadge = styled.span`
   white-space: nowrap;
 `;
 
-const GRADE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
-  A: { bg: '#dcfce7', color: '#166534', border: '#86efac' },
-  B: { bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
-  C: { bg: '#fef9c3', color: '#854d0e', border: '#fde047' },
-  D: { bg: '#ffedd5', color: '#9a3412', border: '#fdba74' },
-  E: { bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
+// Nutri-Score official design
+export const NUTRI_GRADE_FULL: Record<string, string> = {
+  A: '#2e7d32',
+  B: '#7cb342',
+  C: '#f9a825',
+  D: '#ef6c00',
+  E: '#c62828',
+};
+export const NUTRI_GRADE_LIGHT: Record<string, string> = {
+  A: '#c8e6c9',
+  B: '#dcedc8',
+  C: '#fff9c4',
+  D: '#ffe0b2',
+  E: '#ffcdd2',
 };
 
-export const NutriScoreGradeBadge = styled.span<{ $grade: string }>`
-  align-items: center;
-  background: ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).bg};
-  border: 1px solid ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).border};
-  border-radius: 20px;
-  color: ${p => (GRADE_COLORS[p.$grade] ?? GRADE_COLORS.E).color};
+export const NutriScoreScale = styled.span`
+  align-items: flex-end;
   display: inline-flex;
-  font-size: 0.75rem;
-  font-weight: 700;
-  gap: 4px;
-  letter-spacing: 0.3px;
-  padding: 3px 10px;
-  white-space: nowrap;
+  gap: 2px;
+`;
 
-  span {
-    font-weight: 500;
-    opacity: 0.8;
-  }
+export const NutriSegment = styled.span<{ $grade: string; $active: boolean }>`
+  align-items: center;
+  background: ${p => p.$active
+    ? (NUTRI_GRADE_FULL[p.$grade] ?? '#999')
+    : (NUTRI_GRADE_LIGHT[p.$grade] ?? '#ddd')};
+  border-radius: ${p => p.$active ? '5px' : '3px'};
+  color: ${p => p.$active ? '#fff' : 'rgba(0,0,0,0.35)'};
+  display: inline-flex;
+  font-size: ${p => p.$active ? '0.78rem' : '0.6rem'};
+  font-weight: 900;
+  height: ${p => p.$active ? '24px' : '17px'};
+  justify-content: center;
+  letter-spacing: 0;
+  width: ${p => p.$active ? '20px' : '14px'};
+`;
+
+export const NutriScoreValue = styled.span`
+  color: #64748b;
+  font-size: 0.65rem;
+  font-weight: 600;
+  margin-left: 4px;
+  white-space: nowrap;
 `;
 
 export const NutriScoreBadge = styled.span`

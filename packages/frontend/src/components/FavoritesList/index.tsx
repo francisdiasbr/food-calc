@@ -58,6 +58,21 @@ function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[
   return [order, updateOrder];
 }
 
+const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E'];
+
+function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
+  return (
+    <>
+      <S.NutriScoreScale title={`Nutri-Score ${grade} (${score})`}>
+        {GRADE_ORDER.map(g => (
+          <S.NutriSegment key={g} $grade={g} $active={g === grade}>{g}</S.NutriSegment>
+        ))}
+      </S.NutriScoreScale>
+      <S.NutriScoreValue>{score}</S.NutriScoreValue>
+    </>
+  );
+}
+
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 
@@ -734,10 +749,8 @@ function FavoritesList() {
                   <div style={{ textAlign: 'right' }}>
                     <NL.CalorieAmount>{caloriesNutrient?.value ?? 0}</NL.CalorieAmount>
                     {searchComputed.nutriScoreGrade ? (
-                      <div>
-                        <S.NutriScoreGradeBadge $grade={searchComputed.nutriScoreGrade} title={`Nutri-Score: ${searchComputed.nutriScore}`}>
-                          {searchComputed.nutriScoreGrade} <span>{searchComputed.nutriScore}</span>
-                        </S.NutriScoreGradeBadge>
+                      <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                        <NutriScoreWidget grade={searchComputed.nutriScoreGrade} score={searchComputed.nutriScore} />
                       </div>
                     ) : searchComputed.nutriScore > 0 ? (
                       <div>
@@ -929,9 +942,7 @@ function FavoritesList() {
                                 {calories ? Math.round(calories.value) : 0} kcal
                               </S.CalorieBadge>
                               {computed.nutriScoreGrade ? (
-                                <S.NutriScoreGradeBadge $grade={computed.nutriScoreGrade} title={`Nutri-Score: ${computed.nutriScore}`}>
-                                  {computed.nutriScoreGrade} <span>{computed.nutriScore}</span>
-                                </S.NutriScoreGradeBadge>
+                                <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
                               ) : computed.nutriScore > 0 ? (
                                 <S.NutriScoreBadge title="Índice de Densidade Nutricional">
                                   IND {computed.nutriScore}
@@ -995,9 +1006,7 @@ function FavoritesList() {
                     </S.DetailTitleRow>
                     <S.DetailMeta>
                       {detailComputed.nutriScoreGrade ? (
-                        <S.NutriScoreGradeBadge $grade={detailComputed.nutriScoreGrade} title={`Nutri-Score: ${detailComputed.nutriScore}`}>
-                          {detailComputed.nutriScoreGrade} <span>{detailComputed.nutriScore}</span>
-                        </S.NutriScoreGradeBadge>
+                        <NutriScoreWidget grade={detailComputed.nutriScoreGrade} score={detailComputed.nutriScore} />
                       ) : detailComputed.nutriScore > 0 ? (
                         <S.NutriScoreBadge title="Índice de Densidade Nutricional">
                           IND {detailComputed.nutriScore}
