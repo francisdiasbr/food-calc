@@ -1,0 +1,290 @@
+import styled from 'styled-components';
+
+export const Container = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+`;
+
+export const ArticleGrid = styled.div`
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+`;
+
+export const ArticleCard = styled.button`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  text-align: left;
+  transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
+
+  &:hover {
+    border-color: #a5b4fc;
+    box-shadow: 0 4px 20px rgba(99,102,241,0.12);
+    transform: translateY(-2px);
+  }
+`;
+
+export const CardHeader = styled.div`
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+`;
+
+export const CardIcon = styled.div`
+  align-items: center;
+  background: #eef2ff;
+  border-radius: 12px;
+  color: #4f46e5;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  height: 52px;
+  justify-content: center;
+  width: 52px;
+`;
+
+export const CardMeta = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+export const CardTitle = styled.h3`
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+`;
+
+export const CardReadTime = styled.span`
+  color: #94a3b8;
+  font-size: 0.75rem;
+`;
+
+export const CardDescription = styled.p`
+  color: #475569;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin: 0;
+`;
+
+export const TagRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+`;
+
+export const Tag = styled.span<{ $color?: string }>`
+  background: ${p => p.$color ?? '#f1f5f9'};
+  border-radius: 20px;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+`;
+
+export const CardArrow = styled.span`
+  align-self: flex-end;
+  color: #6366f1;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-top: 4px;
+`;
+
+/* --- Article detail --- */
+
+export const BackButton = styled.button`
+  align-items: center;
+  background: none;
+  border: none;
+  color: #6366f1;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 6px;
+  padding: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #4f46e5;
+  }
+`;
+
+export const ArticleWrapper = styled.article`
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  max-width: 760px;
+  padding: 40px 48px;
+
+  @media (max-width: 600px) {
+    padding: 24px 20px;
+  }
+`;
+
+export const ArticleTitle = styled.h1`
+  color: #1e293b;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0 0 8px;
+`;
+
+export const ArticleTagRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 28px;
+`;
+
+export const Section = styled.section`
+  margin-top: 28px;
+`;
+
+export const H2 = styled.h2`
+  color: #1e293b;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+`;
+
+export const P = styled.p`
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  margin: 0 0 12px;
+`;
+
+export const Callout = styled.div<{ $color?: string }>`
+  background: ${p => p.$color ?? '#eef2ff'};
+  border-left: 4px solid ${p => p.$color ? p.$color.replace('ee', '99') : '#818cf8'};
+  border-radius: 0 8px 8px 0;
+  color: #334155;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 16px 0;
+  padding: 14px 16px;
+`;
+
+export const FormulaBox = styled.div`
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #1e293b;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  margin: 16px 0;
+  padding: 16px 20px;
+  text-align: center;
+`;
+
+export const Table = styled.table`
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin: 12px 0;
+  width: 100%;
+
+  th {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 600;
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  td {
+    border-top: 1px solid #f1f5f9;
+    color: #334155;
+    padding: 8px 12px;
+  }
+
+  tr:hover td {
+    background: #f8fafc;
+  }
+`;
+
+export const Divider = styled.hr`
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  margin: 28px 0;
+`;
+
+/* --- Nutri-Score visual --- */
+
+export const NutriScaleDemo = styled.div`
+  align-items: flex-end;
+  display: flex;
+  gap: 6px;
+  margin: 20px 0;
+`;
+
+export const NutriSegmentDemo = styled.div<{ $color: string; $light: string; $active?: boolean }>`
+  align-items: center;
+  background: ${p => p.$active ? p.$color : p.$light};
+  border-radius: ${p => p.$active ? '10px' : '6px'};
+  color: ${p => p.$active ? '#fff' : 'rgba(0,0,0,0.3)'};
+  display: flex;
+  flex-direction: column;
+  font-weight: 900;
+  font-size: ${p => p.$active ? '1.3rem' : '0.85rem'};
+  height: ${p => p.$active ? '64px' : '44px'};
+  justify-content: center;
+  width: ${p => p.$active ? '56px' : '40px'};
+`;
+
+export const NutriSegmentLabel = styled.span`
+  font-size: 0.55rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+  opacity: 0.75;
+  text-transform: uppercase;
+`;
+
+/* --- IND gauge --- */
+
+export const IndGaugeRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0;
+`;
+
+export const IndGaugeItem = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 12px;
+`;
+
+export const IndGaugeLabel = styled.span`
+  color: #475569;
+  font-size: 0.8rem;
+  min-width: 180px;
+`;
+
+export const IndGaugeBar = styled.div<{ $width: number; $color: string }>`
+  background: ${p => p.$color};
+  border-radius: 4px;
+  height: 10px;
+  width: ${p => p.$width}%;
+`;
+
+export const IndGaugeScore = styled.span`
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 60px;
+`;
