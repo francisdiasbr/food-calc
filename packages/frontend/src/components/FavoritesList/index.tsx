@@ -32,7 +32,6 @@ const CATEGORIES = [
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
-const COLLAPSED_CATS_KEY = 'food-calc:collapsed-categories';
 
 function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[]) => void] {
   const [order, setOrder] = useState<string[]>(() => {
@@ -180,15 +179,7 @@ function FavoritesList() {
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
-  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(() => {
-    try {
-      const stored = localStorage.getItem(COLLAPSED_CATS_KEY);
-      if (!stored) return new Set(CATEGORIES);
-      return new Set(JSON.parse(stored) as string[]);
-    } catch {
-      return new Set(CATEGORIES);
-    }
-  });
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
   const [tableFilter, setTableFilter] = useState('');
 
@@ -841,6 +832,14 @@ function FavoritesList() {
         .filter(s => s.items.length > 0)
     : sections;
 
+  const effectiveCategory = selectedCategory && grouped.has(selectedCategory)
+    ? selectedCategory
+    : sections[0]?.category ?? null;
+
+  const displayItems = filterTerm
+    ? filteredSections.flatMap(s => s.items)
+    : effectiveCategory ? (grouped.get(effectiveCategory) ?? []) : [];
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -883,6 +882,28 @@ function FavoritesList() {
         <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>
       ) : (
         <S.MasterDetail>
+          <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={sections.map(s => s.category)} strategy={verticalListSortingStrategy}>
+              <S.Sidebar>
+                {sections.map(({ category, items }) => (
+                  <SortableCategoryWrapper key={category} id={category}>
+                    {(dragListeners) => (
+                      <S.SidebarItem
+                        $active={!filterTerm && effectiveCategory === category}
+                        $category={category}
+                        onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
+                      >
+                        <S.SidebarDot $category={category} />
+                        <S.SidebarLabel>{category}</S.SidebarLabel>
+                        <S.SidebarCount>{items.length}</S.SidebarCount>
+                        <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
+                      </S.SidebarItem>
+                    )}
+                  </SortableCategoryWrapper>
+                ))}
+              </S.Sidebar>
+            </SortableContext>
+          </DndContext>
           <S.MasterList>
             <S.FilterBar>
               <S.FilterInput
@@ -897,69 +918,38 @@ function FavoritesList() {
                 </S.FilterClear>
               )}
             </S.FilterBar>
-            <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={filteredSections.map(s => s.category)} strategy={verticalListSortingStrategy}>
-            {filteredSections.map(({ category, items }) => {
-              const collapsed = filterTerm ? false : collapsedCats.has(category);
-              return (
-                <SortableCategoryWrapper key={category} id={category}>
-                  {(dragListeners) => (<>
-                  <S.CategoryHeader
-                    $category={category}
-                    onClick={() => setCollapsedCats(prev => {
-                      const next = new Set(prev);
-                      if (next.has(category)) next.delete(category);
-                      else next.add(category);
-                      localStorage.setItem(COLLAPSED_CATS_KEY, JSON.stringify([...next]));
-                      return next;
-                    })}
-                  >
-                    <S.DragHandle
-                      {...dragListeners}
-                      onClick={(e) => e.stopPropagation()}
-                    >⠿</S.DragHandle>
-                    <S.CategoryChevron $collapsed={collapsed}>&#9660;</S.CategoryChevron>
-                    {category}
-                    <S.CategoryCount>{items.length}</S.CategoryCount>
-                  </S.CategoryHeader>
-                  {!collapsed && (
-                    <S.ListCard $category={category}>
-                      {items.map(fav => {
-                        const key = composeKey(fav);
-                        const isSelected = selectedKey === key;
-                        const calories = fav.nutrients.find(n => n.key === 'calories');
-
-                        const computed = fav.nutriScoreGrade !== undefined
-                          ? { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade }
-                          : calculateScore(fav.nutrients, fav.category, fav.quantity);
-
-                        return (
-                          <S.FavoriteRow key={key}>
-                            <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
-                              <S.FoodName>{fav.food}</S.FoodName>
-                              <S.Quantity>{fav.quantity}</S.Quantity>
-                              <S.CalorieBadge>
-                                {calories ? Math.round(calories.value) : 0} kcal
-                              </S.CalorieBadge>
-                              {computed.nutriScoreGrade ? (
-                                <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
-                              ) : computed.nutriScore > 0 ? (
-                                <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                                  IND {computed.nutriScore}
-                                </S.NutriScoreBadge>
-                              ) : null}
-                            </S.FavoriteHeader>
-                          </S.FavoriteRow>
-                        );
-                      })}
-                    </S.ListCard>
-                  )}
-                  </>)}
-                </SortableCategoryWrapper>
-              );
-            })}
-              </SortableContext>
-            </DndContext>
+            {displayItems.length === 0 ? (
+              <S.EmptyText>Nenhum resultado.</S.EmptyText>
+            ) : (
+              <S.ListCard>
+                {displayItems.map(fav => {
+                  const key = composeKey(fav);
+                  const isSelected = selectedKey === key;
+                  const calories = fav.nutrients.find(n => n.key === 'calories');
+                  const computed = fav.nutriScoreGrade !== undefined
+                    ? { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade }
+                    : calculateScore(fav.nutrients, fav.category, fav.quantity);
+                  return (
+                    <S.FavoriteRow key={key}>
+                      <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
+                        <S.FoodName>{fav.food}</S.FoodName>
+                        <S.Quantity>{fav.quantity}</S.Quantity>
+                        <S.CalorieBadge>
+                          {calories ? Math.round(calories.value) : 0} kcal
+                        </S.CalorieBadge>
+                        {computed.nutriScoreGrade ? (
+                          <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
+                        ) : computed.nutriScore > 0 ? (
+                          <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                            IND {computed.nutriScore}
+                          </S.NutriScoreBadge>
+                        ) : null}
+                      </S.FavoriteHeader>
+                    </S.FavoriteRow>
+                  );
+                })}
+              </S.ListCard>
+            )}
           </S.MasterList>
 
           <S.DetailPanel $visible={!!selectedKey}>

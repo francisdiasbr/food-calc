@@ -28,69 +28,92 @@ export const Container = styled.div`
   width: 100%;
 `;
 
-export const CategoryHeader = styled.h3<{ $category: string }>`
-  align-items: center;
-  border-bottom: 2px solid ${props => getCategoryColor(props.$category).accent};
-  color: ${props => getCategoryColor(props.$category).text};
-  cursor: pointer;
+export const Sidebar = styled.nav`
   display: flex;
-  font-size: 0.85rem;
-  font-weight: 600;
-  gap: 8px;
-  letter-spacing: 0.5px;
-  margin: 0 0 8px;
-  padding: 0 2px 6px;
-  text-transform: uppercase;
-  user-select: none;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 1px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  position: sticky;
+  top: 100px;
+  width: 154px;
 
-  &:hover {
-    opacity: 0.8;
-  }
-
-  &::before {
-    background: ${props => getCategoryColor(props.$category).accent};
-    border-radius: 50%;
-    content: '';
-    display: inline-block;
-    height: 8px;
-    width: 8px;
+  @media (max-width: 700px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: none;
+    position: static;
+    width: 100%;
   }
 `;
 
-export const DragHandle = styled.span`
-  color: #94a3b8;
-  cursor: grab;
-  font-size: 0.9rem;
-  line-height: 1;
-  padding: 0 2px;
-  touch-action: none;
-  user-select: none;
-  transition: color 0.2s;
+export const SidebarItem = styled.button<{ $active?: boolean; $category: string }>`
+  align-items: center;
+  background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
+  border: none;
+  border-radius: 10px;
+  color: ${props => props.$active ? '#C05470' : '#475569'};
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  gap: 7px;
+  padding: 7px 10px;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  width: 100%;
 
   &:hover {
-    color: #C05470;
+    background: ${props => props.$active ? '#FBF0F3' : '#EDE7F5'};
+    color: ${props => props.$active ? '#C05470' : '#334155'};
+  }
+`;
+
+export const SidebarDot = styled.span<{ $category: string }>`
+  background: ${props => getCategoryColor(props.$category).accent};
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 7px;
+  width: 7px;
+`;
+
+export const SidebarLabel = styled.span`
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const SidebarCount = styled.span`
+  background: rgba(0, 0, 0, 0.07);
+  border-radius: 8px;
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 6px;
+`;
+
+export const SidebarDragHandle = styled.span`
+  color: #c4bfcc;
+  cursor: grab;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+  opacity: 0;
+  padding: 0 2px;
+  touch-action: none;
+  transition: opacity 0.15s;
+  user-select: none;
+
+  ${() => SidebarItem}:hover & {
+    opacity: 1;
   }
 
   &:active {
     cursor: grabbing;
   }
-`;
-
-export const CategoryChevron = styled.span<{ $collapsed?: boolean }>`
-  color: inherit;
-  display: inline-block;
-  font-size: 0.55rem;
-  transition: transform 0.2s ease;
-  transform: rotate(${props => props.$collapsed ? '-90deg' : '0deg'});
-`;
-
-export const CategoryCount = styled.span`
-  background: rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  margin-left: auto;
-  padding: 1px 8px;
 `;
 
 export const ListCard = styled.div<{ $category?: string }>`
@@ -518,9 +541,9 @@ export const PhotoButton = styled.button`
 /* --- Master-Detail Layout --- */
 
 export const MasterDetail = styled.div`
-  display: flex;
-  gap: 24px;
   align-items: flex-start;
+  display: flex;
+  gap: 16px;
 
   @media (max-width: 900px) {
     flex-direction: column;
