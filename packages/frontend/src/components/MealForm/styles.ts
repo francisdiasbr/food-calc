@@ -9,19 +9,19 @@ export const Container = styled.div`
 
 export const NewMealButton = styled.button`
   align-self: flex-start;
-  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  background: #C05470;
   border: none;
-  border-radius: 8px;
+  border-radius: 24px;
   color: white;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.3px;
   padding: 12px 24px;
-  transition: opacity 0.2s;
+  transition: background 0.2s;
 
   &:hover {
-    opacity: 0.9;
+    background: #A84560;
   }
 `;
 
@@ -41,8 +41,8 @@ export const ModalOverlay = styled.div`
 `;
 
 export const ModalBox = styled.div`
-  background: #fff;
-  border-radius: 14px;
+  background: #FDFAF8;
+  border-radius: 20px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
@@ -53,7 +53,7 @@ export const ModalBox = styled.div`
 
 export const ModalHeader = styled.div`
   align-items: center;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #E0D8EC;
   display: flex;
   justify-content: space-between;
   padding: 20px 24px;
@@ -103,15 +103,16 @@ export const FormGroup = styled.div`
   }
 
   input {
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    background: #FDFAF8;
+    border: 1px solid #D4C8E0;
+    border-radius: 12px;
     font-family: inherit;
     font-size: 0.9rem;
     padding: 10px 14px;
     transition: border-color 0.2s;
 
     &:focus {
-      border-color: #6366f1;
+      border-color: #C05470;
       outline: none;
     }
   }
@@ -119,9 +120,9 @@ export const FormGroup = styled.div`
 
 export const SelectedItem = styled.div`
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background: #EDE8DF;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
   display: flex;
   gap: 8px;
   justify-content: space-between;
@@ -149,14 +150,14 @@ export const SelectedItemQty = styled.span`
   font-style: italic;
 
   &:hover {
-    color: #6366f1;
+    color: #C05470;
     text-decoration: underline;
   }
 `;
 
 export const EditQtyInput = styled.input`
-  border: 1px solid #6366f1;
-  border-radius: 4px;
+  border: 1px solid #C05470;
+  border-radius: 6px;
   font-family: inherit;
   font-size: 0.8rem;
   padding: 2px 6px;
@@ -177,10 +178,10 @@ export const AutocompleteWrapper = styled.div`
 `;
 
 export const Dropdown = styled.ul`
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+  background: #FDFAF8;
+  border: 1px solid #D4C8E0;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   left: 0;
   list-style: none;
   margin: 4px 0 0;
@@ -203,7 +204,7 @@ export const DropdownItem = styled.li`
   transition: background 0.15s;
 
   &:hover {
-    background: #f1f5f9;
+    background: #EDE7F5;
   }
 
   span:first-child {
@@ -238,7 +239,7 @@ export const DropdownEmpty = styled.li`
 export const RemoveButton = styled.button`
   background: none;
   border: 1px solid #e0c8c0;
-  border-radius: 6px;
+  border-radius: 10px;
   color: #ef4444;
   cursor: pointer;
   font-size: 1rem;
@@ -254,19 +255,19 @@ export const RemoveButton = styled.button`
 
 export const SubmitButton = styled.button`
   align-self: flex-start;
-  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  background: #C05470;
   border: none;
-  border-radius: 8px;
+  border-radius: 24px;
   color: white;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.3px;
   padding: 12px 28px;
-  transition: opacity 0.2s;
+  transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    opacity: 0.9;
+    background: #A84560;
   }
 
   &:disabled {
@@ -276,10 +277,10 @@ export const SubmitButton = styled.button`
 `;
 
 export const MealCard = styled.div`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   overflow: hidden;
 `;
 
@@ -292,7 +293,7 @@ export const MealHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #f8fafc;
+    background: #EDE8DF;
   }
 `;
 
@@ -331,7 +332,7 @@ export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
 `;
 
 export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
-  border-top: ${props => props.$expanded ? '1px solid #e2e8f0' : 'none'};
+  border-top: ${props => props.$expanded ? '1px solid #E0D8EC' : 'none'};
   max-height: ${props => props.$expanded ? '2000px' : '0'};
   opacity: ${props => props.$expanded ? 1 : 0};
   overflow: hidden;
@@ -346,7 +347,7 @@ export const MealDetails = styled.div`
 `;
 
 export const SectionTitle = styled.h4`
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #E0D8EC;
   color: #5a5750;
   font-size: 0.75rem;
   font-weight: 600;
@@ -401,7 +402,7 @@ export const EmptyText = styled.div`
 export const ErrorText = styled.div`
   background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 8px;
+  border-radius: 12px;
   color: #991b1b;
   padding: 12px;
   text-align: center;
@@ -409,16 +410,16 @@ export const ErrorText = styled.div`
 
 
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
-  background: ${props => props.$highlight ? '#f0f7f0' : '#f8fafc'};
-  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid #e2e8f0'};
-  border-radius: 8px;
+  background: ${props => props.$highlight ? '#f0f7f0' : '#EDE8DF'};
+  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid #E0D8EC'};
+  border-radius: 12px;
   margin: 6px 0 12px;
   overflow: hidden;
 `;
 
 export const NutritionCardHeader = styled.div`
   align-items: center;
-  background: #f1f5f9;
+  background: #E5DFDA;
   display: flex;
   justify-content: space-between;
   padding: 10px 14px;
@@ -449,7 +450,7 @@ export const NutritionCardBody = styled.div`
 
 export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
   align-items: baseline;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #E0D8EC;
   color: #1e293b;
   display: flex;
   font-size: 0.8rem;

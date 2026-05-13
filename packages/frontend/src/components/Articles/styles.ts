@@ -13,10 +13,10 @@ export const ArticleGrid = styled.div`
 `;
 
 export const ArticleCard = styled.button`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -26,8 +26,8 @@ export const ArticleCard = styled.button`
   transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
 
   &:hover {
-    border-color: #a5b4fc;
-    box-shadow: 0 4px 20px rgba(99,102,241,0.12);
+    border-color: #EFBDCA;
+    box-shadow: 0 4px 20px rgba(192, 84, 112, 0.12);
     transform: translateY(-2px);
   }
 `;
@@ -40,9 +40,9 @@ export const CardHeader = styled.div`
 
 export const CardIcon = styled.div`
   align-items: center;
-  background: #eef2ff;
-  border-radius: 12px;
-  color: #4f46e5;
+  background: #FBF0F3;
+  border-radius: 14px;
+  color: #C05470;
   display: flex;
   flex-shrink: 0;
   font-size: 1.6rem;
@@ -85,7 +85,7 @@ export const TagRow = styled.div`
 `;
 
 export const Tag = styled.span<{ $color?: string }>`
-  background: ${p => p.$color ?? '#f1f5f9'};
+  background: ${p => p.$color ?? '#EDE7F5'};
   border-radius: 20px;
   color: #475569;
   font-size: 0.7rem;
@@ -97,7 +97,7 @@ export const Tag = styled.span<{ $color?: string }>`
 
 export const CardArrow = styled.span`
   align-self: flex-end;
-  color: #6366f1;
+  color: #C05470;
   font-size: 0.85rem;
   font-weight: 600;
   margin-top: 4px;
@@ -109,7 +109,7 @@ export const BackButton = styled.button`
   align-items: center;
   background: none;
   border: none;
-  color: #6366f1;
+  color: #C05470;
   cursor: pointer;
   display: inline-flex;
   font-size: 0.85rem;
@@ -119,14 +119,14 @@ export const BackButton = styled.button`
   transition: color 0.2s;
 
   &:hover {
-    color: #4f46e5;
+    color: #A84560;
   }
 `;
 
 export const ArticleWrapper = styled.article`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
   max-width: 760px;
   padding: 40px 48px;
 
@@ -169,9 +169,9 @@ export const P = styled.p`
 `;
 
 export const Callout = styled.div<{ $color?: string }>`
-  background: ${p => p.$color ?? '#eef2ff'};
-  border-left: 4px solid ${p => p.$color ? p.$color.replace('ee', '99') : '#818cf8'};
-  border-radius: 0 8px 8px 0;
+  background: ${p => p.$color ?? '#FBF0F3'};
+  border-left: 4px solid ${p => p.$color ? p.$color.replace('ee', '99') : '#EFBDCA'};
+  border-radius: 0 10px 10px 0;
   color: #334155;
   font-size: 0.875rem;
   line-height: 1.6;
@@ -180,9 +180,9 @@ export const Callout = styled.div<{ $color?: string }>`
 `;
 
 export const FormulaBox = styled.div`
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  background: #EDE7F5;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
   color: #1e293b;
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
@@ -198,7 +198,7 @@ export const Table = styled.table`
   width: 100%;
 
   th {
-    background: #f1f5f9;
+    background: #EDE7F5;
     color: #475569;
     font-weight: 600;
     padding: 8px 12px;
@@ -206,19 +206,19 @@ export const Table = styled.table`
   }
 
   td {
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid #EDE7F5;
     color: #334155;
     padding: 8px 12px;
   }
 
   tr:hover td {
-    background: #f8fafc;
+    background: #F4F0F9;
   }
 `;
 
 export const Divider = styled.hr`
   border: none;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #E0D8EC;
   margin: 28px 0;
 `;
 

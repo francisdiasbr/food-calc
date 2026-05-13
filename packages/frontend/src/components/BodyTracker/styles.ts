@@ -8,10 +8,10 @@ export const Container = styled.div`
 `;
 
 export const Section = styled.section`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -29,8 +29,8 @@ export const SectionTitle = styled.h3`
 
 export const LatestCard = styled.div`
   align-items: center;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  border-radius: 12px;
+  background: #C05470;
+  border-radius: 16px;
   color: white;
   display: flex;
   flex-wrap: wrap;
@@ -70,7 +70,7 @@ export const DataItem = styled.div`
   gap: 8px;
   justify-content: space-between;
   padding: 6px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #EDE7F5;
 `;
 
 export const DataLabel = styled.span`
@@ -115,10 +115,10 @@ export const BalanceValue = styled.span<{ $color?: string }>`
 /* --- Charts --- */
 
 export const ChartSection = styled.section`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 20px;
 
   .recharts-responsive-container,
@@ -143,19 +143,19 @@ export const ChartTitle = styled.h3`
 `;
 
 export const ChartToggle = styled.div`
-  background: #f1f5f9;
-  border-radius: 8px;
+  background: #EDE7F5;
+  border-radius: 10px;
   display: flex;
   gap: 2px;
   padding: 3px;
 `;
 
 export const ChartToggleOption = styled.button<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#fff' : 'transparent'};
+  background: ${props => props.$active ? '#F7F3ED' : 'transparent'};
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: ${props => props.$active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'};
-  color: ${props => props.$active ? '#4f46e5' : '#64748b'};
+  color: ${props => props.$active ? '#C05470' : '#64748b'};
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: ${props => props.$active ? '600' : '400'};

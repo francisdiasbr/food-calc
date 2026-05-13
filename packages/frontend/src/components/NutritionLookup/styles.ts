@@ -1,10 +1,10 @@
 import styled from 'styled-components';
 
 export const Container = styled.div`
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 24px;
   width: 100%;
 `;
@@ -35,20 +35,21 @@ export const FormGroup = styled.div`
 export const InputWrapper = styled.div`
   display: inline-block;
   position: relative;
-  width: 300px;
+  width: 260px;
 
   input {
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    background: #fff;
+    border: 1.5px solid #D4C8E0;
+    border-radius: 24px;
     box-sizing: border-box;
-    font-size: 16px;
-    padding: 10px 36px 10px 12px;
+    font-size: 0.9rem;
+    padding: 10px 36px 10px 16px;
     transition: border-color 0.2s, box-shadow 0.2s;
     width: 100%;
 
     &:focus {
-      border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+      border-color: #C05470;
+      box-shadow: 0 0 0 3px rgba(192, 84, 112, 0.1);
       outline: none;
     }
   }
@@ -77,9 +78,9 @@ export const ClearButton = styled.button`
 
 export const SearchButton = styled.button`
   align-items: center;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: #C05470;
   border: none;
-  border-radius: 8px;
+  border-radius: 24px;
   color: white;
   cursor: pointer;
   display: inline-flex;
@@ -88,11 +89,11 @@ export const SearchButton = styled.button`
   justify-content: center;
   line-height: 1;
   padding: 12px 24px;
-  transition: opacity 0.2s;
+  transition: background 0.2s;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    opacity: 0.9;
+    background: #A84560;
   }
 
   &:disabled {
@@ -102,10 +103,10 @@ export const SearchButton = styled.button`
 `;
 
 export const ResultContainer = styled.div`
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   margin-top: 20px;
   padding: 24px;
   width: 100%;
@@ -124,7 +125,7 @@ export const ResultWithImage = styled.div`
 `;
 
 export const ImagePreview = styled.img`
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   max-height: 500px;
   max-width: 280px;
@@ -139,7 +140,7 @@ export const ImagePreview = styled.img`
 export const Error = styled.div`
   background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 8px;
+  border-radius: 12px;
   color: #991b1b;
   margin-top: 16px;
   padding: 12px;
@@ -260,8 +261,8 @@ export const QuantityLink = styled.span`
   transition: color 0.2s;
 
   &:hover {
-    color: #6366f1;
-    border-bottom-color: #6366f1;
+    color: #C05470;
+    border-bottom-color: #C05470;
   }
 `;
 
@@ -271,8 +272,8 @@ export const FoodNameLink = styled.strong`
   transition: color 0.2s;
 
   &:hover {
-    color: #6366f1;
-    border-bottom-color: #6366f1;
+    color: #C05470;
+    border-bottom-color: #C05470;
   }
 `;
 
@@ -283,22 +284,22 @@ export const QuantityEditForm = styled.form`
 `;
 
 export const QuantityInput = styled.input`
-  border: 1px solid #cbd5e1;
+  border: 1px solid #D4C8E0;
   font-family: inherit;
   font-size: 0.85rem;
   padding: 2px 4px;
   width: 100px;
 
   &:focus {
-    border-color: #6366f1;
+    border-color: #C05470;
     outline: none;
   }
 `;
 
 export const QuantityEditBtn = styled.button`
-  background: #4f46e5;
+  background: #C05470;
   border: none;
-  border-radius: 4px;
+  border-radius: 12px;
   color: white;
   cursor: pointer;
   font-size: 0.7rem;
@@ -309,7 +310,7 @@ export const QuantityEditBtn = styled.button`
 export const FavoriteButton = styled.button<{ $active?: boolean }>`
   background: none;
   border: none;
-  color: ${props => props.$active ? '#6366f1' : '#cbd5e1'};
+  color: ${props => props.$active ? '#C05470' : '#D4C8E0'};
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;

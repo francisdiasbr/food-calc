@@ -1,16 +1,16 @@
 import styled from 'styled-components';
 
-const PRIMARY = '#6366f1';
-const PRIMARY_DARK = '#4f46e5';
+const PRIMARY = '#C05470';
+const PRIMARY_DARK = '#A84560';
 
 export const AppContainer = styled.div`
-  background: #f8fafc;
+  background: #EAE5F2;
   min-height: 100vh;
 `;
 
 export const TopBar = styled.header`
-  background: #fafafa;
-  border-bottom: 1px solid #e8e8e8;
+  background: #F6F1F8;
+  border-bottom: 1px solid #DDD5EA;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -22,7 +22,7 @@ export const TopBarInner = styled.div`
   justify-content: space-between;
   margin: 0 auto;
   max-width: 1200px;
-  padding: 12px 20px 0;
+  padding: 12px 20px 12px;
 
   @media (max-width: 600px) {
     flex-direction: column;
@@ -68,7 +68,7 @@ export const SearchPortal = styled.div`
   display: flex;
   flex: 1;
   justify-content: center;
-  padding-bottom: 2px;
+  padding: 0 16px 2px;
 `;
 
 export const ContentArea = styled.main`

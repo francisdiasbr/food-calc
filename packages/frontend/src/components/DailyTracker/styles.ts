@@ -18,11 +18,11 @@ export const DateNav = styled.div`
 
 export const DateNavButton = styled.button<{ disabled?: boolean }>`
   align-items: center;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  color: ${props => props.disabled ? '#cbd5e1' : '#1e293b'};
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  color: ${props => props.disabled ? '#D4C8E0' : '#1e293b'};
   cursor: ${props => props.disabled ? 'default' : 'pointer'};
   display: flex;
   font-size: 1.6rem;
@@ -33,8 +33,8 @@ export const DateNavButton = styled.button<{ disabled?: boolean }>`
   width: 44px;
 
   &:hover:not(:disabled) {
-    background: #eef2ff;
-    border-color: #6366f1;
+    background: #FBF0F3;
+    border-color: #C05470;
   }
 `;
 
@@ -59,7 +59,7 @@ export const DateNavSub = styled.span`
 export const DateNavToday = styled.button`
   background: none;
   border: none;
-  color: #6366f1;
+  color: #C05470;
   cursor: pointer;
   font-size: 0.75rem;
   font-weight: 500;
@@ -68,7 +68,7 @@ export const DateNavToday = styled.button`
   transition: color 0.15s;
 
   &:hover {
-    color: #4f46e5;
+    color: #A84560;
   }
 `;
 
@@ -76,8 +76,8 @@ export const DateNavToday = styled.button`
 
 export const DaySummary = styled.div`
   align-items: center;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  border-radius: 12px;
+  background: #C05470;
+  border-radius: 20px;
   color: white;
   display: flex;
   justify-content: space-between;
@@ -100,10 +100,10 @@ export const DaySummaryCalories = styled.span`
 /* --- Period Section --- */
 
 export const PeriodSection = styled.section`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -136,8 +136,9 @@ export const PeriodCalories = styled.span`
 `;
 
 export const PeriodInput = styled.input`
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  background: #FDFAF8;
+  border: 1px solid #D4C8E0;
+  border-radius: 12px;
   font-family: inherit;
   font-size: 0.9rem;
   padding: 10px 14px;
@@ -145,9 +146,9 @@ export const PeriodInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #6366f1;
+    border-color: #C05470;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 0 3px rgba(192, 84, 112, 0.1);
   }
 `;
 
@@ -164,10 +165,10 @@ export const AutocompleteWrapper = styled.div`
 `;
 
 export const Dropdown = styled.ul`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+  background: #FDFAF8;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   left: 0;
   list-style: none;
   margin: 4px 0 0;
@@ -191,7 +192,7 @@ export const DropdownItem = styled.li`
   transition: background 0.15s;
 
   &:hover {
-    background: #f1f5f9;
+    background: #EDE7F5;
   }
 `;
 
@@ -239,9 +240,9 @@ export const TypeBadge = styled.span<{ $type?: string }>`
 /* --- Entry Card --- */
 
 export const EntryCard = styled.div`
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background: #EDE8DF;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
   overflow: hidden;
 `;
 
@@ -254,7 +255,7 @@ export const EntryHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #f1f5f9;
+    background: #E5DFDA;
   }
 `;
 
@@ -276,7 +277,7 @@ export const EntryQty = styled.span`
   transition: color 0.2s;
 
   &:hover {
-    color: #6366f1;
+    color: #C05470;
   }
 `;
 
@@ -285,15 +286,15 @@ export const EntryQtyForm = styled.form`
 `;
 
 export const EntryQtyInput = styled.input`
-  border: 1px solid #818cf8;
-  border-radius: 4px;
+  border: 1px solid #EFBDCA;
+  border-radius: 6px;
   font-family: inherit;
   font-size: 0.8rem;
   padding: 2px 6px;
   width: 110px;
 
   &:focus {
-    border-color: #6366f1;
+    border-color: #C05470;
     outline: none;
   }
 `;
@@ -335,7 +336,7 @@ export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
 `;
 
 export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
-  border-top: ${props => props.$expanded ? '1px solid #e2e8f0' : 'none'};
+  border-top: ${props => props.$expanded ? '1px solid #E0D8EC' : 'none'};
   max-height: ${props => props.$expanded ? '1500px' : '0'};
   opacity: ${props => props.$expanded ? 1 : 0};
   overflow: hidden;
@@ -350,7 +351,7 @@ export const NutritionCardBody = styled.div`
 
 export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
   align-items: baseline;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #EDE7F5;
   color: #334155;
   display: flex;
   font-size: 0.8rem;
@@ -379,10 +380,10 @@ export const EmptyText = styled.div`
 /* --- Chart --- */
 
 export const ChartSection = styled.section`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 20px;
 
   .recharts-responsive-container,
@@ -407,19 +408,19 @@ export const ChartTitle = styled.h3`
 `;
 
 export const ChartToggle = styled.div`
-  background: #f1f5f9;
-  border-radius: 8px;
+  background: #EDE7F5;
+  border-radius: 10px;
   display: flex;
   gap: 2px;
   padding: 3px;
 `;
 
 export const ChartToggleOption = styled.button<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#fff' : 'transparent'};
+  background: ${props => props.$active ? '#F7F3ED' : 'transparent'};
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: ${props => props.$active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'};
-  color: ${props => props.$active ? '#4f46e5' : '#64748b'};
+  color: ${props => props.$active ? '#C05470' : '#64748b'};
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: ${props => props.$active ? '600' : '400'};
@@ -430,10 +431,10 @@ export const ChartToggleOption = styled.button<{ $active?: boolean }>`
 /* --- History --- */
 
 export const HistorySection = styled.section`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -473,9 +474,9 @@ export const HistoryList = styled.div`
 `;
 
 export const HistoryItem = styled.button`
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background: #EDE7F5;
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
   color: #1e293b;
   cursor: pointer;
   font-family: inherit;
@@ -485,8 +486,8 @@ export const HistoryItem = styled.button`
   transition: all 0.15s;
 
   &:hover {
-    background: #eef2ff;
-    border-color: #6366f1;
-    color: #4f46e5;
+    background: #FBF0F3;
+    border-color: #C05470;
+    color: #C05470;
   }
 `;

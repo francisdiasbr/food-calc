@@ -1,10 +1,10 @@
 import styled from 'styled-components';
 
 export const FormCard = styled.div`
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #F7F3ED;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 20px;
 `;
 
@@ -40,34 +40,35 @@ export const FieldGroup = styled.div`
   }
 
   textarea {
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    background: #FDFAF8;
+    border: 1px solid #D4C8E0;
+    border-radius: 10px;
     font-family: inherit;
     font-size: 0.9rem;
     padding: 8px 10px;
     resize: vertical;
 
     &:focus {
-      border-color: #6366f1;
+      border-color: #C05470;
       outline: none;
     }
   }
 
   input, select {
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    background: #FDFAF8;
+    border: 1px solid #D4C8E0;
+    border-radius: 10px;
     font-family: inherit;
     font-size: 0.9rem;
     padding: 8px 10px;
 
     &:focus {
-      border-color: #6366f1;
+      border-color: #C05470;
       outline: none;
     }
   }
 
   select {
-    background: #fff;
     cursor: pointer;
   }
 `;
@@ -96,7 +97,7 @@ export const SectionHeader = styled.button`
 `;
 
 export const SectionChevron = styled.span<{ $expanded: boolean }>`
-  color: #6366f1;
+  color: #C05470;
   display: inline-block;
   font-size: 0.65rem;
   transition: transform 0.2s ease;
@@ -134,8 +135,9 @@ export const NutrientField = styled.div`
   }
 
   input {
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
+    background: #FDFAF8;
+    border: 1px solid #D4C8E0;
+    border-radius: 6px;
     font-family: inherit;
     font-size: 0.8rem;
     padding: 4px 6px;
@@ -143,7 +145,7 @@ export const NutrientField = styled.div`
     width: 70px;
 
     &:focus {
-      border-color: #6366f1;
+      border-color: #C05470;
       outline: none;
     }
   }
@@ -163,9 +165,9 @@ export const Actions = styled.div`
 `;
 
 export const SaveButton = styled.button`
-  background: #4f46e5;
+  background: #C05470;
   border: none;
-  border-radius: 6px;
+  border-radius: 24px;
   color: white;
   cursor: pointer;
   font-size: 0.85rem;
@@ -175,7 +177,7 @@ export const SaveButton = styled.button`
   transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    background: #4338ca;
+    background: #A84560;
   }
 
   &:disabled {
@@ -186,8 +188,8 @@ export const SaveButton = styled.button`
 
 export const CancelButton = styled.button`
   background: transparent;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border: 1px solid #D4C8E0;
+  border-radius: 24px;
   color: #64748b;
   cursor: pointer;
   font-size: 0.85rem;
@@ -196,14 +198,14 @@ export const CancelButton = styled.button`
   transition: background 0.2s;
 
   &:hover {
-    background: #f1f5f9;
+    background: #EDE7F5;
   }
 `;
 
 export const ErrorText = styled.div`
   background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 6px;
+  border-radius: 10px;
   color: #991b1b;
   font-size: 0.85rem;
   margin-top: 12px;
