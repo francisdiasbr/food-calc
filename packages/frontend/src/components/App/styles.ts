@@ -1,10 +1,13 @@
 import styled from 'styled-components';
+import { bp, up } from '../../styles/breakpoints';
 
 const PRIMARY = '#C05470';
 const PRIMARY_DARK = '#A84560';
 
 export const AppContainer = styled.div`
-  background: #EAE5F2;
+  background: #F0ECF8;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
 `;
 
@@ -17,17 +20,23 @@ export const TopBar = styled.header`
 `;
 
 export const TopBarInner = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+
+  ${up(bp.sm)} {
+    align-items: center;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding: 12px 20px;
+  }
+`;
+
+export const TitleRow = styled.div`
   align-items: center;
   display: flex;
   justify-content: space-between;
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 12px 20px 12px;
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    gap: 8px;
-  }
 `;
 
 export const Title = styled.h1`
@@ -40,15 +49,51 @@ export const Title = styled.h1`
   white-space: nowrap;
 `;
 
-export const TabBar = styled.nav`
+export const HamburgerButton = styled.button`
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
   display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px;
+
+  span {
+    background: ${PRIMARY};
+    border-radius: 2px;
+    display: block;
+    height: 2px;
+    transition: all 0.2s;
+    width: 22px;
+  }
+
+  ${up(bp.sm)} {
+    display: none;
+  }
+`;
+
+export const TabBar = styled.nav`
+  display: none;
   gap: 2px;
+  justify-content: center;
+  justify-self: end;
+
+  ${up(bp.sm)} {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  ${up(bp.md)} {
+    flex-wrap: nowrap;
+  }
 `;
 
 export const Tab = styled.button<{ $active?: boolean }>`
   background: transparent;
   border: none;
   border-bottom: 2px solid ${props => props.$active ? PRIMARY : 'transparent'};
+  flex-shrink: 0;
   color: ${props => props.$active ? '#1a1a1a' : '#999'};
   cursor: pointer;
   font-size: 0.8rem;
@@ -63,16 +108,55 @@ export const Tab = styled.button<{ $active?: boolean }>`
   }
 `;
 
+export const MobileMenu = styled.div<{ $open: boolean }>`
+  border-top: 1px solid #DDD5EA;
+  display: ${props => props.$open ? 'flex' : 'none'};
+  flex-direction: column;
+
+  ${up(bp.sm)} {
+    display: none;
+  }
+`;
+
+export const MobileTab = styled.button<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
+  border: none;
+  border-bottom: 1px solid #EDE7F5;
+  color: ${props => props.$active ? PRIMARY : '#475569'};
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  padding: 14px 20px;
+  text-align: left;
+  text-transform: lowercase;
+  transition: background 0.15s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: #EDE7F5;
+    color: ${props => props.$active ? PRIMARY : '#334155'};
+  }
+`;
+
 export const SearchPortal = styled.div`
   align-items: center;
   display: flex;
   flex: 1;
   justify-content: center;
-  padding: 0 16px 2px;
+
+  ${up(bp.sm)} {
+    padding: 0 16px 2px;
+  }
 `;
 
 export const ContentArea = styled.main`
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 24px 20px 40px;
+  padding: 16px 16px 32px;
+
+  ${up(bp.md)} {
+    padding: 24px 20px 40px;
+  }
 `;
