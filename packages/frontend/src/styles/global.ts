@@ -9,7 +9,7 @@ export const GlobalStyle = createGlobalStyle`
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #EAE5F2;
+    background: #F0ECF8;
     color: #1e293b;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;

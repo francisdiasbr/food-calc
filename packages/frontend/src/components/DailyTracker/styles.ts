@@ -18,7 +18,7 @@ export const DateNav = styled.div`
 
 export const DateNavButton = styled.button<{ disabled?: boolean }>`
   align-items: center;
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -100,7 +100,7 @@ export const DaySummaryCalories = styled.span`
 /* --- Period Section --- */
 
 export const PeriodSection = styled.section`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -136,7 +136,7 @@ export const PeriodCalories = styled.span`
 `;
 
 export const PeriodInput = styled.input`
-  background: #FDFAF8;
+  background: #ffffff;
   border: 1px solid #D4C8E0;
   border-radius: 12px;
   font-family: inherit;
@@ -165,7 +165,7 @@ export const AutocompleteWrapper = styled.div`
 `;
 
 export const Dropdown = styled.ul`
-  background: #FDFAF8;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -240,7 +240,7 @@ export const TypeBadge = styled.span<{ $type?: string }>`
 /* --- Entry Card --- */
 
 export const EntryCard = styled.div`
-  background: #EDE8DF;
+  background: #f1f5f9;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   overflow: hidden;
@@ -380,7 +380,7 @@ export const EmptyText = styled.div`
 /* --- Chart --- */
 
 export const ChartSection = styled.section`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -416,7 +416,7 @@ export const ChartToggle = styled.div`
 `;
 
 export const ChartToggleOption = styled.button<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#F7F3ED' : 'transparent'};
+  background: ${props => props.$active ? '#ffffff' : 'transparent'};
   border: none;
   border-radius: 8px;
   box-shadow: ${props => props.$active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'};
@@ -431,7 +431,7 @@ export const ChartToggleOption = styled.button<{ $active?: boolean }>`
 /* --- History --- */
 
 export const HistorySection = styled.section`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);

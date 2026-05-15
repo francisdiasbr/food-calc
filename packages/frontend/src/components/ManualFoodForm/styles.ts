@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { bp, up } from '../../styles/breakpoints';
 
 export const FormCard = styled.div`
   background: #F7F3ED;
@@ -18,11 +19,11 @@ export const FormTitle = styled.h3`
 export const MainFields = styled.div`
   display: grid;
   gap: 12px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   margin-bottom: 20px;
 
-  @media (max-width: 500px) {
-    grid-template-columns: 1fr;
+  ${up(bp.sm)} {
+    grid-template-columns: 1fr 1fr;
   }
 `;
 
@@ -107,15 +108,15 @@ export const SectionChevron = styled.span<{ $expanded: boolean }>`
 export const SectionContent = styled.div<{ $expanded: boolean }>`
   display: ${props => props.$expanded ? 'grid' : 'none'};
   gap: 8px 16px;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr;
   padding: 8px 0;
 
-  @media (max-width: 600px) {
+  ${up(bp.sm)} {
     grid-template-columns: 1fr 1fr;
   }
 
-  @media (max-width: 400px) {
-    grid-template-columns: 1fr;
+  ${up(bp.md)} {
+    grid-template-columns: 1fr 1fr 1fr;
   }
 `;
 

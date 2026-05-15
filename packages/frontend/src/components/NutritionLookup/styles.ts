@@ -1,7 +1,8 @@
 import styled from 'styled-components';
+import { bp, up } from '../../styles/breakpoints';
 
 export const Container = styled.div`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -10,18 +11,23 @@ export const Container = styled.div`
 `;
 
 export const SearchForm = styled.form`
-  align-items: flex-end;
+  align-items: center;
   display: flex;
+  flex-direction: row;
   gap: 8px;
   justify-content: center;
+  width: 100%;
 
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: center;
+  ${up(bp.sm)} {
+    align-items: flex-end;
+    width: auto;
   }
 `;
 
 export const FormGroup = styled.div`
+  flex: 1;
+  min-width: 0;
+
   label {
     color: #1e293b;
     display: block;
@@ -34,8 +40,14 @@ export const FormGroup = styled.div`
 
 export const InputWrapper = styled.div`
   display: inline-block;
+  margin-left: 0;
   position: relative;
-  width: 260px;
+  width: 100%;
+
+  ${up(bp.sm)} {
+    margin-left: -80px;
+    width: 360px;
+  }
 
   input {
     background: #fff;
@@ -78,22 +90,22 @@ export const ClearButton = styled.button`
 
 export const SearchButton = styled.button`
   align-items: center;
-  background: #C05470;
+  background: #ADEBB3;
   border: none;
-  border-radius: 24px;
-  color: white;
+  border-radius: 12px;
+  color: #A84560;
   cursor: pointer;
   display: inline-flex;
   font-size: 16px;
   font-weight: 600;
   justify-content: center;
   line-height: 1;
-  padding: 12px 24px;
+  padding: 12px 16px;
   transition: background 0.2s;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: #8FD4A0;
   }
 
   &:disabled {
@@ -103,7 +115,7 @@ export const SearchButton = styled.button`
 `;
 
 export const ResultContainer = styled.div`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -113,14 +125,15 @@ export const ResultContainer = styled.div`
 `;
 
 export const ResultWithImage = styled.div`
-  align-items: flex-start;
+  align-items: center;
   display: flex;
+  flex-direction: column;
   gap: 20px;
   justify-content: center;
 
-  @media (max-width: 700px) {
-    flex-direction: column;
-    align-items: center;
+  ${up(bp.sm)} {
+    align-items: flex-start;
+    flex-direction: row;
   }
 `;
 
@@ -128,11 +141,11 @@ export const ImagePreview = styled.img`
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   max-height: 500px;
-  max-width: 280px;
+  max-width: 100%;
   object-fit: contain;
 
-  @media (max-width: 700px) {
-    max-width: 100%;
+  ${up(bp.sm)} {
+    max-width: 280px;
   }
 `;
 
@@ -230,13 +243,13 @@ export const NutrientRow = styled.div<{ $indent?: boolean }>`
   padding-left: ${props => props.$indent ? '16px' : '0'};
 `;
 
-export const NutrientLeft = styled.span<{ $bold?: boolean }>`
-  color: #1e293b;
+export const NutrientLeft = styled.span<{ $bold?: boolean; $green?: boolean; $red?: boolean }>`
+  color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#1e293b'};
   font-weight: ${props => props.$bold ? '700' : '400'};
 `;
 
-export const NutrientDv = styled.span<{ $bold?: boolean }>`
-  color: #1e293b;
+export const NutrientDv = styled.span<{ $bold?: boolean; $green?: boolean; $red?: boolean }>`
+  color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#1e293b'};
   font-weight: ${props => props.$bold ? '700' : '400'};
   text-align: right;
   white-space: nowrap;

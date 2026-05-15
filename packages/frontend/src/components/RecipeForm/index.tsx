@@ -35,6 +35,7 @@ const RECIPE_CATEGORIES = [
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
@@ -415,8 +416,10 @@ function RecipeForm() {
                   {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                     const isBold = boldKeys.has(n.key);
                     const isIndent = indentKeys.has(n.key);
+                    const isFat = redKeys.has(n.key);
+                    const over30 = n.percent > 30;
                     return (
-                      <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
+                      <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
                         <span>{n.label} {formatValue(n)}</span>
                         <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
                       </S.NutrientRow>
@@ -437,8 +440,10 @@ function RecipeForm() {
                       perServing.percent = n.dv > 0 ? Math.round((perServing.value / n.dv) * 100) : 0;
                       const isBold = boldKeys.has(n.key);
                       const isIndent = indentKeys.has(n.key);
+                      const isFat = redKeys.has(n.key);
+                      const over30 = perServing.percent > 30;
                       return (
-                        <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
+                        <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
                           <span>{n.label} {formatValue(perServing)}</span>
                           <span>{perServing.percent > 0 ? `${perServing.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
                         </S.NutrientRow>
@@ -539,8 +544,10 @@ function RecipeForm() {
                         {recipe.totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                           const isBold = boldKeys.has(n.key);
                           const isIndent = indentKeys.has(n.key);
+                          const isFat = redKeys.has(n.key);
+                          const over30 = n.percent > 30;
                           return (
-                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
+                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
                               <span>{n.label} {formatValue(n)}</span>
                               <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
                             </S.NutrientRow>

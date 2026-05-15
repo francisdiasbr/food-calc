@@ -15,6 +15,7 @@ interface FavoriteRequest {
   foodKey?: string;
   quantityKey?: string;
   composition?: string;
+  brand?: string;
   nutrients: Array<{
     key: string;
     label: string;
@@ -41,7 +42,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, category, image, foodImage, foodEN, nutrients, composition } = req.body;
+  const { food, quantity, source, category, image, foodImage, foodEN, nutrients, composition, brand } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -61,6 +62,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
     if (foodImage) updateFields.foodImage = foodImage;
     if (foodEN) updateFields.foodEN = foodEN;
     if (composition) updateFields.composition = composition;
+    if (brand) updateFields.brand = brand;
 
     const saved = await FavoriteFood.findOneAndUpdate(
       { foodKey, quantityKey },
@@ -76,10 +78,10 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string; brand?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand } = req.body;
 
-  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition)) {
+  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && !brand)) {
     res.status(400).json({ error: 'foodKey and at least one field to update are required' });
     return;
   }
@@ -90,6 +92,7 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (foodImage) update.foodImage = foodImage;
   if (foodEN) update.foodEN = foodEN;
   if (composition) update.composition = composition;
+  if (brand !== undefined) update.brand = brand || null;
 
   try {
     if (category) {

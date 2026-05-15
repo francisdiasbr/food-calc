@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as S from './styles';
 
-type ArticleId = 'nutriscore' | 'ind';
+type ArticleId = 'nutriscore' | 'ind' | 'nova' | 'vitamins' | 'vitamin-structures' | 'minerals' | 'manga';
 
 const NUTRI_SEGMENTS = [
   { grade: 'A', color: '#2e7d32', light: '#c8e6c9', label: 'Ótimo' },
@@ -219,6 +219,911 @@ function ArticleIND() {
   );
 }
 
+const FAT_VITAMINS = [
+  {
+    name: 'A (Retinol)',
+    idr: '700–900 mcg',
+    ul: '3.000 mcg',
+    excess: 'Acumula no fígado → toxicidade hepática, dor de cabeça, descamação de pele',
+    note: 'UL vale só para suplementos. Beta-caroteno de alimentos não tem UL.',
+    sources: 'Fígado bovino, batata-doce, cenoura, espinafre, manga',
+  },
+  {
+    name: 'D (Calciferol)',
+    idr: '600–800 UI (15–20 mcg)',
+    ul: '4.000 UI (100 mcg)',
+    excess: 'Hipercalcemia: fraqueza, náusea, cálculo renal, arritmia',
+    note: 'A produção cutânea via sol não causa toxicidade — o risco é dos suplementos.',
+    sources: 'Salmão, atum, sardinha, gema de ovo, leite e cereais fortif.',
+  },
+  {
+    name: 'E (Tocoferol)',
+    idr: '15 mg',
+    ul: '1.000 mg',
+    excess: 'Inibe coagulação, eleva risco de sangramento em altas doses',
+    note: 'Toxicidade rara por alimentação; risco vem de suplementos acima do UL.',
+    sources: 'Semente de girassol, amêndoa, avelã, abacate, espinafre',
+  },
+  {
+    name: 'K (Filoquinona)',
+    idr: '90–120 mcg',
+    ul: 'Sem UL estabelecido',
+    excess: 'Excesso alimentar sem toxicidade conhecida; interfere com anticoagulantes',
+    note: 'Pacientes com warfarina devem manter ingestão constante de vitamina K.',
+    sources: 'Couve, espinafre, brócolis, natto, soja',
+  },
+];
+
+const WATER_VITAMINS = [
+  {
+    name: 'C (Ácido ascórbico)',
+    idr: '75–90 mg',
+    ul: '2.000 mg',
+    absorption: 'Quase 100% até ~200 mg; cai para ~50% em 1.250 mg',
+    excess: 'Acima do UL: cálculo renal, diarreia osmótica',
+    sources: 'Pimentão vermelho, goiaba, kiwi, laranja, morango, brócolis',
+  },
+  {
+    name: 'B1 (Tiamina)',
+    idr: '1,1–1,2 mg',
+    ul: 'Sem UL estabelecido',
+    absorption: 'Alta em doses baixas (~100%), reduz em doses elevadas (> 5 mg)',
+    excess: 'Excesso excretado na urina; toxicidade não documentada por alimentos',
+    sources: 'Grãos integrais, carne de porco, leguminosas, nozes',
+  },
+  {
+    name: 'B2 (Riboflavina)',
+    idr: '1,1–1,3 mg',
+    ul: 'Sem UL estabelecido',
+    absorption: 'Limitada a ~27 mg por dose; excesso excretado (urina amarela)',
+    excess: 'Toxicidade não documentada',
+    sources: 'Fígado, leite, iogurte, ovo, amêndoa',
+  },
+  {
+    name: 'B3 (Niacina)',
+    idr: '14–16 mg NE',
+    ul: '35 mg (suplementos)',
+    absorption: 'Quase completa; altas doses de ácido nicotínico causam flush',
+    excess: 'Acima do UL: rubor cutâneo, lesão hepática (forma ácido nicotínico)',
+    sources: 'Frango, atum, peru, amendoim, cogumelo',
+  },
+  {
+    name: 'B5 (Ácido pantotênico)',
+    idr: '5 mg',
+    ul: 'Sem UL estabelecido',
+    absorption: 'Alta (~50% como pantotenato de cálcio); excesso excretado',
+    excess: 'Toxicidade não documentada',
+    sources: 'Fígado, semente de girassol, cogumelo, abacate, batata-doce',
+  },
+  {
+    name: 'B6 (Piridoxina)',
+    idr: '1,3–1,7 mg',
+    ul: '100 mg',
+    absorption: 'Alta em doses fisiológicas; saturação em doses acima de 50 mg',
+    excess: 'Neuropatia periférica (formigamento, perda sensorial) com uso crônico > UL',
+    sources: 'Salmão, atum, frango, banana, batata',
+  },
+  {
+    name: 'B7 (Biotina)',
+    idr: '30 mcg',
+    ul: 'Sem UL estabelecido',
+    absorption: 'Alta; excesso excretado sem toxicidade conhecida',
+    excess: 'Sem toxicidade documentada; interfere em exames laboratoriais (troponina)',
+    sources: 'Ovo cozido, fígado, salmão, abacate, nozes',
+  },
+  {
+    name: 'B9 (Folato / Ácido fólico)',
+    idr: '400 mcg DFE (600 na gravidez)',
+    ul: '1.000 mcg (suplementos)',
+    absorption: 'Ácido fólico sintético: ~85%; folato de alimentos: ~50%',
+    excess: 'Mascara deficiência de B12; acima do UL: dano neurológico potencial em idosos',
+    sources: 'Edamame, aspargo, espinafre, feijão-fradinho, lentilha, abacate',
+  },
+  {
+    name: 'B12 (Cobalamina)',
+    idr: '2,4 mcg',
+    ul: 'Sem UL estabelecido',
+    absorption: 'Baixa em doses altas (~1%); alta em doses fisiológicas via fator intrínseco',
+    excess: 'Excretada; sem toxicidade conhecida',
+    sources: 'Mariscos, fígado, atum, salmão, carne bovina, laticínios, ovos',
+  },
+];
+
+function ArticleVitamins() {
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Vitaminas: IDR, dose máxima e melhores fontes</S.ArticleTitle>
+      <S.ArticleTagRow>
+        {['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'].map(t => (
+          <S.Tag key={t}>{t}</S.Tag>
+        ))}
+      </S.ArticleTagRow>
+
+      <S.Section>
+        <S.H2>Vitaminas lipossolúveis vs. hidrossolúveis</S.H2>
+        <S.P>
+          As 13 vitaminas essenciais se dividem em dois grupos com comportamentos opostos no organismo.
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Característica</th>
+              <th>Lipossolúveis (A, D, E, K)</th>
+              <th>Hidrossolúveis (C + B complex)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Dissolve em</td><td>Gordura</td><td>Água</td></tr>
+            <tr><td>Onde é armazenada</td><td>Fígado e tecido adiposo</td><td>Tecidos em quantidade mínima; excesso na urina</td></tr>
+            <tr><td>Risco de toxicidade</td><td>Maior — acumula</td><td>Menor — excretada (mas não zero)</td></tr>
+            <tr><td>Frequência necessária</td><td>Pode ser ingerida sem rigidez diária</td><td>Ingestão diária recomendada</td></tr>
+          </tbody>
+        </S.Table>
+        <S.Callout>
+          <strong>Regra prática:</strong> vitaminas lipossolúveis acumulam no corpo. Doses elevadas de suplementos de A e D são as mais associadas a toxicidade. Hidrossolúveis são mais seguras, mas B6 e ácido fólico (B9) têm limites superiores definidos pela ciência.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Vitaminas lipossolúveis — A, D, E, K</S.H2>
+        <S.P>
+          Ingestão Diária Recomendada (IDR) para adultos saudáveis. O Limite Superior Tolerável (UL) é a quantidade máxima diária considerada segura sem risco de efeitos adversos.
+        </S.P>
+        {FAT_VITAMINS.map(v => (
+          <S.Section key={v.name}>
+            <S.H2>{v.name}</S.H2>
+            <S.Table>
+              <tbody>
+                <tr><td><strong>IDR</strong></td><td>{v.idr}</td></tr>
+                <tr><td><strong>Limite superior (UL)</strong></td><td>{v.ul}</td></tr>
+                <tr><td><strong>Excesso causa</strong></td><td>{v.excess}</td></tr>
+                <tr><td><strong>Melhores fontes</strong></td><td>{v.sources}</td></tr>
+              </tbody>
+            </S.Table>
+            <S.Callout $color="#fff9c4">{v.note}</S.Callout>
+          </S.Section>
+        ))}
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Vitaminas hidrossolúveis — C e complexo B</S.H2>
+        <S.P>
+          O corpo absorve vitaminas hidrossolúveis com eficiência variável conforme a dose. Abaixo, as IDRs, limites de segurança e a faixa de melhor aproveitamento para cada vitamina.
+        </S.P>
+        {WATER_VITAMINS.map(v => (
+          <S.Section key={v.name}>
+            <S.H2>{v.name}</S.H2>
+            <S.Table>
+              <tbody>
+                <tr><td><strong>IDR</strong></td><td>{v.idr}</td></tr>
+                <tr><td><strong>Limite superior (UL)</strong></td><td>{v.ul}</td></tr>
+                <tr><td><strong>Absorção</strong></td><td>{v.absorption}</td></tr>
+                <tr><td><strong>Excesso causa</strong></td><td>{v.excess}</td></tr>
+                <tr><td><strong>Melhores fontes</strong></td><td>{v.sources}</td></tr>
+              </tbody>
+            </S.Table>
+          </S.Section>
+        ))}
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Como a absorção cai com a dose</S.H2>
+        <S.P>
+          Para vitaminas hidrossolúveis, o intestino tem transportadores com capacidade limitada. Quanto maior a dose, menor a fração absorvida — e o excesso vai para a urina.
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr><th>Vitamina</th><th>Dose baixa</th><th>Dose alta</th><th>Conclusão prática</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>C</td>
+              <td>200 mg → ~100% absorvida</td>
+              <td>1.250 mg → ~46% absorvida</td>
+              <td>Dividir em 2–3 doses menores aumenta o aproveitamento total</td>
+            </tr>
+            <tr>
+              <td>B12</td>
+              <td>2,4 mcg → ~56% via fator intrínseco</td>
+              <td>1.000 mcg → ~1% via difusão passiva</td>
+              <td>Suplementos de alta dose compensam a absorção baixa por difusão</td>
+            </tr>
+            <tr>
+              <td>Folato (B9)</td>
+              <td>Ácido fólico sintético: 85%</td>
+              <td>Folato de alimentos: ~50%</td>
+              <td>1 mcg de ácido fólico equivale a ~1,7 mcg DFE de folato natural</td>
+            </tr>
+            <tr>
+              <td>B2</td>
+              <td>Alta até ~27 mg por refeição</td>
+              <td>Acima disso: excretada</td>
+              <td>Urina amarelo-intensa após suplemento é normal e inofensiva</td>
+            </tr>
+          </tbody>
+        </S.Table>
+        <S.Callout $color="#e8f5e9">
+          <strong>Regra de ouro:</strong> alimentos entregam vitaminas em doses fisiológicas, com cofatores naturais que otimizam a absorção. Suplementos em doses acima da IDR raramente trazem benefício extra — e as lipossolúveis acumulam, podendo causar dano.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>As fontes com maior concentração por 100 g</S.H2>
+        <S.Table>
+          <thead>
+            <tr><th>Vitamina</th><th>Campeão alimentar</th><th>Quantidade por 100 g</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>A</td><td>Fígado bovino</td><td>~9.442 mcg RAE (10× a IDR)</td></tr>
+            <tr><td>D</td><td>Óleo de fígado de bacalhau</td><td>~250 mcg (12× a IDR)</td></tr>
+            <tr><td>E</td><td>Germe de trigo</td><td>~19 mg ({'>'}1× a IDR)</td></tr>
+            <tr><td>K</td><td>Couve crua</td><td>~817 mcg ({'>'}6× a IDR)</td></tr>
+            <tr><td>C</td><td>Pimentão amarelo</td><td>~183 mg ({'>'}2× a IDR)</td></tr>
+            <tr><td>B1</td><td>Farelo de trigo</td><td>~2,3 mg (2× a IDR)</td></tr>
+            <tr><td>B2</td><td>Fígado bovino</td><td>~2,8 mg (2× a IDR)</td></tr>
+            <tr><td>B3</td><td>Atum (enlatado)</td><td>~14 mg (~1× a IDR)</td></tr>
+            <tr><td>B6</td><td>Atum (fresco)</td><td>~0,9 mg (~70% da IDR)</td></tr>
+            <tr><td>B9</td><td>Edamame cozido</td><td>~311 mcg DFE (~78% da IDR)</td></tr>
+            <tr><td>B12</td><td>Mariscos cozidos</td><td>~98 mcg (40× a IDR)</td></tr>
+          </tbody>
+        </S.Table>
+        <S.Callout>
+          <strong>Atenção com o fígado:</strong> é o alimento mais denso em vitaminas A e B12, mas também concentra retinol acima do UL em porções grandes. Consuma com moderação — 1–2× por semana é suficiente e seguro para adultos saudáveis.
+        </S.Callout>
+      </S.Section>
+    </S.ArticleWrapper>
+  );
+}
+
+/* ============================================================
+   Vitamin Structures Article
+   ============================================================ */
+
+function MoleculeCanvas({ smiles, width = 400, height = 260 }: { smiles: string; width?: number; height?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    import('smiles-drawer').then((mod) => {
+      if (!live || !canvasRef.current) return;
+      const SD = mod.default;
+      const drawer = new SD.Drawer({ width, height, compactDrawing: false });
+      SD.parse(smiles, (tree) => {
+        if (live && canvasRef.current) drawer.draw(tree, canvasRef.current, 'light', false);
+      }, () => {});
+    });
+    return () => { live = false; };
+  }, [smiles, width, height]);
+
+  return (
+    <S.MoleculeWrap>
+      <canvas ref={canvasRef} width={width} height={height} />
+    </S.MoleculeWrap>
+  );
+}
+
+interface VitaminChem {
+  id: string;
+  name: string;
+  formula: string;
+  mw: string;
+  smiles: string | null;
+  smilesNote?: string;
+  canvasHeight?: number;
+  feature: string;
+  bioSynth: string;
+  indSynth: string;
+  curiosity?: string;
+}
+
+interface VitaminGroup {
+  group: string;
+  vitamins: VitaminChem[];
+}
+
+const VITAMIN_CHEM: VitaminGroup[] = [
+  {
+    group: 'Lipossolúveis',
+    vitamins: [
+      {
+        id: 'A',
+        name: 'Vitamina A — Retinol',
+        formula: 'C₂₀H₃₀O',
+        mw: '286,45 g/mol',
+        smiles: 'OCC=C(C)C=CC=C(C)C=CC1=C(C)CCCC1(C)C',
+        feature: 'Anel ciclo-hexeno com dois grupos metila + cadeia polienóica com 4 duplas conjugadas (cromóforo). A conjugação permite a isomerização 11-cis → all-trans que dispara o impulso nervoso na visão.',
+        bioSynth: 'Humanos NÃO sintetizam de novo. Rota animal: retinol direto (fígado, gema). Rota vegetal: a enzima BCO1 (β-caroteno-15,15′-dioxigenase) cliva o β-caroteno oxidativamente no enterócito → 2 retinal → retinol + esterificação → ésteres de retinila (armazenamento hepático).',
+        indSynth: 'Síntese total de Roche/BASF a partir de β-ionona (C₁₃) + unidades C₅ isopreno via condensação aldólica + reação de Wittig. Rendimento industrial acima de 80 %. Produção mundial: ~5.000 t/ano.',
+        curiosity: 'Primeira vitamina isolada e cristalizada (1937). Sob deficiência, o 11-cis-retinal não é regenerado → cegueira noturna. Excesso de suplemento de retinol causa hipertensão intracraniana — o β-caroteno de vegetais não tem esse risco.',
+      },
+      {
+        id: 'D3',
+        name: 'Vitamina D₃ — Colecalciferol',
+        formula: 'C₂₇H₄₄O',
+        mw: '384,64 g/mol',
+        smiles: 'C[C@H](CCCC(C)C)[C@H]1CCC2=CC(=C/C=C3\\C[C@@H](O)CCC3=C)[C@@]2(C)C1',
+        smilesNote: 'Secosteróide: anel B do esqueleto esteroidal aberto por fotólise UV. Abaixo: anel A com OH (C-3) e metileno exo (C-10=CH₂); triene conjugado; anéis C+D intactos; cadeia lateral isopropílica.',
+        feature: 'Único nutriente sintetizado pelo próprio corpo via luz solar. É um secosteróide: o anel B do 7-desidrocolesterol é clivado por UV (290–315 nm), gerando uma triene aberta. A forma ativa, calcitriol [1,25(OH)₂D₃], tem dois OH adicionais nos carbonos C-1α e C-25.',
+        bioSynth: '7-desidrocolesterol (pele) —UV→ pré-D₃ —calor→ colecalciferol → fígado: 25-hidroxilação (CYP2R1) → 25(OH)D₃ → rim: 1α-hidroxilação (CYP27B1) → calcitriol. Cada etapa é regulada hormonalmente (PTH, FGF23, Ca²⁺).',
+        indSynth: 'Irradiação UV de 7-desidrocolesterol extraído de lanolina de lã. D₃ vegana: extrato de líquen Cladonia rangiferina ou ergosterol de levedura irradiado (gera D₂/ergocalciferol). GMOs de Saccharomyces cerevisiae produtores de 7-DHC são pesquisados.',
+        curiosity: 'Tecnicamente é um hormônio, não uma vitamina: sintetizado endogenamente e age via receptores nucleares (VDR) em >30 tecidos. Deficiência é epidêmica em populações de baixa exposição solar e está associada a raquitismo, osteoporose, imunossupressão e risco cardiovascular.',
+      },
+      {
+        id: 'E',
+        name: 'Vitamina E — α-Tocoferol',
+        formula: 'C₂₉H₅₀O₂',
+        mw: '430,71 g/mol',
+        smiles: 'Cc1c(C)c2c(c(C)c1O)CCC(C)(CCCC(C)CCCC(C)CCCC(C)C)O2',
+        feature: 'Anel cromanol (benzeno + diidranopirano com OH fenólico) + cadeia fitila saturada de 16 C. O H do OH fenólico é o doador de elétron ao radical peroxila de lipídios de membrana — mecanismo da antioxidação. Produz radical tocoferoxila estável, regenerado pela vitamina C.',
+        bioSynth: 'EXCLUSIVAMENTE sintetizada por plantas e algas em cloroplastos. Via: tirosina → ácido homogentísico (HGA) + fitil-PP (via MEP, de plastídio) → MPBQ → tocoferol (tocoferol ciclase VTE1 fecha o anel). Animais carecem dessa via.',
+        indSynth: 'Condensação de trimetil-hidroquinona (TMHQ) com isofitol → α-tocoferol racêmico (all-rac). O produto natural RRR-α é 1,36× mais potente que o sintético. Fermentação com GMOs de levedura é pesquisada para produção de RRR.',
+        curiosity: 'Um α-tocoferol pode neutralizar até 1.000 radicais peroxila de lipídios antes de ser oxidado — e é então regenerado pela vitamina C (ácido ascórbico reduz o radical tocoferoxila de volta a tocoferol). Esse ciclo redox vitamina E ↔ C explica a sinergia entre as duas vitaminas.',
+      },
+      {
+        id: 'K',
+        name: 'Vitamina K₁ — Filoquinona',
+        formula: 'C₃₁H₄₆O₂',
+        mw: '450,70 g/mol',
+        smiles: 'CC1=CC(=O)c2ccccc2C1=O',
+        smilesNote: 'Exibindo o núcleo naftoquinona (menadiona/K₃) — a K₁ completa tem cadeia fitil C₂₀ saturada na posição C-3.',
+        feature: 'Núcleo 2-metil-1,4-naftoquinona (menadiona) + cadeia fitil em C-3. O grupo quinona passa por ciclo redox: quinona → hidroquinona (KH₂) → epóxido de vitamina K → quinona novamente. Esse ciclo, acoplado à carboxilase GGCX, γ-carboxila resíduos de Glu em fatores II, VII, IX e X da coagulação.',
+        bioSynth: 'K₁ em plantas: cadeia fitil via mevalonato + núcleo naftoquinona via o-succinilbenzoato (metabolismo do corismato). K₂ (menaquinona-n): bactérias intestinais (Bacteroides, Bifidobacterium) sintetizam via cadeia poli-isoprenil-PP. Humanos convertem K₁→MK-4 (K₂) em tecidos via geranil-geranil-PP.',
+        indSynth: 'K₁: condensação de menadiol com fitol (acilação de Friedel-Crafts). MK-4: síntese a partir de menadiona + álcool geranil-geraniol. MK-7: fermentação com Bacillus subtilis natto (≥1 mg/g natto seco). Produção global: ~150 t/ano.',
+        curiosity: 'Warfarina (rodenticida/anticoagulante) bloqueia a VKOR (vitamina K epóxido redutase), travando o ciclo. Por isso pacientes em warfarina devem manter ingestão de K₁ estável — não zero, mas constante — para estabilizar o INR.',
+      },
+    ],
+  },
+  {
+    group: 'Hidrossolúveis',
+    vitamins: [
+      {
+        id: 'C',
+        name: 'Vitamina C — Ácido Ascórbico',
+        formula: 'C₆H₈O₆',
+        mw: '176,12 g/mol',
+        smiles: 'OCC(O)C1OC(=O)C(O)=C1O',
+        feature: 'γ-Butirolactona com sistema enediol em C-2/C-3 (pKa₁ = 4,17). O enediol ioniza em pH fisiológico → ascorbato. A oxidação de dois elétrons gera desidroascorbato (reversível). Cofator das 8 prolil/lisil-hidroxilases que estabilizam o colágeno, da dopamina β-hidroxilase, e de três dioxigenases mitocondriais.',
+        bioSynth: 'Maioria dos mamíferos: glucose-6-P → D-glucuronato → L-gulonato → L-gulonolactona → L-ascorbato (L-gulonolactona oxidase, GULO). HUMANOS, primatas e cobaias têm o gene GULO como pseudogene (mutação ~61 Ma, Eoceno médio). Cabras produzem 13 g/dia; humanos precisam de 75–90 mg/dia via dieta.',
+        indSynth: 'Processo Reichstein (1933 — ainda dominante): glucose → sorbitol (hidrogenação Ni) → L-sorbose (Gluconobacter oxydans, fermentação) → diacetona-sorbose (acetona/H₂SO₄) → ácido 2-ceto-L-gulônico → L-ascorbato (lactonização ácida). Processo moderno de 2 fermentações (Ketogulonicigenium + Bacillus megaterium) reduz etapas químicas.',
+        curiosity: 'James Lind demonstrou em 1747 que cítricos curavam escorbuto — sem saber que era vitamina C. A vitamina C é necessária para hidroxilar as prolinase lisinas do pró-colágeno; sem ela, o colágeno é instável → vasos, gengivas e feridas colapsam.',
+      },
+      {
+        id: 'B1',
+        name: 'Vitamina B1 — Tiamina',
+        formula: 'C₁₂H₁₇N₄OS⁺',
+        mw: '265,35 g/mol',
+        smiles: 'Cc1ncc(C[n+]2csc(N)c2C)c(N)n1',
+        feature: 'Dois heterociclos unidos por CH₂: pirimidina (aminada em C-4) + tiazólio (N⁺ quaternário com S). O C-2 do tiazólio (pKa ≈ 18) forma o ílion tiamínico que ataca grupos carbonila. Forma ativa: TPP (tiamina pirofosfato), coenzima de piruvato desidrogenase, α-cetoglutarato desidrogenase e transcetolase.',
+        bioSynth: 'Plantas, fungos e bactérias sintetizam; animais não. Em bactérias (E. coli): HMP-PP (derivado de AIR, intermediário das purinas, via ThiC) + HET-P (de gliceraldeído-3-P + piruvato, via DXP/ThiGH) → tiamina monofosfato (ThiE) → tiamina (fosfatase ThiD). Fungos e plantas têm vias homólogas divergentes.',
+        indSynth: 'Síntese química total: cianoguanidina + acetilacetona → pirimidinamina (anel esquerdo); bromopentanona + tioformamida → tiazol (anel direito); acoplamento Maillard + HBr → cloreto de tiamina (5–6 etapas). Produção: ~5.000 t/ano; China responde por >90 %.',
+        curiosity: 'Deficiência severa = beribéri (paralisia periférica + insuficiência cardíaca) ou síndrome de Wernicke-Korsakoff em alcóolicos (encefalopatia aguda + amnésia crônica). O álcool inibe a absorção intestinal de B₁ e a ativação hepática de tiamina → TPP.',
+      },
+      {
+        id: 'B2',
+        name: 'Vitamina B2 — Riboflavina',
+        formula: 'C₁₇H₂₀N₄O₆',
+        mw: '376,36 g/mol',
+        smiles: 'Cc1cc2nc3c(=O)[nH]c(=O)nc3n(CC(O)CO)c2cc1C',
+        feature: 'Sistema tricíclico isoaloxazínico: xileno + pirazina + pirimidinadiona. N-1 e N-5 formam o par redox FAD/FADH₂ e FMN/FMNH₂ — transportadores de 2e⁻ essenciais na cadeia respiratória mitocondrial. O ribitol (N-10) ancora a molécula ao sítio ativo das flavoproteínas.',
+        bioSynth: 'Plantas, fungos e bactérias via GTP: GTP-cicloidrolase II abre o anel guanosídico → DHBP + formiamida → DMRL → araboflanosil-PP → ribitol → riboflavina. O N-1 do anel pteridínico provém do N-1 do GTP — insight mecanístico fundamental.',
+        indSynth: 'Fermentação industrial: Ashbya gossypii (fungo ascomiceto superprodutor natural, >25 g/L), Bacillus subtilis GMO (>20 g/L) e Candida famata. Substituiu a síntese química quase completamente desde os anos 1990. Riboflavina = corante alimentar E101 (amarelo natural).',
+        curiosity: 'Urina amarelo-intenso após suplemento de B₂ é riboflavina livre excretada — completamente inofensivo. O intestino absorve no máximo ~27 mg por dose via transportador saturável; doses maiores vão para a urina sem aproveitamento.',
+      },
+      {
+        id: 'B3',
+        name: 'Vitamina B3 — Niacina / Ácido Nicotínico',
+        formula: 'C₆H₅NO₂',
+        mw: '123,11 g/mol',
+        smiles: 'OC(=O)c1cccnc1',
+        feature: 'Anel piridínico com grupo carboxila em C-3 — a vitamina com menor massa molecular. A nicotinamida (amida da niacina) forma o grupo funcional redox de NAD⁺ e NADP⁺: o N do anel piridínico aceita H⁻ (íon hidreto) em >400 reações redox celulares (glicólise, β-oxidação, ciclo de Krebs).',
+        bioSynth: 'Humanos convertem triptofano → quinurenina → ácido 3-OH-antranílico → ácido quinolínico → NAMN → NAD⁺ (taxa: 60 mg Trp ≈ 1 mg niacina equivalente). Bactérias sintetizam de novo via aspartato + DHAP → ácido quinolínico (via diferente). Dependência alimentar persiste pois a conversão humana é ineficiente.',
+        indSynth: 'Oxidação catalítica de 3-metilpiridina (β-picoline) com V₂O₅/H₂SO₄ a 300 °C. Processo Lonza: hidrólise alcalina de 3-cianopiriridina (obtida de propileno + NH₃). Produção: >35.000 t/ano — a vitamina de maior produção industrial.',
+        curiosity: 'Deficiência provoca pelagra (4D: Dermatite, Diarreia, Demência, Morte) — endêmica em populações dependentes de milho sem nixtamalização. O milho tem niacitina (niacina ligada a polissacarídeos), biologicamente insolúvel; a cal (Ca(OH)₂) da nixtamalização hidrolisa esse vínculo e libera a vitamina.',
+      },
+      {
+        id: 'B5',
+        name: 'Vitamina B5 — Ácido Pantotênico',
+        formula: 'C₉H₁₇NO₅',
+        mw: '219,23 g/mol',
+        smiles: 'CC(C)(CO)C(O)C(=O)NCCC(=O)O',
+        feature: 'Dois fragmentos unidos por amida: ácido pantoico (β-hidroxiácido com diol geminado terciário) + β-alanina. É a cadeia lateral do Coenzima A: pantotenato → 4-fosfopanteteína → CoA. O –SH terminal do CoA esterifica acil-grupos em toda a biossíntese de ácidos graxos, esteróides, acetil-CoA e isoprenóides.',
+        bioSynth: 'Plantas e microorganismos: cetoisovalerato (de valina) → ácido pantoico (pantoato metiltransferase) + β-alanina (aspartato α-descarboxilase de aspartato) → pantotenato (PanC). Animais não sintetizam — "panto" (πάντος, grego: em todo lugar) reflete a ubiquidade nos alimentos.',
+        indSynth: 'Síntese química (processo dominante): isobutiraldeído + formaldeído + HCN → pantolactona racêmica → resolução óptica enzimática (lactonase ou aminoácido quiral) → D-pantotenato de cálcio + β-alanina → pantotenato de cálcio. Fermentação com E. coli GMO é alternativa crescente (>65 g/L).',
+        curiosity: 'É o nutriente mais difícil de deficientar em humanos — presente em praticamente todos os alimentos. O nome "pantotênico" foi dado por Roger J. Williams (1933, mesmo Williams que cunhou "nutrição individual"). Deficiência isolada documentada apenas em experimentos com antagonistas (ácido hopantenóico).',
+      },
+      {
+        id: 'B6',
+        name: 'Vitamina B6 — Piridoxina',
+        formula: 'C₈H₁₁NO₃',
+        mw: '169,18 g/mol',
+        smiles: 'Cc1ncc(CO)c(CO)c1O',
+        feature: 'Anel piridínico 2-metil com três substituintes oxigenados: OH em C-3, CH₂OH em C-4 e C-5. A forma ativa PLP (piridoxal-5-fosfato) tem aldeído em C-4 que forma base de Schiff com grupos ε-amino de lisinas de enzimas ou com α-amino de substratos. Mecanismo usado em >140 reações: transaminações, descarboxilações, racemizações, eliminações de aminoácidos.',
+        bioSynth: 'Plantas e microorganismos via DXP: 1-desoxi-D-xilulose-5-P + D-eritrose-4-P → PLP (enzima PdxST bifuncional em bactérias — sintetase de PLP). Em E. coli: via alternativa DXP-independente (Pdx1/Pdx2 em B. subtilis, plantas). Animais interconvertem PN, PL, PM via quinase (PNK) + oxidase (PNPOx), mas não sintetizam de novo.',
+        indSynth: 'Método Coor (síntese química): oxazola + acrilato → intermediário bicíclico → abertura → piridoxina (4–5 etapas a partir de acetilacetona + aminoácido). Produção: ~7.000 t/ano; China >85 %. Fermentação com E. coli GMO está em desenvolvimento.',
+        curiosity: 'PLP é cofator na síntese de serotonina, dopamina, GABA, histamina e heme. Deficiência causa neuropatia e depressão. Paradoxo: doses >100 mg/dia (suplemento) causam neuropatia periférica sensorial reversível — "vitamina que trata e causa neuropatia dependendo da dose".',
+      },
+      {
+        id: 'B7',
+        name: 'Vitamina B7 — Biotina',
+        formula: 'C₁₀H₁₆N₂O₃S',
+        mw: '244,31 g/mol',
+        smiles: 'O=C1NC(=O)[C@@H]2CS[C@@H](CCCCC(=O)O)[C@H]12',
+        feature: 'Sistema bicíclico: anel imidazolidona (C=O, dois NH carbamilas) fundido com tetraidrotiofénico (S) + cadeia valerila em C-2 do tiofano. O N-1 do imidazolidona é o sítio de carboxilação: forma carboxibiotina (CO₂ fixado como carbamate N-CO₂⁻) transferido aos substratos das 4 carboxilases dependentes de biotina (acetil-CoA, piruvato, propionil-CoA carboxilases + β-metilcrotil-CoA).',
+        bioSynth: '7 enzimas (genes bioB-H em E. coli): pimeloil-CoA/ACP → 7-ceto-8-aminopelargonato (BioF) → 7,8-diaminopelargonato (BioA) → detiobiotina (BioD) → biotina (BioB — insere enxofre via radical SAM, usando um cluster [2Fe-2S] como doador de S; etapa mais complexa e estudada). Bactérias intestinais produzem biotina absorvida pelo cólon.',
+        indSynth: 'Síntese química total (8+ etapas, complexa): fumaronitrila → ácido meso-diaminossuccínico (resolução enzimática com acilase ou D-aminoácido oxidase) → anel tiofano → imidazolidona → biotina. Fermentação com Serratia marcescens GMO ou E. coli GMO (~300 mg/L) é alternativa. Produção: ~100 t/ano (nicho premium).',
+        curiosity: 'Avidina (clara de ovo crua) liga biotina com Kd ~10⁻¹⁵ M — a mais forte interação não covalente da biologia. Ovos crus frequentes → deficiência de biotina (avidina inibe absorção intestinal). Cozinhar desnatura a avidina e resolve o problema. Streptavidina (Streptomyces avidinii) tem afinidade similar e é usada extensivamente em biotecnologia (ELISA, bead pull-down).',
+      },
+      {
+        id: 'B9',
+        name: 'Vitamina B9 — Folato / Ácido Fólico',
+        formula: 'C₁₉H₁₉N₇O₆',
+        mw: '441,40 g/mol',
+        smiles: 'Nc1nc2ncc(CNc3ccc(cc3)C(=O)NC(CCC(=O)O)C(=O)O)nc2c(=O)[nH]1',
+        feature: 'Três fragmentos ligados: pteridina bicíclica (análoga a purinas, N-2-aminada) + PABA (ácido p-aminobenzóico, ponte metileno) + L-glutamato. A forma ativa THF (tetrahidrofolato) carrega fragmentos C₁ (formil, metileno, metil) nos N-5 e/ou N-10. Essencial para síntese de purinas (C-2 e C-8), timidilato (CH₂-THF → dTMP) e metionina (CH₃-THF → homocisteína → Met).',
+        bioSynth: 'Plantas e microorganismos sintetizam de novo: GTP-cicloidrolase I → diidropteridina-PP + PABA (via corismato/shikimato → 4-amino-4-deoxicorismato → PABA) → diidropteroato (DHPS, alvo de sulfonamidas) + glutamato → diidrofolato (DHFS) → THF (DHFR). Humanos NÃO possuem DHPS — por isso antibióticos sulfonamidas matam bactérias sem afetar células humanas (mecanismo de seletividade histórico).',
+        indSynth: 'Síntese química: 2,4,5-triaminopirimidina + glyoxaldeído → 2,4-diamino-6-formilpteridina; condensação com PABA + glutamato via cloração (cloreto de fosforila) + acilação → ácido fólico. Produção: >10.000 t/ano. Fermentação com Lactococcus lactis GMO é estudada para aplicações de alimentos funcionais.',
+        curiosity: 'Deficiência nas primeiras semanas de gestação (antes mesmo do diagnóstico da gravidez) causa defeitos do tubo neural (espinha bífida, anencefalia) — a suplementação periconcepcional de 400 mcg/dia reduz o risco em ~70 %. Muitos países fortif. farinha com ácido fólico desde os anos 1990; Brasil desde 2004.',
+      },
+      {
+        id: 'B12',
+        name: 'Vitamina B12 — Cianocobalamina',
+        formula: 'C₆₃H₈₈CoN₁₄O₁₄P',
+        mw: '1.355,38 g/mol',
+        smiles: 'CC1=CC2=C(C=C1C)N(C=N2)[C@@H]3[C@@H]([C@@H]([C@H](O3)CO)OP(=O)([O-])O[C@H](C)CNC(=O)CC[C@@]4([C@H]([C@@H]5[C@]6([C@@]([C@@H](/C(=C(/C7=N/C(=C\\C8=N/C(=C(\\C4=N5)/C)/[C@H](C8(C)C)CCC(=O)N)/[C@H]([C@]7(C)CC(=O)N)CCC(=O)N)\\C)/[N-]6)CCC(=O)N)(C)CC(=O)N)C)CC(=O)N)C)O.[C-]#N.[Co+3]',
+        smilesNote: 'Macrociclo corrínico com Co³⁺ central + ligante CN⁻ + nucleotídeo benzimidazólico. Os N⁻ do anel corrínico e o Co³⁺ aparecem como fragmentos iônicos no SMILES — a representação 2D não captura os ligantes axiais acima/abaixo do plano do Co.',
+        canvasHeight: 380,
+        feature: 'Macrociclo corrínico (porfirina com um anel a menos) com Co(III) central e dois ligantes axiais: superior = CN⁻ (cianocobalamina), CH₃ (metilcobalamina) ou 5′-adenosil (adenosilcobalamina); inferior = dimetilbenzimidazol nucleotídeo ancorado ao anel D. São necessárias >30 enzimas e >20 intermediários para sua biossíntese.',
+        bioSynth: 'APENAS bactérias e archeas sintetizam B₁₂ de novo — nenhuma planta, fungo ou animal. Via aeróbica (Pseudomonas denitrificans): uroporfirinogênio III → siroema → cobyrinato a,c-diamida (19 enzimas, inserção de Co aeróbica por CobNST) → cobinamida → cobalamina. Via anaeróbica (Propionibacterium, Salmonella): inserção de Co precoce (CbiK), antes da síntese do anel completo, sem O₂.',
+        indSynth: 'Fermentação industrial: Propionibacterium freudenreichii (via anaeróbica, ~150 mg/L de caldo) e Pseudomonas denitrificans GMO (via aeróbica, ~300 mg/L). A síntese química total de Woodward/Eschenmoser foi demonstrada em 1972 mas é economicamente inviável (91 etapas, Prêmio Nobel de Química de 1965 e 1975 foram parcialmente motivados por esse trabalho).',
+        curiosity: 'Única vitamina com metal de transição (cobalto). Único nutriente essencial ausente de qualquer alimento vegetal não enriquecido — veganos estritos devem suplementar. Deficiência causa anemia megaloblástica e neuropatia desmielinizante (subaguda combinada da medula) irreversível se não tratada.',
+      },
+    ],
+  },
+];
+
+function ArticleVitaminStructures() {
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Estrutura Química das Vitaminas</S.ArticleTitle>
+      <S.ArticleTagRow>
+        {['Química', 'Moléculas', 'Síntese', 'Bioquímica'].map(t => (
+          <S.Tag key={t}>{t}</S.Tag>
+        ))}
+      </S.ArticleTagRow>
+
+      <S.Section>
+        <S.H2>Como ler uma fórmula estrutural</S.H2>
+        <S.P>
+          As moléculas abaixo são exibidas em <strong>fórmula esquelética</strong> (skeletal formula): cada vértice e extremidade de segmento representa um átomo de carbono; H's ligados a C são omitidos; heteroátomos (N, O, S) aparecem explicitamente. Duplas ligações são traços paralelos; anéis aromáticos são hexágonos com círculo interno.
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr><th>Símbolo na estrutura</th><th>Significado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Vértice / extremidade de segmento</td><td>Carbono (+ H's implícitos para completar valência = 4)</td></tr>
+            <tr><td>N, O, S, P explícitos</td><td>Heteroátomos — mostrados sempre</td></tr>
+            <tr><td>Traço duplo (=)</td><td>Dupla ligação</td></tr>
+            <tr><td>Traçado tracejado (- - -) / cunha</td><td>Estereoquímica (abaixo/acima do plano)</td></tr>
+            <tr><td>n+ entre colchetes ([n+])</td><td>Átomo carregado positivamente</td></tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Divider />
+
+      {VITAMIN_CHEM.map(grp => (
+        <S.Section key={grp.group}>
+          <S.H2>Vitaminas {grp.group}</S.H2>
+
+          {grp.vitamins.map(v => (
+            <S.VitaminCard key={v.id}>
+              <S.H2>{v.name}</S.H2>
+
+              <S.FormulaRow>
+                <S.FormulaChip>{v.formula}</S.FormulaChip>
+                <S.MWChip>{v.mw}</S.MWChip>
+              </S.FormulaRow>
+
+              {v.smiles
+                ? <MoleculeCanvas smiles={v.smiles} height={v.canvasHeight} />
+                : (
+                  <S.MoleculePlaceholder>
+                    {v.smilesNote}
+                  </S.MoleculePlaceholder>
+                )
+              }
+
+              {v.smilesNote && v.smiles && (
+                <S.Callout $color="#fff9c4">
+                  <strong>Nota:</strong> {v.smilesNote}
+                </S.Callout>
+              )}
+
+              <S.P><strong>Característica estrutural:</strong> {v.feature}</S.P>
+
+              <S.Callout $color="#e8f5e9">
+                <strong>Síntese biológica:</strong> {v.bioSynth}
+              </S.Callout>
+
+              <S.Callout $color="#e3f2fd">
+                <strong>Produção industrial:</strong> {v.indSynth}
+              </S.Callout>
+
+              {v.curiosity && (
+                <S.Callout $color="#fff9c4">
+                  <strong>Curiosidade:</strong> {v.curiosity}
+                </S.Callout>
+              )}
+            </S.VitaminCard>
+          ))}
+
+          <S.Divider />
+        </S.Section>
+      ))}
+    </S.ArticleWrapper>
+  );
+}
+
+/* ============================================================
+   Minerals Article
+   ============================================================ */
+
+interface MineralSource {
+  food: string;
+  amount: string;
+  toIDR: string;
+  note?: string;
+}
+
+interface MineralEntry {
+  name: string;
+  idr: string;
+  ul: string;
+  deficiency: string;
+  sources: MineralSource[];
+  tip?: string;
+}
+
+const MACROMINERALS: MineralEntry[] = [
+  {
+    name: 'Cálcio (Ca)',
+    idr: '1.000 mg (adultos); 1.200 mg (mulheres 51+)',
+    ul: '2.500 mg',
+    deficiency: 'Osteoporose, câimbras musculares, tetania, fraturas por baixa densidade óssea',
+    sources: [
+      { food: 'Queijo parmesão', amount: '1.184 mg', toIDR: '85 g (~3 col. sopa cheias)' },
+      { food: 'Gergelim (sésamo)', amount: '975 mg', toIDR: '103 g (7 col. sopa)' },
+      { food: 'Sardinha em conserva (com osso)', amount: '382 mg', toIDR: '262 g (~1 lata grande)' },
+      { food: 'Tofu firme', amount: '~350 mg', toIDR: '286 g (~1½ porção)' },
+      { food: 'Amêndoa', amount: '264 mg', toIDR: '379 g (~3 xícaras)' },
+      { food: 'Iogurte natural integral', amount: '120 mg', toIDR: '833 g (~5 potes de 170 g)' },
+      { food: 'Leite integral', amount: '113 mg', toIDR: '885 g (~4 copos)' },
+    ],
+    tip: 'A absorção intestinal de cálcio depende de vitamina D — sem ela o intestino aproveita apenas 10–15% do cálcio ingerido. O corpo absorve no máximo ~500 mg por refeição: fracione em duas refeições para doses maiores. Espinafre e acelga contêm oxalato, que bloqueia a absorção do próprio cálcio desses vegetais.',
+  },
+  {
+    name: 'Fósforo (P)',
+    idr: '700 mg',
+    ul: '4.000 mg',
+    deficiency: 'Raro: fraqueza muscular, dor óssea, confusão mental. Quase exclusivo em prematuros ou uso crônico de antiácidos.',
+    sources: [
+      { food: 'Semente de abóbora (sem casca)', amount: '1.233 mg', toIDR: '57 g (4 col. sopa)' },
+      { food: 'Queijo parmesão', amount: '694 mg', toIDR: '101 g (~3½ col. sopa)' },
+      { food: 'Amêndoa', amount: '481 mg', toIDR: '145 g (~1¼ xícara)' },
+      { food: 'Salmão grelhado', amount: '371 mg', toIDR: '189 g (~1 filé médio)' },
+      { food: 'Frango cozido', amount: '220 mg', toIDR: '318 g (~2 peitos pequenos)' },
+      { food: 'Lentilha cozida', amount: '180 mg', toIDR: '389 g (~2½ xícaras)' },
+    ],
+    tip: 'Fósforo está em todo alimento proteico — deficiência é raríssima em adultos. O problema moderno é o excesso: aditivos fosfatados de ultraprocessados (refrigerantes de cola, embutidos, queijos fundidos) elevam o consumo acima do UL, prejudicando a saúde vascular e renal.',
+  },
+  {
+    name: 'Magnésio (Mg)',
+    idr: '420 mg (homens); 320 mg (mulheres)',
+    ul: '350 mg via suplementos (sem UL para alimentação)',
+    deficiency: 'Câimbras, arritmia, insônia, resistência à insulina, enxaqueca, ansiedade',
+    sources: [
+      { food: 'Semente de abóbora (sem casca)', amount: '592 mg', toIDR: '71 g (5 col. sopa) — para homens' },
+      { food: 'Farelo de trigo', amount: '611 mg', toIDR: '69 g (7 col. sopa) — para homens' },
+      { food: 'Semente de girassol', amount: '325 mg', toIDR: '129 g (~¾ xícara) — para homens' },
+      { food: 'Amêndoa', amount: '270 mg', toIDR: '156 g (~1 xícara) — para homens' },
+      { food: 'Espinafre cozido', amount: '87 mg', toIDR: '483 g (~3 xícaras) — para homens' },
+      { food: 'Feijão preto cozido', amount: '70 mg', toIDR: '600 g (~3 porções) — para homens' },
+    ],
+    tip: 'O mineral deficiente mais subestimado. Solo moderno tem menor concentração do que há 50 anos, então vegetais contêm menos magnésio do que as tabelas antigas indicam. Café, álcool e estresse elevam a excreção urinária de magnésio. Cozinhar em excesso de água solubiliza e descarta o mineral.',
+  },
+  {
+    name: 'Potássio (K)',
+    idr: '3.400 mg (homens); 2.600 mg (mulheres) — Ingestão Adequada (IA)',
+    ul: 'Sem UL para fontes alimentares; suplementos > 3,5 g/dose: risco de hipercalemia',
+    deficiency: 'Hipocalemia: câimbras severas, arritmia, fraqueza muscular, hipertensão, constipação',
+    sources: [
+      { food: 'Feijão branco cozido', amount: '561 mg', toIDR: '606 g (~3 xícaras) — para homens' },
+      { food: 'Espinafre cozido', amount: '558 mg', toIDR: '609 g (~4 xícaras) — para homens' },
+      { food: 'Batata cozida (com casca)', amount: '535 mg', toIDR: '636 g (~4 batatas médias)' },
+      { food: 'Salmão grelhado', amount: '490 mg', toIDR: '694 g — para homens' },
+      { food: 'Abacate', amount: '485 mg', toIDR: '701 g (~3 abacates) — para homens' },
+      { food: 'Banana', amount: '358 mg', toIDR: '950 g (~9 bananas) — para homens' },
+    ],
+    tip: 'Atingir a IA de potássio exige comer muitos vegetais e leguminosas — é impossível com frutas sozinhas. Dietas ocidentais típicas fornecem apenas 2.000–2.500 mg/dia, metade da IA. Potássio é o antídoto natural ao sódio: dieta rica em potássio atenua diretamente o efeito hipertensor do sal.',
+  },
+];
+
+const MICROMINERALS: MineralEntry[] = [
+  {
+    name: 'Ferro (Fe)',
+    idr: '8 mg (homens e mulheres pós-menopausa); 18 mg (mulheres 19–50)',
+    ul: '45 mg',
+    deficiency: 'Anemia ferropriva: fadiga crônica, palidez, queda de cabelo, dificuldade de concentração, unhas quebradiças',
+    sources: [
+      { food: 'Semente de abóbora (sem casca)', amount: '8,8 mg', toIDR: '205 g (14 col. sopa) — para mulheres; 91 g para homens' },
+      { food: 'Fígado bovino', amount: '6,5 mg', toIDR: '277 g — para mulheres; 123 g para homens' },
+      { food: 'Lentilha cozida', amount: '3,3 mg', toIDR: '545 g (~3½ xícaras) — para mulheres', note: 'Ferro não-heme: absorção ~5–10%' },
+      { food: 'Feijão preto cozido', amount: '2,4 mg', toIDR: '750 g (~4 xícaras) — para mulheres', note: 'Ferro não-heme: absorção ~5–10%' },
+      { food: 'Carne bovina (patinho)', amount: '2,7 mg', toIDR: '667 g — para mulheres; 296 g para homens', note: 'Ferro heme: absorção ~15–35%' },
+      { food: 'Espinafre cru', amount: '2,7 mg', toIDR: '667 g — para mulheres', note: 'Oxalatos inibem a absorção: biodisponibilidade < 2%' },
+    ],
+    tip: 'Ferro heme (carnes) é absorvido em 15–35%; ferro não-heme (plantas) em apenas 2–10%. Vitamina C triplica a absorção do ferro vegetal — coma feijão com limão ou laranja. Chá, café, laticínios e cálcio inibem a absorção quando consumidos junto à refeição. Deixe para tomar café 1h após.',
+  },
+  {
+    name: 'Zinco (Zn)',
+    idr: '11 mg (homens); 8 mg (mulheres)',
+    ul: '40 mg',
+    deficiency: 'Imunidade comprometida, queda de cabelo, perda de paladar e olfato, cicatrização lenta, baixa produção de testosterona',
+    sources: [
+      { food: 'Ostra cozida', amount: '78 mg', toIDR: '14 g (~1–2 ostras) — para homens' },
+      { food: 'Semente de abóbora (sem casca)', amount: '7,7 mg', toIDR: '143 g (10 col. sopa) — para homens' },
+      { food: 'Castanha de caju', amount: '5,6 mg', toIDR: '196 g (~1½ xícara)' },
+      { food: 'Carne bovina (patinho)', amount: '4,3 mg', toIDR: '256 g (~2 bifes médios)' },
+      { food: 'Frango cozido', amount: '1,8 mg', toIDR: '611 g (~4 peitos)' },
+      { food: 'Grão-de-bico cozido', amount: '1,5 mg', toIDR: '733 g (~5 xícaras)', note: 'Fitatos reduzem absorção: deixar de molho 12h ajuda' },
+    ],
+    tip: 'Vegetarianos e veganos têm necessidade de zinco 50% maior, pois fitatos de grãos e leguminosas bloqueiam a absorção. Deixar grãos e leguminosas de molho por 12h antes de cozinhar reduz os fitatos em até 50%. Excesso de zinco (suplementos > 50 mg/dia) bloqueia a absorção de cobre.',
+  },
+  {
+    name: 'Selênio (Se)',
+    idr: '55 mcg',
+    ul: '400 mcg',
+    deficiency: 'Doença de Keshan (cardiomiopatia endêmica), hipotireoidismo, imunidade baixa',
+    sources: [
+      { food: 'Castanha-do-Pará', amount: '~1.917 mcg', toIDR: '3 g (~1–2 castanhas)', note: 'ATENÇÃO: teor varia muito por colheita. 1 castanha grande (~5g) pode fornecer até 96 mcg' },
+      { food: 'Atum enlatado', amount: '90 mcg', toIDR: '61 g (~½ lata)' },
+      { food: 'Sardinha em conserva', amount: '52 mcg', toIDR: '106 g (~¾ lata)' },
+      { food: 'Frango cozido', amount: '27 mcg', toIDR: '204 g (~1½ peito)' },
+      { food: 'Ovo cozido', amount: '15 mcg', toIDR: '367 g (~7 ovos)' },
+    ],
+    tip: 'Castanha-do-Pará é a única fonte com risco real de toxicidade: 4 castanhas grandes podem atingir o UL (400 mcg). 1–2 castanhas/dia é suficiente para atingir a IDR com segurança. O selênio é cofator das selenoproteínas antioxidantes (GPx) e da conversão T4→T3 da tireoide.',
+  },
+  {
+    name: 'Iodo (I)',
+    idr: '150 mcg',
+    ul: '1.100 mcg',
+    deficiency: 'Hipotireoidismo, bócio, fadiga, ganho de peso. Deficiência fetal causa cretinismo (déficit neurológico irreversível).',
+    sources: [
+      { food: 'Sal iodado', amount: '~45 mcg/g', toIDR: '3–4 g (~½–¾ col. chá)' },
+      { food: 'Bacalhau assado', amount: '99 mcg', toIDR: '152 g (~1 filé)' },
+      { food: 'Leite integral', amount: '50 mcg', toIDR: '300 g (~1½ copo)' },
+      { food: 'Camarão', amount: '35 mcg', toIDR: '429 g (~3 xícaras)' },
+      { food: 'Ovo cozido', amount: '24 mcg', toIDR: '625 g (~12 ovos)' },
+    ],
+    tip: 'No Brasil, o sal de cozinha é iodado por lei desde 1953 — é a principal fonte para a maioria da população. Quem evita sal (dieta hipossódica) sem substituir por frutos do mar ou laticínios corre risco real de deficiência. Gestantes precisam de 220 mcg/dia e lactantes de 290 mcg/dia.',
+  },
+  {
+    name: 'Cobre (Cu)',
+    idr: '900 mcg (0,9 mg)',
+    ul: '10 mg',
+    deficiency: 'Anemia refratária ao ferro, neutropenia (queda de neutrófilos), fragilidade óssea, disfunção neurológica',
+    sources: [
+      { food: 'Fígado bovino', amount: '9,8 mg', toIDR: '9 g (~1 col. sopa)', note: 'Rico também em vitamina A — consuma com moderação' },
+      { food: 'Ostra cozida', amount: '4,5 mg', toIDR: '20 g (~1 ostra grande)' },
+      { food: 'Castanha de caju', amount: '2,2 mg', toIDR: '41 g (~¼ xícara)' },
+      { food: 'Chocolate amargo (70%+)', amount: '1,8 mg', toIDR: '50 g (~½ barra)' },
+      { food: 'Semente de girassol', amount: '1,8 mg', toIDR: '50 g (3 col. sopa)' },
+      { food: 'Feijão preto cozido', amount: '0,35 mg', toIDR: '257 g (~1½ xícara)' },
+    ],
+    tip: 'A anemia por deficiência de cobre é clinicamente indistinguível da anemia ferropriva: ambas causam fadiga e palidez, mas não respondem ao ferro. Suplementar zinco acima de 50 mg/dia sem cobre é a causa mais comum de deficiência de cobre iatrogênica.',
+  },
+  {
+    name: 'Manganês (Mn)',
+    idr: '2,3 mg (homens); 1,8 mg (mulheres) — Ingestão Adequada (IA)',
+    ul: '11 mg',
+    deficiency: 'Raro: comprometimento ósseo, glicemia instável, fragilidade de ligamentos, infertilidade',
+    sources: [
+      { food: 'Farelo de aveia', amount: '5,6 mg', toIDR: '41 g (5 col. sopa)' },
+      { food: 'Amêndoa', amount: '2,3 mg', toIDR: '100 g (~1 xícara)' },
+      { food: 'Arroz integral cozido', amount: '1,1 mg', toIDR: '209 g (~1½ xícara)' },
+      { food: 'Feijão-fradinho cozido', amount: '1,0 mg', toIDR: '230 g (~1½ xícara)' },
+      { food: 'Espinafre cozido', amount: '0,9 mg', toIDR: '256 g (~1½ xícara)' },
+      { food: 'Abacaxi', amount: '0,9 mg', toIDR: '256 g (~2 fatias)' },
+    ],
+    tip: 'Deficiência de manganês é raríssima em adultos — presente abundantemente em grãos integrais, nozes e vegetais. O risco vai no sentido oposto: exposição ocupacional (soldagem, mineração de manganês) causa manganismo, síndrome semelhante ao Parkinson.',
+  },
+];
+
+function MineralSection({ mineral }: { mineral: MineralEntry }) {
+  return (
+    <S.Section>
+      <S.H2>{mineral.name}</S.H2>
+      <S.Table>
+        <tbody>
+          <tr><td><strong>IDR</strong></td><td>{mineral.idr}</td></tr>
+          <tr><td><strong>Limite superior (UL)</strong></td><td>{mineral.ul}</td></tr>
+          <tr><td><strong>Deficiência causa</strong></td><td>{mineral.deficiency}</td></tr>
+        </tbody>
+      </S.Table>
+      <S.Table>
+        <thead>
+          <tr>
+            <th>Alimento</th>
+            <th>Por 100 g</th>
+            <th>Para atingir a IDR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mineral.sources.map(s => (
+            <tr key={s.food}>
+              <td>
+                {s.food}
+                {s.note && <><br /><em style={{ fontSize: '0.8em', color: '#888' }}>{s.note}</em></>}
+              </td>
+              <td><strong>{s.amount}</strong></td>
+              <td>{s.toIDR}</td>
+            </tr>
+          ))}
+        </tbody>
+      </S.Table>
+      {mineral.tip && <S.Callout $color="#e8f5e9">{mineral.tip}</S.Callout>}
+    </S.Section>
+  );
+}
+
+function ArticleMinerals() {
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Minerais Essenciais: Fontes e Quantidades</S.ArticleTitle>
+      <S.ArticleTagRow>
+        {['Minerais', 'IDR', 'Cálcio', 'Ferro', 'Zinco', 'Micronutrientes'].map(t => (
+          <S.Tag key={t}>{t}</S.Tag>
+        ))}
+      </S.ArticleTagRow>
+
+      <S.Section>
+        <S.H2>Macrominerais vs. microminerais</S.H2>
+        <S.P>
+          O corpo humano precisa de <strong>16 minerais essenciais</strong>, divididos em dois grupos pelo critério de quantidade necessária — não de importância.
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Grupo</th>
+              <th>Minerais</th>
+              <th>Necessidade diária</th>
+              <th>Risco de deficiência</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Macrominerais</strong></td>
+              <td>Cálcio, Fósforo, Magnésio, Potássio, Sódio, Enxofre, Cloro</td>
+              <td>Acima de 100 mg/dia</td>
+              <td>Cálcio, Magnésio e Potássio são os mais deficientes nas dietas ocidentais</td>
+            </tr>
+            <tr>
+              <td><strong>Microminerais (oligoelementos)</strong></td>
+              <td>Ferro, Zinco, Selênio, Iodo, Cobre, Manganês, Flúor, Cromo, Molibdênio</td>
+              <td>Abaixo de 100 mg/dia</td>
+              <td>Ferro e Zinco são os mais prevalentes mundialmente</td>
+            </tr>
+          </tbody>
+        </S.Table>
+        <S.Callout>
+          <strong>Como ler as tabelas abaixo:</strong> a coluna "Para atingir a IDR" mostra quanto do alimento você precisaria comer <em>se ele fosse a única fonte do mineral no dia</em>. Na prática, a IDR é distribuída entre vários alimentos — use como referência de densidade, não de prescrição.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Referência rápida — todos os minerais</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Mineral</th>
+              <th>IDR (adultos)</th>
+              <th>Melhor fonte alimentar</th>
+              <th>Mínimo para atingir IDR</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Cálcio</td><td>1.000 mg</td><td>Queijo parmesão</td><td>~85 g</td></tr>
+            <tr><td>Fósforo</td><td>700 mg</td><td>Semente de abóbora</td><td>~57 g</td></tr>
+            <tr><td>Magnésio</td><td>320–420 mg</td><td>Farelo de trigo / semente de abóbora</td><td>~70 g</td></tr>
+            <tr><td>Potássio</td><td>2.600–3.400 mg</td><td>Feijão branco / espinafre cozido</td><td>~600 g</td></tr>
+            <tr><td>Ferro</td><td>8–18 mg</td><td>Semente de abóbora / fígado</td><td>~90–205 g</td></tr>
+            <tr><td>Zinco</td><td>8–11 mg</td><td>Ostra cozida</td><td>~14 g (1–2 ostras)</td></tr>
+            <tr><td>Selênio</td><td>55 mcg</td><td>Castanha-do-Pará</td><td>~3 g (1–2 castanhas)</td></tr>
+            <tr><td>Iodo</td><td>150 mcg</td><td>Sal iodado</td><td>~3–4 g (½–¾ col. chá)</td></tr>
+            <tr><td>Cobre</td><td>900 mcg</td><td>Fígado / ostra</td><td>~9–20 g</td></tr>
+            <tr><td>Manganês</td><td>1,8–2,3 mg</td><td>Farelo de aveia / amêndoa</td><td>~41–100 g</td></tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Macrominerais</S.H2>
+      </S.Section>
+      {MACROMINERALS.map(m => <MineralSection key={m.name} mineral={m} />)}
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Microminerais (oligoelementos)</S.H2>
+      </S.Section>
+      {MICROMINERALS.map(m => <MineralSection key={m.name} mineral={m} />)}
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Sinergias e antagonismos essenciais</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Combinação</th>
+              <th>Efeito</th>
+              <th>Aplicação prática</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vitamina C + Ferro não-heme</td>
+              <td>Sinergia: vitamina C triplica a absorção do ferro vegetal</td>
+              <td>Tempere feijão com limão; coma frutas cítricas junto às leguminosas</td>
+            </tr>
+            <tr>
+              <td>Vitamina D + Cálcio</td>
+              <td>Sinergia: vitamina D é indispensável para absorção intestinal de cálcio</td>
+              <td>Garanta exposição solar ou suplementação de D antes de focar em cálcio</td>
+            </tr>
+            <tr>
+              <td>Cálcio + Ferro</td>
+              <td>Antagonismo: cálcio inibe absorção de ferro na mesma refeição</td>
+              <td>Não tome leite ou iogurte junto a refeições ricas em ferro</td>
+            </tr>
+            <tr>
+              <td>Zinco em excesso + Cobre</td>
+              <td>Antagonismo: zinco acima de 50 mg/dia bloqueia absorção de cobre</td>
+              <td>Não suplementar zinco sem incluir cobre se a dose for alta</td>
+            </tr>
+            <tr>
+              <td>Potássio + Sódio</td>
+              <td>Antagonismo: potássio atenua o efeito hipertensor do sódio</td>
+              <td>Aumentar vegetais e leguminosas é mais eficiente do que só reduzir sal</td>
+            </tr>
+            <tr>
+              <td>Fitatos + Zinco/Ferro/Cálcio</td>
+              <td>Antagonismo: fitatos de grãos e leguminosas quelam minerais</td>
+              <td>Deixar feijão, grão-de-bico e sementes de molho por 12h antes de cozinhar</td>
+            </tr>
+          </tbody>
+        </S.Table>
+        <S.Callout $color="#fff9c4">
+          <strong>Regra de ouro:</strong> a biodisponibilidade importa tanto quanto a quantidade. 100 mg de cálcio de couve são absorvidos quase tão bem quanto de leite. Mas 3 mg de ferro de espinafre (oxalatos) equivalem nutricionalmente a menos de 0,1 mg de ferro heme de carne. Variedade alimentar resolve a maioria dessas interferências automaticamente.
+        </S.Callout>
+      </S.Section>
+    </S.ArticleWrapper>
+  );
+}
+
 const ARTICLES = [
   {
     id: 'nutriscore' as ArticleId,
@@ -238,7 +1143,355 @@ const ARTICLES = [
     tags: ['In Natura', 'Frutas', 'Vegetais', 'Cereais'],
     readTime: '3 min',
   },
+  {
+    id: 'nova' as ArticleId,
+    icon: '🔍',
+    title: 'Nutri-Score ou IND?',
+    subtitle: 'Como escolher a categoria certa',
+    description: 'Ricota é industrializada mas não ultraprocessada. Saiba como a classificação NOVA define qual score usar — e a regra rápida para decidir olhando a lista de ingredientes.',
+    tags: ['NOVA', 'Categorização', 'Laticínios', 'Industrializado'],
+    readTime: '2 min',
+  },
+  {
+    id: 'vitamins' as ArticleId,
+    icon: '💊',
+    title: 'Vitaminas',
+    subtitle: 'IDR, dose máxima e melhores fontes',
+    description: 'Guia completo das 13 vitaminas essenciais: quanto seu corpo precisa por dia, quanto consegue aproveitar — e quais alimentos entregam mais por porção.',
+    tags: ['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'],
+    readTime: '6 min',
+  },
+  {
+    id: 'vitamin-structures' as ArticleId,
+    icon: '⚗️',
+    title: 'Estrutura Química das Vitaminas',
+    subtitle: 'Moléculas, síntese biológica e industrial',
+    description: 'As 13 vitaminas essenciais desenhadas como fórmulas esqueléticas 2D — com a explicação do que cada grupo funcional faz e como cada molécula é sintetizada pela natureza e pela indústria.',
+    tags: ['Química', 'Moléculas', 'Síntese', 'Bioquímica'],
+    readTime: '12 min',
+  },
+  {
+    id: 'minerals' as ArticleId,
+    icon: '🪨',
+    title: 'Minerais Essenciais',
+    subtitle: 'Fontes alimentares e quanto comer',
+    description: 'Guia prático dos principais minerais: cálcio, ferro, magnésio, zinco, selênio e mais — com as melhores fontes e quanto você precisa comer para atingir a IDR sem depender de suplementos.',
+    tags: ['Minerais', 'IDR', 'Ferro', 'Cálcio'],
+    readTime: '7 min',
+  },
+  {
+    id: 'manga' as ArticleId,
+    icon: '🥭',
+    title: 'Variedades de Manga',
+    subtitle: 'Macros e vitaminas por 200 g',
+    description: 'Tommy Atkins, Palmer, Haden ou Kent? Compare macronutrientes e vitaminas das quatro variedades mais populares no Brasil e saiba qual escolher conforme seu objetivo.',
+    tags: ['Frutas', 'Manga', 'Vitaminas', 'Comparativo'],
+    readTime: '4 min',
+  },
 ];
+
+function ArticleNOVA() {
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Nutri-Score ou IND? Como escolher a categoria certa</S.ArticleTitle>
+      <S.ArticleTagRow>
+        {['Categorização', 'NOVA', 'Ricota', 'Laticínios'].map(t => (
+          <S.Tag key={t}>{t}</S.Tag>
+        ))}
+      </S.ArticleTagRow>
+
+      <S.Section>
+        <S.H2>A regra simples</S.H2>
+        <S.P>
+          No food-calc, o score exibido depende exclusivamente da <strong>categoria</strong> que você atribui ao alimento:
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr><th>Categoria</th><th>Score usado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Industrializado, Fast Food, Doces, Bebidas, Refinados</td><td>Nutri-Score (A–E)</td></tr>
+            <tr><td>Qualquer outra categoria</td><td>IND</td></tr>
+          </tbody>
+        </S.Table>
+        <S.Callout>
+          Ser produzido em fábrica <strong>não significa</strong> ser categorizado como "Industrializado". O que define a categoria é o <strong>grau de processamento</strong>, não o local de fabricação.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Guia NOVA: qual grupo é o alimento?</S.H2>
+        <S.P>
+          <strong>NOVA</strong> é uma classificação criada por pesquisadores da USP (Universidade de São Paulo) e adotada pela OPS/OMS que agrupa alimentos pelo <strong>grau de processamento industrial</strong> — não pelo perfil de nutrientes. É a base do <em>Guia Alimentar para a População Brasileira</em> e do conceito de ultraprocessados.
+        </S.P>
+        <S.P>
+          A classificação divide os alimentos em quatro grupos. Use essa referência para escolher a categoria no app:
+        </S.P>
+        <S.Table>
+          <thead>
+            <tr><th>Grupo NOVA</th><th>Características</th><th>Exemplos</th><th>Categoria no app</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1 — In natura</strong></td>
+              <td>Sem alteração ou mínima (lavado, cortado, congelado)</td>
+              <td>Frango, ovo, fruta, verdura, carne bovina</td>
+              <td>Proteínas, Frutas, Vegetais...</td>
+            </tr>
+            <tr>
+              <td><strong>2 — Ingredientes culinários</strong></td>
+              <td>Extraídos de alimentos do grupo 1, usados para cozinhar</td>
+              <td>Azeite, manteiga, sal, açúcar, farinha</td>
+              <td>Gorduras, Condimentos...</td>
+            </tr>
+            <tr>
+              <td><strong>3 — Processados</strong></td>
+              <td>Poucos ingredientes, sem aditivos artificiais. Lista curta.</td>
+              <td>Ricota, queijo, iogurte natural, conservas, pão artesanal</td>
+              <td>Laticínios, Proteínas...</td>
+            </tr>
+            <tr>
+              <td><strong>4 — Ultraprocessados</strong></td>
+              <td>Muitos ingredientes, aditivos artificiais (emulsificantes, aromatizantes, corantes)</td>
+              <td>Salgadinho, biscoito recheado, embutido, refrigerante, nugget</td>
+              <td><strong>Industrializado</strong>, Fast Food, Doces, Bebidas</td>
+            </tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Regra rápida: olhe a lista de ingredientes</S.H2>
+        <S.Table>
+          <thead>
+            <tr><th>Lista de ingredientes</th><th>Categoria sugerida</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1–3 ingredientes, sem aditivos (ex: "soro de leite, sal")</td><td>Laticínios / Proteínas → <strong>IND</strong></td></tr>
+            <tr><td>Ingredientes com nomes técnicos: emulsificante, aromatizante, corante, estabilizante...</td><td>Industrializado → <strong>Nutri-Score</strong></td></tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Section>
+        <S.H2>Exemplos concretos</S.H2>
+        <S.Table>
+          <thead>
+            <tr><th>Alimento</th><th>NOVA</th><th>Categoria no app</th><th>Score</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Ricota Atilatte</td><td>3</td><td>Laticínios</td><td>IND</td></tr>
+            <tr><td>Queijo minas frescal</td><td>3</td><td>Laticínios</td><td>IND</td></tr>
+            <tr><td>Iogurte natural integral</td><td>3</td><td>Laticínios</td><td>IND</td></tr>
+            <tr><td>Presunto cozido</td><td>4</td><td>Industrializado</td><td>Nutri-Score</td></tr>
+            <tr><td>Doritos Queijo Nacho</td><td>4</td><td>Industrializado</td><td>Nutri-Score</td></tr>
+            <tr><td>Pão de forma tradicional</td><td>4</td><td>Industrializado</td><td>Nutri-Score</td></tr>
+            <tr><td>Macarrão integral (apenas sêmola)</td><td>3</td><td>Cereais</td><td>IND</td></tr>
+          </tbody>
+        </S.Table>
+        <S.Callout $color="#e8f5e9">
+          <strong>Dica:</strong> na dúvida, leia o rótulo. Se aparecer qualquer palavra como <em>emulsificante, aromatizante, corante, estabilizante, conservante, acidulante</em> ou similares, é ultraprocessado — use a categoria <strong>Industrializado</strong>.
+        </S.Callout>
+      </S.Section>
+    </S.ArticleWrapper>
+  );
+}
+
+function ArticleManga() {
+  const varieties = ['Tommy Atkins', 'Palmer', 'Haden', 'Kent'];
+
+  const macros = [
+    { nutriente: 'Energia (kcal)',   values: [130,  122,  126,  120],  mode: null  },
+    { nutriente: 'Carboidratos (g)', values: [34.0, 31.8, 32.8, 31.2], mode: null  },
+    { nutriente: 'Açúcares (g)',     values: [29.6, 27.4, 29.0, 28.0], mode: 'min' },
+    { nutriente: 'Fibras (g)',       values: [3.6,  1.8,  2.8,  1.6],  mode: 'max' },
+    { nutriente: 'Proteínas (g)',    values: [1.0,  1.2,  1.0,  0.8],  mode: 'max' },
+    { nutriente: 'Gorduras (g)',     values: [0.5,  0.8,  0.5,  0.4],  mode: null  },
+  ];
+
+  const vitamins = [
+    { vitamina: 'Vitamina C (mg)',    values: [73,   64,   86,   78],   idr: '75–90'  },
+    { vitamina: 'Vitamina A (µg RE)', values: [108,  96,   118,  88],   idr: '700–900'},
+    { vitamina: 'Vitamina E (mg)',    values: [1.8,  1.6,  2.0,  1.6],  idr: '15'     },
+    { vitamina: 'Vitamina K (µg)',    values: [8.4,  6.0,  6.4,  5.6],  idr: '90–120' },
+    { vitamina: 'Folato — B9 (µg)',   values: [28,   24,   30,   22],   idr: '400'    },
+    { vitamina: 'Vitamina B6 (mg)',   values: [0.24, 0.20, 0.22, 0.18], idr: '1,3'    },
+  ];
+
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Variedades de Manga: comparativo nutricional por 200 g</S.ArticleTitle>
+      <S.ArticleTagRow>
+        {['Frutas', 'Manga', 'Vitaminas', 'Comparativo'].map(t => <S.Tag key={t}>{t}</S.Tag>)}
+      </S.ArticleTagRow>
+
+      <S.Section>
+        <S.H2>Por que o tipo de manga importa?</S.H2>
+        <S.P>
+          As variedades modernas de manga não surgiram por acaso — foram criadas por <strong>seleção e hibridização</strong> ao longo do século XX para atender às exigências do mercado: casca resistente ao transporte, aparência atraente e sabor mais adocicado. O resultado prático é que as variedades comerciais foram ficando cada vez mais doces e com <strong>menos fibras</strong> do que as variedades ancestrais. A Haden (1910) foi a primeira cultivar florida de grande impacto; a Tommy Atkins cresceu de uma de suas sementes e foi selecionada não pelo sabor, mas pela dureza e longa vida de prateleira; a Kent e a Palmer vieram depois, com menos fibras e polpa mais cremosa — exatamente o que o mercado pedia.
+        </S.P>
+        <S.P>
+          O Brasil é um dos maiores produtores mundiais de manga, mas a fruta que chega ao prato raramente é identificada pela variedade. Tommy Atkins, Palmer, Haden e Kent têm perfis nutricionais distintos — diferenças que vão de fibras a vitamina C — e entender essas diferenças ajuda a escolher melhor.
+        </S.P>
+        <S.P>
+          Os valores abaixo correspondem a <strong>200 g de polpa</strong> (aproximadamente meia manga grande), com base em dados do USDA e TACO.
+        </S.P>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Perfil das variedades</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Variedade</th>
+              <th>Origem</th>
+              <th>Destaque</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tommy Atkins</strong></td>
+              <td>EUA (Flórida, anos 1940)</td>
+              <td>A mais comercializada do mundo — resistente ao transporte, polpa fibrosa</td>
+            </tr>
+            <tr>
+              <td><strong>Palmer</strong></td>
+              <td>EUA, cultivada no Brasil</td>
+              <td>A favorita dos brasileiros: cremosa, menos fibras, longa vida útil</td>
+            </tr>
+            <tr>
+              <td><strong>Haden</strong></td>
+              <td>EUA (Flórida, 1910)</td>
+              <td>Mãe da Tommy Atkins — aroma intenso e maior vitamina C entre as quatro</td>
+            </tr>
+            <tr>
+              <td><strong>Kent</strong></td>
+              <td>EUA (Flórida, anos 1940)</td>
+              <td>A menos fibrosa de todas — muito suculenta, ideal para sucos e smoothies</td>
+            </tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Macronutrientes — 200 g de polpa</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Nutriente</th>
+              {varieties.map(v => <th key={v}>{v}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {macros.map(row => {
+              const best = row.mode === 'max' ? Math.max(...row.values)
+                         : row.mode === 'min' ? Math.min(...row.values)
+                         : null;
+              return (
+                <tr key={row.nutriente}>
+                  <td>{row.nutriente}</td>
+                  {row.values.map((v, i) => (
+                    <td key={i} style={best !== null && v === best ? { fontWeight: 700, color: '#2e7d32' } : undefined}>
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </S.Table>
+        <S.Callout>
+          Os valores em <strong style={{ color: '#2e7d32' }}>verde</strong> indicam o melhor resultado para cada nutriente: máximo para fibras e proteínas, mínimo para açúcares. Tommy Atkins lidera em fibras (3,6 g) — boa para saciedade. Kent e Palmer, com menos fibras, são mais fáceis de digerir.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Vitaminas — 200 g de polpa</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Vitamina</th>
+              {varieties.map(v => <th key={v}>{v}</th>)}
+              <th>IDR adulto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vitamins.map(row => {
+              const best = Math.max(...row.values);
+              return (
+                <tr key={row.vitamina}>
+                  <td>{row.vitamina}</td>
+                  {row.values.map((v, i) => (
+                    <td key={i} style={v === best ? { fontWeight: 700, color: '#2e7d32' } : undefined}>
+                      {v}
+                    </td>
+                  ))}
+                  <td style={{ color: '#888' }}>{row.idr}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </S.Table>
+        <S.Callout $color="#e8f5e9">
+          <strong>Vitamina C:</strong> Haden lidera com 86 mg por 200 g — cobre 100% da IDR feminina (75 mg) e 95% da masculina (90 mg). Kent (78 mg) e Tommy (73 mg) ficam próximas. Palmer, com 64 mg, é a mais baixa entre as quatro.
+        </S.Callout>
+        <S.Callout $color="#e3f2fd">
+          <strong>Vitamina A:</strong> Haden lidera com 118 µg RE (13–17% da IDR), seguida de Tommy com 108 µg. O betacaroteno responsável pela cor laranja da polpa atua como antioxidante e pró-vitamina A — quanto mais intensa a cor, maior a concentração disponível.
+        </S.Callout>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Qual variedade escolher?</S.H2>
+        <S.Table>
+          <thead>
+            <tr>
+              <th>Objetivo</th>
+              <th>Melhor escolha</th>
+              <th>Por quê</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Maior dose de vitamina C</td>
+              <td><strong>Haden</strong></td>
+              <td>86 mg por 200 g — cobre praticamente toda a IDR diária</td>
+            </tr>
+            <tr>
+              <td>Mais fibras e saciedade</td>
+              <td><strong>Tommy Atkins</strong></td>
+              <td>3,6 g de fibras, maior entre as quatro</td>
+            </tr>
+            <tr>
+              <td>Digestão fácil</td>
+              <td><strong>Kent</strong></td>
+              <td>Menos fibras e sem fios na polpa</td>
+            </tr>
+            <tr>
+              <td>Sabor equilibrado e disponibilidade</td>
+              <td><strong>Palmer</strong></td>
+              <td>A mais vendida no Brasil, safra de novembro a março</td>
+            </tr>
+          </tbody>
+        </S.Table>
+        <S.Callout $color="#fff9c4">
+          Na prática, todas as variedades são excelentes fontes de vitamina C, betacaroteno e potássio — com diferenças de 10–20% entre si. O fator que mais impacta o valor nutricional não é a variedade, mas o <strong>ponto de maturação</strong>: mangas mais maduras têm mais açúcar e mais betacaroteno biodisponível.
+        </S.Callout>
+      </S.Section>
+    </S.ArticleWrapper>
+  );
+}
 
 function Articles() {
   const [selected, setSelected] = useState<ArticleId | null>(null);
@@ -250,7 +1503,20 @@ function Articles() {
           ← Todos os artigos
         </S.BackButton>
         <div style={{ marginTop: 20 }}>
-          {selected === 'nutriscore' ? <ArticleNutriScore /> : <ArticleIND />}
+          {selected === 'nutriscore'
+            ? <ArticleNutriScore />
+            : selected === 'ind'
+            ? <ArticleIND />
+            : selected === 'nova'
+            ? <ArticleNOVA />
+            : selected === 'vitamins'
+            ? <ArticleVitamins />
+            : selected === 'minerals'
+            ? <ArticleMinerals />
+            : selected === 'manga'
+            ? <ArticleManga />
+            : <ArticleVitaminStructures />
+          }
         </div>
       </div>
     );

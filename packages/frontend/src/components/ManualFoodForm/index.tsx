@@ -24,6 +24,7 @@ const CATEGORIES = [
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
 interface InitialValues {
+  brand?: string;
   composition?: string;
   food?: string;
   foodImage?: string;
@@ -38,9 +39,10 @@ interface Props {
 }
 
 export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Props) {
+  const [brand, setBrand] = useState(initialValues?.brand ?? '');
   const [food, setFood] = useState(initialValues?.food ?? '');
   const [quantity, setQuantity] = useState(initialValues?.quantity ?? '');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(initialValues?.composition ? 'Industrializado' : '');
   const [composition, setComposition] = useState(initialValues?.composition ?? '');
   const [values, setValues] = useState<Record<string, string>>(
     initialValues?.nutrients
@@ -108,6 +110,7 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
           quantity: quantity.trim(),
           source: 'manual',
           category: finalCategory,
+          brand: brand.trim() || undefined,
           composition: composition.trim() || undefined,
           foodImage: initialValues?.foodImage || undefined,
           nutrients,
@@ -141,6 +144,16 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
               onChange={e => setFood(e.target.value)}
               placeholder="Ex: Arroz integral"
               required
+            />
+          </S.FieldGroup>
+          <S.FieldGroup>
+            <label htmlFor="manual-brand">Marca</label>
+            <input
+              id="manual-brand"
+              type="text"
+              value={brand}
+              onChange={e => setBrand(e.target.value)}
+              placeholder="Ex: Quaker, Nestlé..."
             />
           </S.FieldGroup>
           <S.FieldGroup>

@@ -20,6 +20,7 @@ interface FavoriteEntry {
   category?: string;
   image?: string;
   foodImage?: string;
+  brand?: string;
   composition?: string;
   nutriScore?: number;
   nutriScoreGrade?: string | null;
@@ -74,6 +75,7 @@ function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
 
 const formatValue = (n: Nutrient) => {
   if (n.key === 'calories') return String(Math.round(n.value));
@@ -118,15 +120,17 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
         const isBold = boldKeys.has(n.key);
         const isIndent = indentKeys.has(n.key);
         const isFirstMicro = n.key === 'vitaminA';
+        const isRed = n.percent > 30 && redKeys.has(n.key);
+        const isGreen = n.percent > 30 && !redKeys.has(n.key);
 
         return (
           <div key={n.key}>
             {isFirstMicro && <NL.ThickDivider />}
             <NL.NutrientRow $indent={isIndent}>
-              <NL.NutrientLeft $bold={isBold}>
+              <NL.NutrientLeft $bold={isBold} $green={isGreen} $red={isRed}>
                 {n.label} {formatValue(n)}
               </NL.NutrientLeft>
-              <NL.NutrientDv $bold={isBold}>
+              <NL.NutrientDv $bold={isBold} $green={isGreen} $red={isRed}>
                 {n.percent > 0 ? `${n.percent} %` : '-'}
               </NL.NutrientDv>
             </NL.NutrientRow>
@@ -162,12 +166,15 @@ function SortableCategoryWrapper({ id, children }: { id: string; children: (list
 function FavoritesList() {
   // --- Favorites state ---
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
   const [editNameValue, setEditNameValue] = useState('');
+  const [editingBrandKey, setEditingBrandKey] = useState<string | null>(null);
+  const [editBrandValue, setEditBrandValue] = useState('');
   const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
@@ -176,6 +183,7 @@ function FavoritesList() {
   const [photoError, setPhotoError] = useState('');
   const [photoInitialValues, setPhotoInitialValues] = useState<{ composition?: string; food?: string; foodImage?: string; nutrients?: Record<string, number>; quantity?: string } | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const foodImageInputRef = useRef<HTMLInputElement>(null);
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
@@ -415,6 +423,39 @@ function FavoritesList() {
     }
   };
 
+  const startEditBrand = (e: React.MouseEvent, fav: FavoriteEntry) => {
+    e.stopPropagation();
+    setEditingBrandKey(composeKey(fav));
+    setEditBrandValue(fav.brand || '');
+  };
+
+  const handleBrandSubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    const newBrand = editBrandValue.trim();
+    if (newBrand === (fav.brand || '')) {
+      setEditingBrandKey(null);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${base}/api/favorites`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, brand: newBrand || null }),
+      });
+
+      if (response.ok) {
+        const k = composeKey(fav);
+        setFavorites(prev => prev.map(f => composeKey(f) === k ? { ...f, brand: newBrand || undefined } : f));
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setEditingBrandKey(null);
+    }
+  };
+
   const startEditQuantity = (e: React.MouseEvent, fav: FavoriteEntry) => {
     e.stopPropagation();
     setEditingQtyKey(composeKey(fav));
@@ -467,6 +508,7 @@ function FavoritesList() {
           quantityKey: newQuantityKey,
           source: fav.source,
           category: fav.category,
+          brand: fav.brand,
           image: fav.image,
           foodImage: fav.foodImage,
           nutrients: newNutrients,
@@ -536,6 +578,7 @@ function FavoritesList() {
           quantityKey: newQuantityKey,
           source: fav.source,
           category: fav.category,
+          brand: fav.brand,
           foodImage: fav.foodImage,
           nutrients: newNutrients,
         }),
@@ -616,6 +659,35 @@ function FavoritesList() {
   };
 
   // =============================================
+  // Food image upload
+  // =============================================
+
+  const handleFoodImageSelect = async (e: React.ChangeEvent<HTMLInputElement>, fav: FavoriteEntry) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    try {
+      await fetch(`${base}/api/favorites`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 }),
+      });
+      const key = composeKey(fav);
+      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, foodImage: base64 } : f));
+    } catch {
+      // silently fail
+    }
+  };
+
+  // =============================================
   // Render: Search section
   // =============================================
 
@@ -641,10 +713,12 @@ function FavoritesList() {
         </NL.InputWrapper>
       </NL.FormGroup>
       <NL.SearchButton type="submit" disabled={searchLoading}>
-        {searchLoading ? 'Buscando...' : 'Buscar'}
+        <S.BtnLabel>{searchLoading ? 'Buscando...' : 'Buscar'}</S.BtnLabel>
+        <S.BtnIcon>🔍</S.BtnIcon>
       </NL.SearchButton>
       <S.AddManualButton type="button" onClick={() => { setPhotoInitialValues(null); setShowManualForm(prev => !prev); }}>
-        {showManualForm ? '− Manual' : '+ Manual'}
+        <S.BtnLabel>{showManualForm ? '− Manual' : '+ Manual'}</S.BtnLabel>
+        <S.BtnIcon>✍️</S.BtnIcon>
       </S.AddManualButton>
       <input
         ref={photoInputRef}
@@ -825,10 +899,11 @@ function FavoritesList() {
     }
   }
 
-  const filterTerm = tableFilter.trim().toLowerCase();
+  const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const filterTerm = normalize(tableFilter.trim());
   const filteredSections = filterTerm
     ? sections
-        .map(s => ({ ...s, items: s.items.filter(f => f.food.toLowerCase().includes(filterTerm)) }))
+        .map(s => ({ ...s, items: s.items.filter(f => normalize(f.food).includes(filterTerm)) }))
         .filter(s => s.items.length > 0)
     : sections;
 
@@ -884,8 +959,15 @@ function FavoritesList() {
         <S.MasterDetail>
           <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={sections.map(s => s.category)} strategy={verticalListSortingStrategy}>
-              <S.Sidebar>
-                {sections.map(({ category, items }) => (
+              <S.Sidebar $collapsed={sidebarCollapsed}>
+                <S.SidebarToggleBtn onClick={() => setSidebarCollapsed(c => !c)} title={sidebarCollapsed ? 'Expandir categorias' : 'Colapsar categorias'} $collapsed={sidebarCollapsed}>
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="1.5" y="1.5" width="15" height="15" rx="3" stroke="currentColor" strokeWidth="1.5"/>
+                    <line x1="6" y1="1.5" x2="6" y2="16.5" stroke="currentColor" strokeWidth="1.5"/>
+                  </svg>
+                </S.SidebarToggleBtn>
+                {!sidebarCollapsed && sections.map(({ category, items }) => (
+
                   <SortableCategoryWrapper key={category} id={category}>
                     {(dragListeners) => (
                       <S.SidebarItem
@@ -905,19 +987,31 @@ function FavoritesList() {
             </SortableContext>
           </DndContext>
           <S.MasterList>
-            <S.FilterBar>
-              <S.FilterInput
-                type="text"
-                placeholder="Filtrar na lista..."
-                value={tableFilter}
-                onChange={e => setTableFilter(e.target.value)}
-              />
-              {tableFilter && (
-                <S.FilterClear type="button" onClick={() => setTableFilter('')} aria-label="Limpar filtro">
-                  &times;
-                </S.FilterClear>
+            <S.FilterGroup>
+              <S.FilterBar>
+                <S.FilterInput
+                  type="text"
+                  placeholder="Filtrar na lista..."
+                  value={tableFilter}
+                  onChange={e => setTableFilter(e.target.value)}
+                />
+                {tableFilter && (
+                  <S.FilterClear type="button" onClick={() => setTableFilter('')} aria-label="Limpar filtro">
+                    &times;
+                  </S.FilterClear>
+                )}
+              </S.FilterBar>
+              {!filterTerm && (
+                <S.MobileCategorySelect
+                  value={effectiveCategory ?? ''}
+                  onChange={e => { setSelectedCategory(e.target.value); setTableFilter(''); }}
+                >
+                  {sections.map(({ category, items }) => (
+                    <option key={category} value={category}>{category} ({items.length})</option>
+                  ))}
+                </S.MobileCategorySelect>
               )}
-            </S.FilterBar>
+            </S.FilterGroup>
             {displayItems.length === 0 ? (
               <S.EmptyText>Nenhum resultado.</S.EmptyText>
             ) : (
@@ -932,18 +1026,25 @@ function FavoritesList() {
                   return (
                     <S.FavoriteRow key={key}>
                       <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
-                        <S.FoodName>{fav.food}</S.FoodName>
-                        <S.Quantity>{fav.quantity}</S.Quantity>
-                        <S.CalorieBadge>
-                          {calories ? Math.round(calories.value) : 0} kcal
-                        </S.CalorieBadge>
-                        {computed.nutriScoreGrade ? (
-                          <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
-                        ) : computed.nutriScore > 0 ? (
-                          <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                            IND {computed.nutriScore}
-                          </S.NutriScoreBadge>
-                        ) : null}
+                        <S.FoodNameGroup>
+                          <S.FoodName>{fav.food}</S.FoodName>
+                          {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
+                        </S.FoodNameGroup>
+                        <S.FoodMeta>
+                          <S.Quantity>{fav.quantity}</S.Quantity>
+                          <S.CalorieBadge>
+                            {calories ? Math.round(calories.value) : 0} kcal
+                          </S.CalorieBadge>
+                          <S.FoodMetaRight>
+                          {computed.nutriScoreGrade ? (
+                            <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
+                          ) : computed.nutriScore > 0 ? (
+                            <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                              IND {computed.nutriScore}
+                            </S.NutriScoreBadge>
+                          ) : null}
+                          </S.FoodMetaRight>
+                        </S.FoodMeta>
                       </S.FavoriteHeader>
                     </S.FavoriteRow>
                   );
@@ -966,7 +1067,34 @@ function FavoritesList() {
               return (
                 <>
                   <S.DetailHeader>
-                    {selectedFav.foodImage && <S.DetailFoodImage src={selectedFav.foodImage} alt={selectedFav.food} />}
+                    <input
+                      ref={foodImageInputRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={e => handleFoodImageSelect(e, selectedFav)}
+                    />
+                    <S.DetailFoodImageWrapper>
+                      {selectedFav.foodImage ? (
+                        <>
+                          <S.DetailFoodImage src={selectedFav.foodImage} alt={selectedFav.food} />
+                          <S.DetailFoodImageEditBtn
+                            type="button"
+                            title="Trocar foto"
+                            onClick={() => foodImageInputRef.current?.click()}
+                          >
+                            ✎
+                          </S.DetailFoodImageEditBtn>
+                        </>
+                      ) : (
+                        <S.DetailFoodImagePlaceholder
+                          title="Adicionar foto"
+                          onClick={() => foodImageInputRef.current?.click()}
+                        >
+                          📷
+                        </S.DetailFoodImagePlaceholder>
+                      )}
+                    </S.DetailFoodImageWrapper>
                     <S.DetailTitleRow>
                       <S.UnfavoriteButton
                         onClick={(e) => { e.stopPropagation(); handleRemove(e, selectedFav); }}
@@ -994,6 +1122,28 @@ function FavoritesList() {
                       </S.DetailTitle>
                     )}
                     </S.DetailTitleRow>
+                    {editingBrandKey === key ? (
+                      <S.FoodNameEditForm onSubmit={(e) => handleBrandSubmit(e, selectedFav)}>
+                        <S.DetailBrandInput
+                          type="text"
+                          value={editBrandValue}
+                          onChange={(e) => setEditBrandValue(e.target.value)}
+                          autoFocus
+                          placeholder="Marca do produto"
+                          onBlur={() => handleBrandSubmit(null, selectedFav)}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { setEditingBrandKey(null); } }}
+                        />
+                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
+                      </S.FoodNameEditForm>
+                    ) : (
+                      <S.DetailBrand
+                        onClick={() => startEditBrand({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)}
+                        title="Clique para editar marca"
+                      >
+                        {selectedFav.brand || '+ marca'}
+                        <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                      </S.DetailBrand>
+                    )}
                     <S.DetailMeta>
                       {detailComputed.nutriScoreGrade ? (
                         <NutriScoreWidget grade={detailComputed.nutriScoreGrade} score={detailComputed.nutriScore} />

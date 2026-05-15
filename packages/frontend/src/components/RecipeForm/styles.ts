@@ -233,7 +233,7 @@ export const SubmitButton = styled.button`
 `;
 
 export const RecipeCard = styled.div`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -248,7 +248,7 @@ export const RecipeHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #EDE8DF;
+    background: #f5f3f8;
   }
 `;
 
@@ -332,6 +332,7 @@ export const IngredientList = styled.ul`
   gap: 4px;
   list-style: none;
   margin: 0;
+  margin-top: 8px;
   padding: 0;
 `;
 
@@ -349,7 +350,7 @@ export const Instructions = styled.p`
   color: #1e293b;
   font-size: 0.9rem;
   line-height: 1.6;
-  margin: 0;
+  margin: 8px 0 0;
   white-space: pre-wrap;
 `;
 
@@ -370,8 +371,8 @@ export const ErrorText = styled.div`
 `;
 
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
-  background: ${props => props.$highlight ? '#ecfdf5' : '#EDE8DF'};
-  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid #E0D8EC'};
+  background: #ffffff;
+  border: 1px solid #E0D8EC;
   border-radius: 12px;
   margin: 6px 0 12px;
   overflow: hidden;
@@ -408,10 +409,10 @@ export const NutritionCardBody = styled.div`
   padding: 8px 14px;
 `;
 
-export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
+export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean; $green?: boolean; $red?: boolean }>`
   align-items: baseline;
   border-top: 1px solid #E0D8EC;
-  color: #1e293b;
+  color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#1e293b'};
   display: flex;
   font-size: 0.8rem;
   font-weight: ${props => props.$bold ? '600' : '400'};
@@ -424,7 +425,7 @@ export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
   }
 
   span:last-child {
-    color: #64748b;
+    color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#64748b'};
     white-space: nowrap;
   }
 `;

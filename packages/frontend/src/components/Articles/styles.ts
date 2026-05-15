@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { bp, up } from '../../styles/breakpoints';
 
 export const Container = styled.div`
   display: flex;
@@ -128,10 +129,10 @@ export const ArticleWrapper = styled.article`
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   max-width: 760px;
-  padding: 40px 48px;
+  padding: 24px 20px;
 
-  @media (max-width: 600px) {
-    padding: 24px 20px;
+  ${up(bp.sm)} {
+    padding: 40px 48px;
   }
 `;
 
@@ -287,4 +288,68 @@ export const IndGaugeScore = styled.span`
   font-size: 0.75rem;
   font-weight: 600;
   min-width: 60px;
+`;
+
+/* --- Vitamin structures article --- */
+
+export const MoleculeWrap = styled.div`
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #E0D8EC;
+  border-radius: 14px;
+  display: flex;
+  justify-content: center;
+  margin: 16px 0;
+  overflow: hidden;
+  padding: 12px;
+
+  canvas {
+    max-width: 100%;
+  }
+`;
+
+export const MoleculePlaceholder = styled.div`
+  align-items: center;
+  background: #f8f9fa;
+  border: 1px dashed #c7c5d0;
+  border-radius: 14px;
+  color: #64748b;
+  display: flex;
+  font-size: 0.8rem;
+  justify-content: center;
+  line-height: 1.5;
+  margin: 16px 0;
+  min-height: 120px;
+  padding: 20px 24px;
+  text-align: center;
+`;
+
+export const FormulaRow = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+`;
+
+export const FormulaChip = styled.code`
+  background: #EDE7F5;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 3px 12px;
+`;
+
+export const MWChip = styled.span`
+  color: #64748b;
+  font-size: 0.8rem;
+`;
+
+export const VitaminCard = styled.div`
+  background: #fdfcff;
+  border: 1px solid #ede9f6;
+  border-radius: 16px;
+  margin-top: 24px;
+  padding: 24px;
 `;
