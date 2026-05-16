@@ -3,33 +3,17 @@ import { createPortal } from 'react-dom';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { NutritionResult, Nutrient, getNutrient } from '../../types';
+import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { calculateScore } from '../../utils/nutriScore';
+import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { SEARCH_PORTAL_ID } from '../App/index';
 import ManualFoodForm from '../ManualFoodForm';
 import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
 
-interface FavoriteEntry {
-  _id: string;
-  foodKey: string;
-  quantityKey: string;
-  food: string;
-  quantity: string;
-  source?: string;
-  category?: string;
-  image?: string;
-  foodImage?: string;
-  brand?: string;
-  composition?: string;
-  nutriScore?: number;
-  nutriScoreGrade?: string | null;
-  nutrients: Nutrient[];
-}
-
 const CATEGORIES = [
   'Bebidas', 'Cereais', 'Condimentos', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
-  'Industrializado', 'Laticínios', 'Outros', 'Proteínas', 'Receitas', 'Refinados', 'Vegetais',
+  'Industrializado', 'Laticínios', 'Não categorizado', 'Proteínas', 'Receitas', 'Refinados', 'Vegetais',
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
@@ -74,8 +58,9 @@ function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
 }
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
+const vitaminKeys = new Set(['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folate', 'folateFood', 'folicAcid']);
 
 const formatValue = (n: Nutrient) => {
   if (n.key === 'calories') return String(Math.round(n.value));
@@ -83,12 +68,13 @@ const formatValue = (n: Nutrient) => {
   return `${Math.round(n.value)} ${n.unit}`;
 };
 
-function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
+function NutritionLabel({ food, quantity, calories, nutrients, composition, onEditClick }: {
   food: string;
   quantity: string;
   calories: number;
   nutrients: Nutrient[];
   composition?: string;
+  onEditClick?: () => void;
 }) {
   const otherNutrients = nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
 
@@ -96,7 +82,12 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
     <>
       {composition && <NL.Composition>{composition}</NL.Composition>}
     <NL.Label>
-      <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+      <S.NutrientLabelTitleRow>
+        <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+        {onEditClick && (
+          <S.NutrientEditPencil onClick={onEditClick} title="Editar nutrientes">✏️</S.NutrientEditPencil>
+        )}
+      </S.NutrientLabelTitleRow>
       <NL.ThinDivider />
       <NL.ServingInfo>
         <strong>{food} — {quantity}</strong>
@@ -121,7 +112,7 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
         const isIndent = indentKeys.has(n.key);
         const isFirstMicro = n.key === 'vitaminA';
         const isRed = n.percent > 30 && redKeys.has(n.key);
-        const isGreen = n.percent > 30 && !redKeys.has(n.key);
+        const isGreen = !redKeys.has(n.key) && (vitaminKeys.has(n.key) ? n.percent > 20 : n.percent > 30);
 
         return (
           <div key={n.key}>
@@ -147,6 +138,73 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition }: {
   );
 }
 
+function NutritionEditor({ fav, onSave, onCancel }: {
+  fav: FavoriteEntry;
+  onSave: (nutrients: Nutrient[]) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const n of fav.nutrients) {
+      if (n.value > 0) init[n.key] = String(n.value);
+    }
+    return init;
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    const nutrients: Nutrient[] = NUTRIENT_DEFS
+      .map(def => {
+        const raw = draft[def.key];
+        const value = raw ? parseFloat(raw.replace(',', '.')) : 0;
+        if (!value || isNaN(value)) return null;
+        const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
+        return { key: def.key, label: def.label, value, unit: def.unit, dv: def.dv, percent };
+      })
+      .filter((n): n is Nutrient => n !== null);
+    await onSave(nutrients);
+    setSaving(false);
+  };
+
+  return (
+    <S.NutrientEditWrapper>
+      <NL.ServingInfo style={{ marginBottom: 8 }}>
+        <strong>{fav.food} — {fav.quantity}</strong>
+      </NL.ServingInfo>
+      {NUTRIENT_SECTIONS.map(section => (
+        <div key={section.title}>
+          <S.NutrientEditSectionTitle>{section.title}</S.NutrientEditSectionTitle>
+          {section.keys.map(key => {
+            const def = NUTRIENT_DEFS.find(d => d.key === key);
+            if (!def) return null;
+            return (
+              <S.NutrientEditRow key={key}>
+                <S.NutrientEditLabel>{def.label}</S.NutrientEditLabel>
+                <S.NutrientEditInput
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={draft[key] ?? ''}
+                  onChange={e => setDraft(prev => ({ ...prev, [key]: e.target.value }))}
+                  placeholder="0"
+                />
+                <S.NutrientEditUnit>{def.unit}</S.NutrientEditUnit>
+              </S.NutrientEditRow>
+            );
+          })}
+        </div>
+      ))}
+      <S.NutrientEditActions>
+        <S.AltQtyCancelBtn type="button" onClick={onCancel}>Cancelar</S.AltQtyCancelBtn>
+        <S.FoodNameEditBtn type="button" onClick={handleSave} disabled={saving}>
+          {saving ? '...' : 'OK'}
+        </S.FoodNameEditBtn>
+      </S.NutrientEditActions>
+    </S.NutrientEditWrapper>
+  );
+}
+
 function SortableCategoryWrapper({ id, children }: { id: string; children: (listeners: Record<string, unknown>) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style: React.CSSProperties = {
@@ -163,12 +221,16 @@ function SortableCategoryWrapper({ id, children }: { id: string; children: (list
   );
 }
 
-function FavoritesList() {
-  // --- Favorites state ---
-  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+interface FavoritesListProps {
+  favorites: FavoriteEntry[];
+  loading: boolean;
+  error: string;
+  setFavorites: React.Dispatch<React.SetStateAction<FavoriteEntry[]>>;
+}
+
+function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesListProps) {
+  // --- UI state ---
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
@@ -187,6 +249,7 @@ function FavoritesList() {
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
+  const [editingNutrients, setEditingNutrients] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
   const [tableFilter, setTableFilter] = useState('');
@@ -214,23 +277,8 @@ function FavoritesList() {
     return () => clearTimeout(timer);
   }, [showToast]);
 
-  // --- Fetch favorites on mount ---
-  useEffect(() => {
-    const fetchFavorites = async () => {
-      try {
-        const response = await fetch(`${base}/api/favorites`);
-        if (!response.ok) throw new Error('Failed to fetch');
-        const data: FavoriteEntry[] = await response.json();
-        data.sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-        setFavorites(data);
-      } catch {
-        setError('Erro ao carregar favoritos.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchFavorites();
-  }, [base]);
+  // Reset nutrient edit mode when selection changes
+  useEffect(() => { setEditingNutrients(false); }, [selectedKey]);
 
   // Close category dropdown on outside click
   useEffect(() => {
@@ -326,7 +374,7 @@ function FavoritesList() {
             food: searchResult.food,
             quantity: searchResult.quantity,
             source: searchResult.source,
-            category: 'Outros',
+            category: 'Não categorizado',
             nutrients: searchResult.nutrients,
             foodKey: searchResult.foodKey,
             quantityKey: searchResult.quantityKey,
@@ -546,6 +594,20 @@ function FavoritesList() {
     }
   };
 
+
+  const handleNutrientSave = async (nutrients: Nutrient[]) => {
+    const fav = favorites.find(f => composeKey(f) === selectedKey);
+    if (!fav) return;
+    await fetch(`${base}/api/favorites`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients }),
+    });
+    setFavorites(prev => prev.map(f =>
+      composeKey(f) === selectedKey ? { ...f, nutrients } : f
+    ));
+    setEditingNutrients(false);
+  };
 
   const handleAltQtySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
     e.preventDefault();
@@ -884,7 +946,7 @@ function FavoritesList() {
   // Group by category
   const grouped = new Map<string, FavoriteEntry[]>();
   for (const fav of favorites) {
-    const cat = fav.category || 'Outros';
+    const cat = fav.category || 'Não categorizado';
     if (!grouped.has(cat)) grouped.set(cat, []);
     grouped.get(cat)!.push(fav);
   }
@@ -1176,18 +1238,18 @@ function FavoritesList() {
                       </S.SourceBadge>
                       <S.CategoryTagWrapper>
                         <S.CategoryTag
-                          $category={selectedFav.category || 'Outros'}
+                          $category={selectedFav.category || 'Não categorizado'}
                           onClick={(e) => { e.stopPropagation(); setCategoryDropdownKey(categoryDropdownKey === key ? null : key); }}
                           title="Alterar categoria"
                         >
-                          {selectedFav.category || 'Outros'}
+                          {selectedFav.category || 'Não categorizado'}
                         </S.CategoryTag>
                         {categoryDropdownKey === key && (
                           <S.CategoryDropdown>
                             {CATEGORIES.map(cat => (
                               <S.CategoryOption
                                 key={cat}
-                                $active={cat === (selectedFav.category || 'Outros')}
+                                $active={cat === (selectedFav.category || 'Não categorizado')}
                                 onClick={() => handleCategoryChange(selectedFav, cat)}
                               >
                                 {cat}
@@ -1222,13 +1284,22 @@ function FavoritesList() {
                     )}
                   </S.DetailHeader>
                   {selectedFav.image && <NL.ImagePreview src={selectedFav.image} alt="Tabela nutricional" />}
-                  <NutritionLabel
-                    food={selectedFav.food}
-                    quantity={selectedFav.quantity}
-                    calories={calories?.value ?? 0}
-                    nutrients={selectedFav.nutrients}
-                    composition={selectedFav.composition}
-                  />
+                  {editingNutrients ? (
+                    <NutritionEditor
+                      fav={selectedFav}
+                      onSave={handleNutrientSave}
+                      onCancel={() => setEditingNutrients(false)}
+                    />
+                  ) : (
+                    <NutritionLabel
+                      food={selectedFav.food}
+                      quantity={selectedFav.quantity}
+                      calories={calories?.value ?? 0}
+                      nutrients={selectedFav.nutrients}
+                      composition={selectedFav.composition}
+                      onEditClick={() => setEditingNutrients(true)}
+                    />
+                  )}
                 </>
               );
             })()}

@@ -18,7 +18,7 @@ interface FavoriteEntry {
 
 const CATEGORIES = [
   'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Outros',
+  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Não categorizado',
 ];
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
@@ -100,7 +100,7 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
       const foodKey = food.trim().toLowerCase().replace(/\s+/g, '_');
       const quantityKey = quantity.trim().toLowerCase().replace(/\s+/g, '_');
 
-      const finalCategory = category || 'Outros';
+      const finalCategory = category || 'Não categorizado';
 
       const saveRes = await fetch(`${base}/api/favorites`, {
         method: 'POST',

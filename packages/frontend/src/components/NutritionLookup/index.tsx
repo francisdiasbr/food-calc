@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { NutritionResult, Nutrient, getNutrient } from '../../types';
+import { NutritionResult, Nutrient, getNutrient, withCurrentDv } from '../../types';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
 
 function NutritionLookup() {
@@ -39,7 +40,8 @@ function NutritionLookup() {
       }
       const data: NutritionResult = await response.json();
       console.log('[NutritionLookup]', data);
-      setResult(data);
+      const dvMap = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
+      setResult({ ...data, nutrients: withCurrentDv(data.nutrients, dvMap) });
       setCustomQuantity(data.quantity);
       setCustomFoodName(data.food);
     } catch (err: any) {
@@ -107,7 +109,7 @@ function NutritionLookup() {
             food: result.food,
             quantity: result.quantity,
             source: result.source,
-            category: 'Outros',
+            category: 'Não categorizado',
             nutrients: result.nutrients,
             foodKey: result.foodKey,
             quantityKey: result.quantityKey,
@@ -125,7 +127,7 @@ function NutritionLookup() {
   // Nutrientes que aparecem em negrito (macros principais)
   const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
   // Nutrientes que aparecem indentados (sub-items)
-  const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+  const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 
   const formatValue = (n: Nutrient) => {
     if (n.key === 'calories') return String(n.value);
@@ -248,7 +250,6 @@ function NutritionLookup() {
               const isBold = boldKeys.has(n.key);
               const isIndent = indentKeys.has(n.key);
               const isFirstMicro = n.key === 'vitaminA';
-
               return (
                 <div key={n.key}>
                   {isFirstMicro && <S.ThickDivider />}

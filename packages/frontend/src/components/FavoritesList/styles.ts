@@ -15,11 +15,11 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string
   Doces: { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
   Gorduras: { bg: '#fef9c3', text: '#854d0e', accent: '#ca8a04' },
   Receitas: { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
-  Outros: { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
+  'Não categorizado': { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
 };
 
 function getCategoryColor(cat: string) {
-  return CATEGORY_COLORS[cat] || CATEGORY_COLORS.Outros;
+  return CATEGORY_COLORS[cat] || CATEGORY_COLORS['Não categorizado'];
 }
 
 export const Container = styled.div`
@@ -39,7 +39,7 @@ export const Sidebar = styled.nav<{ $collapsed?: boolean }>`
   padding: 8px;
   width: 100%;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: flex;
   }
 
@@ -183,7 +183,7 @@ export const FavoriteHeader = styled.div<{ $selected?: boolean }>`
   padding: 8px 18px;
   transition: background 0.2s, border-color 0.2s;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     flex-direction: row;
     gap: 10px;
   }
@@ -229,7 +229,7 @@ export const FoodMeta = styled.div`
   gap: 8px;
   width: 100%;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     width: auto;
   }
 `;
@@ -571,7 +571,7 @@ export const ErrorText = styled.div`
 export const BtnLabel = styled.span`
   display: none;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: inline;
   }
 `;
@@ -581,7 +581,7 @@ export const BtnIcon = styled.span`
   font-size: 1.1rem;
   line-height: 1;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: none;
   }
 `;
@@ -932,7 +932,7 @@ export const MobileCategorySelect = styled.select`
     box-shadow: 0 0 0 3px rgba(192, 84, 112, 0.1);
   }
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: none;
   }
 `;
@@ -968,4 +968,95 @@ export const ToastClose = styled.button`
   &:hover {
     color: white;
   }
+`;
+
+export const NutrientEditWrapper = styled.div`
+  border: 1px solid #1e293b;
+  border-radius: 4px;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  padding: 16px;
+`;
+
+export const NutrientLabelTitleRow = styled.div`
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+`;
+
+export const NutrientEditPencil = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 2px 0 0 8px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #C05470;
+  }
+`;
+
+export const NutrientEditSectionTitle = styled.div`
+  border-top: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  margin: 10px 0 4px;
+  padding-top: 8px;
+  text-transform: uppercase;
+`;
+
+export const NutrientEditRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+`;
+
+export const NutrientEditLabel = styled.span`
+  color: #334155;
+  flex: 1;
+  font-size: 0.75rem;
+  min-width: 0;
+`;
+
+export const NutrientEditInput = styled.input`
+  border: 1px solid #D4C8E0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  padding: 3px 6px;
+  text-align: right;
+  width: 72px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    opacity: 0.4;
+  }
+`;
+
+export const NutrientEditUnit = styled.span`
+  color: #94a3b8;
+  font-size: 0.68rem;
+  text-align: right;
+  width: 26px;
+`;
+
+export const NutrientEditActions = styled.div`
+  align-items: center;
+  border-top: 1px solid #E0D8EC;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 10px;
 `;
