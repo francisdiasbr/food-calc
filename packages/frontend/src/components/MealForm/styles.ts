@@ -277,7 +277,7 @@ export const SubmitButton = styled.button`
 `;
 
 export const MealCard = styled.div`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -293,7 +293,7 @@ export const MealHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #EDE8DF;
+    background: #F0ECF8;
   }
 `;
 
@@ -410,7 +410,7 @@ export const ErrorText = styled.div`
 
 
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
-  background: ${props => props.$highlight ? '#f0f7f0' : '#EDE8DF'};
+  background: ${props => props.$highlight ? '#f0f7f0' : '#ffffff'};
   border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid #E0D8EC'};
   border-radius: 12px;
   margin: 6px 0 12px;
@@ -419,7 +419,7 @@ export const NutritionCard = styled.div<{ $highlight?: boolean }>`
 
 export const NutritionCardHeader = styled.div`
   align-items: center;
-  background: #E5DFDA;
+  background: #f8f9fa;
   display: flex;
   justify-content: space-between;
   padding: 10px 14px;

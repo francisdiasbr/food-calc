@@ -33,7 +33,7 @@ interface DeleteRequest {
 
 router.get('/', async (_req: Request, res: Response) => {
   try {
-    const favorites = await FavoriteFood.find().sort({ updatedAt: -1 });
+    const favorites = await FavoriteFood.find().sort({ updatedAt: -1 }).allowDiskUse(true);
     res.json(favorites);
   } catch (error) {
     console.error('[Favorites] Error listing:', error);
@@ -78,10 +78,10 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   }
 });
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string; brand?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand } = req.body;
+router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string; brand?: string; nutrients?: FavoriteRequest['nutrients'] }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand, nutrients } = req.body;
 
-  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && !brand)) {
+  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && !brand && !nutrients)) {
     res.status(400).json({ error: 'foodKey and at least one field to update are required' });
     return;
   }
@@ -93,12 +93,15 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (foodEN) update.foodEN = foodEN;
   if (composition) update.composition = composition;
   if (brand !== undefined) update.brand = brand || null;
+  if (nutrients) update.nutrients = nutrients;
 
   try {
-    if (category) {
+    if (category || nutrients) {
       const existing = await FavoriteFood.findOne({ foodKey, quantityKey });
       if (existing) {
-        const { nutriScore, nutriScoreGrade } = calculateScore(existing.nutrients, category, existing.quantity);
+        const effectiveNutrients = nutrients ?? existing.nutrients;
+        const effectiveCategory = category ?? existing.category;
+        const { nutriScore, nutriScoreGrade } = calculateScore(effectiveNutrients, effectiveCategory, existing.quantity);
         update.nutriScore = nutriScore;
         update.nutriScoreGrade = nutriScoreGrade ?? null;
       }
@@ -115,11 +118,11 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
       return;
     }
 
-    console.log(`[Favorites] Renamed: "${foodKey}" → "${food}"`);
+    console.log(`[Favorites] Updated: "${foodKey}"${food ? ` → "${food}"` : ''}${nutrients ? ' (nutrients)' : ''}`);
     res.json({ success: true });
   } catch (error) {
-    console.error('[Favorites] Error renaming:', error);
-    res.status(500).json({ error: 'Failed to rename favorite' });
+    console.error('[Favorites] Error updating:', error);
+    res.status(500).json({ error: 'Failed to update favorite' });
   }
 });
 

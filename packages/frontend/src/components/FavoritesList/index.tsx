@@ -12,7 +12,7 @@ import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
 
 const CATEGORIES = [
-  'Bebidas', 'Cereais', 'Condimentos', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
+  'Bebidas', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
   'Industrializado', 'Laticínios', 'Não categorizado', 'Proteínas', 'Receitas', 'Refinados', 'Vegetais',
 ];
 
@@ -60,7 +60,7 @@ function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
 const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
-const vitaminKeys = new Set(['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folate', 'folateFood', 'folicAcid']);
+const vitaminKeys = new Set(['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB9', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folateFood', 'folicAcid']);
 
 const formatValue = (n: Nutrient) => {
   if (n.key === 'calories') return String(Math.round(n.value));
@@ -250,6 +250,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
   const [editingNutrients, setEditingNutrients] = useState(false);
+  const [qtyError, setQtyError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
   const [tableFilter, setTableFilter] = useState('');
@@ -510,9 +511,25 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setEditQtyValue(fav.quantity);
   };
 
-  const parseNumber = (s: string): number | null => {
-    const match = s.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
-    return match ? parseFloat(match[1]) : null;
+  const parseQty = (s: string): { base: number; type: 'weight' | 'volume' | 'count' } | null => {
+    const n = s.replace(',', '.').toLowerCase().trim();
+    const kg  = n.match(/(\d+(?:\.\d+)?)\s*kg/);        if (kg)  return { base: parseFloat(kg[1])  * 1000, type: 'weight' };
+    const g   = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/); if (g) return { base: parseFloat(g[1]),         type: 'weight' };
+    const mg  = n.match(/(\d+(?:\.\d+)?)\s*mg/);        if (mg)  return { base: parseFloat(mg[1])  / 1000, type: 'weight' };
+    const l   = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/); if (l) return { base: parseFloat(l[1]) * 1000, type: 'volume' };
+    const cl  = n.match(/(\d+(?:\.\d+)?)\s*cl/);        if (cl)  return { base: parseFloat(cl[1])  * 10,   type: 'volume' };
+    const ml  = n.match(/(\d+(?:\.\d+)?)\s*ml/);        if (ml)  return { base: parseFloat(ml[1]),          type: 'volume' };
+    const num = n.match(/(\d+(?:\.\d+)?)/);              if (num) return { base: parseFloat(num[1]),         type: 'count'  };
+    return null;
+  };
+
+  const calcRatio = (oldQty: string, newQty: string): number | 'incompatible' | null => {
+    const old = parseQty(oldQty);
+    const next = parseQty(newQty);
+    if (!old || !next) return null;
+    if (old.type !== next.type) return 'incompatible';
+    if (old.base === 0) return null;
+    return next.base / old.base;
   };
 
   const handleQuantitySubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
@@ -524,9 +541,15 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       return;
     }
 
-    const oldNum = parseNumber(fav.quantity);
-    const newNum = parseNumber(newQty);
-    const ratio = oldNum && newNum ? newNum / oldNum : null;
+    const ratio = calcRatio(fav.quantity, newQty);
+    if (ratio === 'incompatible') {
+      const oldType = parseQty(fav.quantity)?.type;
+      const newType = parseQty(newQty)?.type;
+      const typeLabel: Record<string, string> = { weight: 'peso (g/kg)', volume: 'volume (ml/l)', count: 'contagem' };
+      setQtyError(`Unidades incompatíveis: "${fav.quantity}" é ${typeLabel[oldType!] ?? oldType} e "${newQty}" é ${typeLabel[newType!] ?? newType}. Use a mesma unidade.`);
+      return;
+    }
+    setQtyError(null);
 
     const newNutrients = ratio
       ? fav.nutrients.map(n => ({
@@ -614,9 +637,15 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     const newQty = altQtyValue.trim();
     if (!newQty) return;
 
-    const oldNum = parseNumber(fav.quantity);
-    const newNum = parseNumber(newQty);
-    const ratio = oldNum && newNum ? newNum / oldNum : null;
+    const ratio = calcRatio(fav.quantity, newQty);
+    if (ratio === 'incompatible') {
+      const oldType = parseQty(fav.quantity)?.type;
+      const newType = parseQty(newQty)?.type;
+      const typeLabel: Record<string, string> = { weight: 'peso (g/kg)', volume: 'volume (ml/l)', count: 'contagem' };
+      setQtyError(`Unidades incompatíveis: "${fav.quantity}" é ${typeLabel[oldType!] ?? oldType} e "${newQty}" é ${typeLabel[newType!] ?? newType}. Use a mesma unidade.`);
+      return;
+    }
+    setQtyError(null);
 
     const newNutrients = ratio
       ? fav.nutrients.map(n => ({
@@ -961,6 +990,13 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
   }
 
+  sections.sort((a, b) => b.items.length - a.items.length);
+
+  const allCategories = Array.from(new Set([
+    ...CATEGORIES,
+    ...Array.from(grouped.keys()).filter(cat => cat !== 'Refeições'),
+  ])).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
   const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const filterTerm = normalize(tableFilter.trim());
   const filteredSections = filterTerm
@@ -1215,18 +1251,21 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                         </S.NutriScoreBadge>
                       ) : null}
                       {editingQtyKey === key ? (
+                        <>
                         <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>
                           <S.FoodNameInput
                             type="text"
                             value={editQtyValue}
-                            onChange={(e) => setEditQtyValue(e.target.value)}
+                            onChange={(e) => { setEditQtyValue(e.target.value); setQtyError(null); }}
                             autoFocus
                             onBlur={() => handleQuantitySubmit(null, selectedFav)}
-                            onKeyDown={(e) => { if (e.key === 'Escape') { setEditingQtyKey(null); } }}
+                            onKeyDown={(e) => { if (e.key === 'Escape') { setEditingQtyKey(null); setQtyError(null); } }}
                             style={{ width: '140px' }}
                           />
                           <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
                         </S.FoodNameEditForm>
+                        {qtyError && <S.QtyError>{qtyError}</S.QtyError>}
+                        </>
                       ) : (
                         <S.DetailQuantity onClick={() => startEditQuantity({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)} title="Clique para alterar quantidade">
                           {selectedFav.quantity}
@@ -1246,7 +1285,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                         </S.CategoryTag>
                         {categoryDropdownKey === key && (
                           <S.CategoryDropdown>
-                            {CATEGORIES.map(cat => (
+                            {allCategories.map(cat => (
                               <S.CategoryOption
                                 key={cat}
                                 $active={cat === (selectedFav.category || 'Não categorizado')}
@@ -1260,23 +1299,26 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                       </S.CategoryTagWrapper>
                     </S.DetailMeta>
                     {addingAltQty ? (
+                      <>
                       <S.AltQtyForm onSubmit={(e) => handleAltQtySubmit(e, selectedFav)}>
                         <S.FoodNameInput
                           type="text"
                           value={altQtyValue}
-                          onChange={(e) => setAltQtyValue(e.target.value)}
+                          onChange={(e) => { setAltQtyValue(e.target.value); setQtyError(null); }}
                           placeholder="Ex: 30g"
                           autoFocus
-                          onKeyDown={(e) => { if (e.key === 'Escape') { setAddingAltQty(false); setAltQtyValue(''); } }}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { setAddingAltQty(false); setAltQtyValue(''); setQtyError(null); } }}
                           style={{ width: '120px' }}
                         />
                         <S.FoodNameEditBtn type="submit" disabled={altQtySaving} onMouseDown={(e) => e.preventDefault()}>
                           {altQtySaving ? '...' : 'Salvar'}
                         </S.FoodNameEditBtn>
-                        <S.AltQtyCancelBtn type="button" onClick={() => { setAddingAltQty(false); setAltQtyValue(''); }}>
+                        <S.AltQtyCancelBtn type="button" onClick={() => { setAddingAltQty(false); setAltQtyValue(''); setQtyError(null); }}>
                           Cancelar
                         </S.AltQtyCancelBtn>
                       </S.AltQtyForm>
+                      {qtyError && <S.QtyError>{qtyError}</S.QtyError>}
+                      </>
                     ) : (
                       <S.AltQtyButton onClick={() => { setAddingAltQty(true); setAltQtyValue(''); }}>
                         + Salvar outra quantidade

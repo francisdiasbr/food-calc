@@ -84,3 +84,69 @@ export const EmptyText = styled.div`
   padding: 40px 0;
   text-align: center;
 `;
+
+export const SuggestionsCard = styled.div`
+  background: #ffffff;
+  border: 1px solid #E0D8EC;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+  padding: 18px 20px;
+`;
+
+export const SuggestionsTitle = styled.h4`
+  color: #1e293b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0;
+`;
+
+export const SuggestionRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+export const SuggestionNutrient = styled.div<{ $color: string }>`
+  align-items: center;
+  color: ${props => props.$color};
+  display: flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 6px;
+
+  span {
+    color: #94a3b8;
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+`;
+
+export const SuggestionAltName = styled.span`
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 400;
+  font-style: italic;
+`;
+
+export const FoodList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+export const FoodChip = styled.div`
+  background: #F0ECF8;
+  border: 1px solid #DDD5EA;
+  border-radius: 20px;
+  color: #475569;
+  font-size: 0.72rem;
+  padding: 3px 11px;
+
+  strong {
+    color: #1e293b;
+    font-weight: 600;
+  }
+`;

@@ -17,8 +17,8 @@ interface FavoriteEntry {
 }
 
 const CATEGORIES = [
-  'Frutas', 'Vegetais', 'Grãos', 'Proteínas', 'Laticínios',
-  'Industrializado', 'Fast Food', 'Bebidas', 'Doces', 'Gorduras', 'Não categorizado',
+  'Bebidas', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
+  'Industrializado', 'Laticínios', 'Não categorizado', 'Proteínas', 'Refinados', 'Vegetais',
 ];
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));

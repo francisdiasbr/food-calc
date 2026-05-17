@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Nutrient } from '../../types';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
+
+const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
 type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
 
@@ -56,7 +59,9 @@ interface SavedRecipe {
 }
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
+const vitaminKeys = new Set(['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB9', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folateFood', 'folicAcid']);
 
 const MACRO_KEYS = [
   { key: 'protein', label: 'Proteína', color: '#ef4444' },
@@ -66,17 +71,20 @@ const MACRO_KEYS = [
 ];
 
 const VITAMIN_KEYS = [
-  { key: 'vitaminA', label: 'Vit A', color: '#ef4444' },
-  { key: 'vitaminB1', label: 'B1', color: '#f97316' },
-  { key: 'vitaminB2', label: 'B2', color: '#f59e0b' },
-  { key: 'vitaminB3', label: 'B3', color: '#eab308' },
-  { key: 'vitaminB6', label: 'B6', color: '#84cc16' },
-  { key: 'vitaminB12', label: 'B12', color: '#22c55e' },
-  { key: 'vitaminC', label: 'Vit C', color: '#14b8a6' },
-  { key: 'vitaminD', label: 'Vit D', color: '#06b6d4' },
-  { key: 'vitaminE', label: 'Vit E', color: '#3b82f6' },
-  { key: 'vitaminK', label: 'Vit K', color: '#6366f1' },
-  { key: 'folate', label: 'Folato', color: '#8b5cf6' },
+  { key: 'vitaminA',   label: 'A',   fullLabel: 'Vitamina A (Retinol)',           color: '#ef4444' },
+  { key: 'vitaminB1',  label: 'B1',  fullLabel: 'Vitamina B1 (Tiamina)',          color: '#f97316' },
+  { key: 'vitaminB2',  label: 'B2',  fullLabel: 'Vitamina B2 (Riboflavina)',      color: '#f59e0b' },
+  { key: 'vitaminB3',  label: 'B3',  fullLabel: 'Vitamina B3 (Niacina)',          color: '#eab308' },
+  { key: 'vitaminB5',  label: 'B5',  fullLabel: 'Vitamina B5 (Ác. Pantotênico)', color: '#a3e635' },
+  { key: 'vitaminB6',  label: 'B6',  fullLabel: 'Vitamina B6 (Piridoxina)',       color: '#84cc16' },
+  { key: 'vitaminB7',  label: 'B7',  fullLabel: 'Vitamina B7 (Biotina)',          color: '#34d399' },
+  { key: 'vitaminB8',  label: 'B8',  fullLabel: 'Vitamina B8 (Colina)',           color: '#10b981' },
+  { key: 'vitaminB9',  label: 'B9',  fullLabel: 'Vitamina B9 (Folato)',           color: '#8b5cf6' },
+  { key: 'vitaminB12', label: 'B12', fullLabel: 'Vitamina B12 (Cobalamina)',      color: '#22c55e' },
+  { key: 'vitaminC',   label: 'C',   fullLabel: 'Vitamina C (Ác. Ascórbico)',    color: '#14b8a6' },
+  { key: 'vitaminD',   label: 'D',   fullLabel: 'Vitamina D (Calciferol)',        color: '#06b6d4' },
+  { key: 'vitaminE',   label: 'E',   fullLabel: 'Vitamina E (Tocoferol)',         color: '#3b82f6' },
+  { key: 'vitaminK',   label: 'K',   fullLabel: 'Vitamina K (Filoquinona)',       color: '#6366f1' },
 ];
 
 const MINERAL_KEYS = [
@@ -105,10 +113,13 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
       const existing = map.get(n.key);
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, percent });
+        const dv = DV_MAP[n.key] ?? 0;
+        const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
+        map.set(n.key, { ...existing, value, dv, percent });
       } else {
-        map.set(n.key, { ...n });
+        const dv = DV_MAP[n.key] ?? 0;
+        const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
+        map.set(n.key, { ...n, dv, percent });
       }
     }
   }
@@ -454,7 +465,8 @@ function DailyTracker() {
                     <Tooltip
                       formatter={(value, name) => {
                         const nk = nutrientKeys.find(n => n.key === String(name));
-                        return [`${value}%`, nk?.label || String(name)];
+                        const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(name);
+                        return [`${value}%`, tooltipLabel];
                       }}
                       contentStyle={{
                         background: '#fff',
@@ -467,10 +479,12 @@ function DailyTracker() {
                       allowEscapeViewBox={{ x: false, y: true }}
                     />
                     <Legend
-                      formatter={(value: string) => {
-                        const nk = nutrientKeys.find(n => n.key === value);
-                        return nk?.label || value;
-                      }}
+                      payload={nutrientKeys.map(nk => ({
+                        value: nk.label,
+                        type: 'line' as const,
+                        color: nk.color,
+                        id: nk.key,
+                      }))}
                       wrapperStyle={{ fontSize: '0.75rem' }}
                     />
                     {nutrientKeys.map(nk => (
@@ -584,8 +598,10 @@ function DailyTracker() {
                         {entry.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                           const isBold = boldKeys.has(n.key);
                           const isIndent = indentKeys.has(n.key);
+                          const isRed = n.percent > 30 && redKeys.has(n.key);
+                          const isGreen = !redKeys.has(n.key) && (vitaminKeys.has(n.key) ? n.percent > 20 : n.percent > 30);
                           return (
-                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
+                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $red={isRed} $green={isGreen}>
                               <span>{n.label} {formatValue(n)}</span>
                               <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
                             </S.NutrientRow>

@@ -380,10 +380,34 @@ export const NutritionCard = styled.div<{ $highlight?: boolean }>`
 
 export const NutritionCardHeader = styled.div`
   align-items: center;
-  background: #E5DFDA;
+  background: #f8f9fa;
   display: flex;
+  gap: 10px;
   justify-content: space-between;
   padding: 10px 14px;
+`;
+
+export const ServingToggle = styled.div`
+  background: #E0D8EC;
+  border-radius: 20px;
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px;
+`;
+
+export const ServingToggleBtn = styled.button<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#ffffff' : 'transparent'};
+  border: none;
+  border-radius: 16px;
+  box-shadow: ${props => props.$active ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'};
+  color: ${props => props.$active ? '#1e293b' : '#64748b'};
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  padding: 3px 10px;
+  transition: all 0.15s;
+  white-space: nowrap;
 `;
 
 export const NutritionCardTitle = styled.span`
@@ -547,4 +571,26 @@ export const RecipeCalorieBadge = styled.span`
   font-weight: 600;
   padding: 3px 10px;
   white-space: nowrap;
+`;
+
+export const Toast = styled.div<{ $visible?: boolean }>`
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 14px;
+  top: 32px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 500;
+  left: 50%;
+  opacity: ${props => props.$visible ? 1 : 0};
+  padding: 13px 22px;
+  pointer-events: none;
+  position: fixed;
+  transform: ${props => props.$visible
+    ? 'translateX(-50%) translateY(0)'
+    : 'translateX(-50%) translateY(-10px)'};
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: nowrap;
+  z-index: 9999;
 `;

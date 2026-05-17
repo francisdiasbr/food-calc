@@ -26,21 +26,25 @@ export const NUTRIENT_DEFS: NutrientDef[] = [
   { key: 'transFat', label: 'Gordura Trans', unit: 'g', dv: 0 },
   { key: 'monoFat', label: 'Gordura Monoinsaturada', unit: 'g', dv: 0 },
   { key: 'polyFat', label: 'Gordura Poli-insaturada', unit: 'g', dv: 0 },
+  { key: 'omega3', label: 'Ômega-3', unit: 'g', dv: 1 },
   { key: 'cholesterol', label: 'Colesterol', unit: 'mg', dv: 300 },
   // Sódio
   { key: 'sodium', label: 'Sódio', unit: 'mg', dv: 2300 },
   // Vitaminas
-  { key: 'vitaminA', label: 'Vitamina A', unit: 'mcg', dv: 900 },
+  { key: 'vitaminA', label: 'Vitamina A (Retinol)', unit: 'mcg', dv: 900 },
   { key: 'vitaminB1', label: 'Vitamina B1 (Tiamina)', unit: 'mg', dv: 1.2 },
   { key: 'vitaminB2', label: 'Vitamina B2 (Riboflavina)', unit: 'mg', dv: 1.3 },
   { key: 'vitaminB3', label: 'Vitamina B3 (Niacina)', unit: 'mg', dv: 16 },
-  { key: 'vitaminB6', label: 'Vitamina B6', unit: 'mg', dv: 1.7 },
-  { key: 'vitaminB12', label: 'Vitamina B12', unit: 'mcg', dv: 2.4 },
-  { key: 'vitaminC', label: 'Vitamina C', unit: 'mg', dv: 90 },
-  { key: 'vitaminD', label: 'Vitamina D', unit: 'mcg', dv: 20 },
-  { key: 'vitaminE', label: 'Vitamina E', unit: 'mg', dv: 15 },
-  { key: 'vitaminK', label: 'Vitamina K', unit: 'mcg', dv: 120 },
-  { key: 'folate', label: 'Folato', unit: 'mcg', dv: 400 },
+  { key: 'vitaminB5', label: 'Vitamina B5 (Ác. Pantotênico)', unit: 'mg', dv: 5 },
+  { key: 'vitaminB6', label: 'Vitamina B6 (Piridoxina)', unit: 'mg', dv: 1.7 },
+  { key: 'vitaminB7', label: 'Vitamina B7 (Biotina)', unit: 'mcg', dv: 30 },
+  { key: 'vitaminB8', label: 'Vitamina B8 (Colina)', unit: 'mg', dv: 550 },
+  { key: 'vitaminB12', label: 'Vitamina B12 (Cobalamina)', unit: 'mcg', dv: 2.4 },
+  { key: 'vitaminC', label: 'Vitamina C (Ác. Ascórbico)', unit: 'mg', dv: 90 },
+  { key: 'vitaminD', label: 'Vitamina D (Calciferol)', unit: 'mcg', dv: 20 },
+  { key: 'vitaminE', label: 'Vitamina E (Tocoferol)', unit: 'mg', dv: 15 },
+  { key: 'vitaminK', label: 'Vitamina K (Filoquinona)', unit: 'mcg', dv: 120 },
+  { key: 'vitaminB9', label: 'Folato', unit: 'mcg', dv: 400 },
   { key: 'folateFood', label: 'Folato (Alimentos)', unit: 'mcg', dv: 0 },
   { key: 'folicAcid', label: 'Ácido Fólico', unit: 'mcg', dv: 0 },
   // Minerais
@@ -59,11 +63,11 @@ export const NUTRIENT_DEFS: NutrientDef[] = [
 export const NUTRIENT_SECTIONS = [
   {
     title: 'Macronutrientes',
-    keys: ['calories', 'water', 'protein', 'carbs', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'fat', 'saturatedFat', 'transFat', 'monoFat', 'polyFat', 'cholesterol', 'sodium'],
+    keys: ['calories', 'water', 'protein', 'carbs', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'fat', 'saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'cholesterol', 'sodium'],
   },
   {
     title: 'Vitaminas',
-    keys: ['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB6', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folate', 'folateFood', 'folicAcid'],
+    keys: ['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB9', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folateFood', 'folicAcid'],
   },
   {
     title: 'Minerais',

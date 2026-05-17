@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Nutrient } from '../../types';
+import { Nutrient, withCurrentDv } from '../../types';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
+
+const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
 interface Ingredient {
   food: string;
@@ -34,7 +37,7 @@ const RECIPE_CATEGORIES = [
 ];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
@@ -42,12 +45,14 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   for (const nutrients of allNutrients) {
     for (const n of nutrients) {
       const existing = map.get(n.key);
+      const dv = DV_MAP[n.key] ?? 0;
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, percent });
+        const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
+        map.set(n.key, { ...existing, value, dv, percent });
       } else {
-        map.set(n.key, { ...n });
+        const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
+        map.set(n.key, { ...n, dv, percent });
       }
     }
   }
@@ -65,6 +70,7 @@ function RecipeForm() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [perServingIds, setPerServingIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
 
@@ -74,6 +80,7 @@ function RecipeForm() {
   const [instructions, setInstructions] = useState('');
   const [servings, setServings] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
   const [categoryDropdownId, setCategoryDropdownId] = useState<string | null>(null);
 
   const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
@@ -91,7 +98,8 @@ function RecipeForm() {
       try {
         const res = await fetch(`${base}/api/recipes`);
         if (!res.ok) throw new Error('Failed to fetch');
-        setRecipes(await res.json());
+        const data = await res.json();
+        setRecipes(data.map((r: any) => ({ ...r, totalNutrients: withCurrentDv(r.totalNutrients || [], DV_MAP) })));
       } catch {
         setError('Erro ao carregar receitas.');
       } finally {
@@ -148,8 +156,9 @@ function RecipeForm() {
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
-          const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-          return { ...n, value, percent };
+          const dv = DV_MAP[n.key] ?? 0;
+          const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
+          return { ...n, value, dv, percent };
         }),
       };
     }));
@@ -185,7 +194,7 @@ function RecipeForm() {
 
   const getFilteredFavorites = () => {
     const q = searchQuery.trim().toLowerCase();
-    if (q.length < 3) return [];
+    if (!q) return [...favorites].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
     return favorites.filter(f => f.food.toLowerCase().includes(q));
   };
 
@@ -251,6 +260,8 @@ function RecipeForm() {
         setRecipes(prev => [saved, ...prev]);
       }
       closeModal();
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 2500);
     } catch {
       setError('Erro ao salvar receita.');
     } finally {
@@ -286,6 +297,15 @@ function RecipeForm() {
 
   const toggleExpand = (id: string) => {
     setExpandedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const togglePerServing = (id: string) => {
+    setPerServingIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -362,8 +382,8 @@ function RecipeForm() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(e.target.value.trim().length >= 3); }}
-                onFocus={() => { if (searchQuery.trim().length >= 3) setShowDropdown(true); }}
+                onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+                onFocus={() => setShowDropdown(true)}
                 placeholder="Buscar alimento para adicionar..."
                 autoComplete="off"
               />
@@ -437,7 +457,8 @@ function RecipeForm() {
                   <S.NutritionCardBody>
                     {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                       const perServing = { ...n, value: parseFloat((n.value / servings).toFixed(2)) };
-                      perServing.percent = n.dv > 0 ? Math.round((perServing.value / n.dv) * 100) : 0;
+                      const psDv = DV_MAP[n.key] ?? 0;
+                      perServing.percent = psDv > 0 ? Math.round((perServing.value / psDv) * 100) : 0;
                       const isBold = boldKeys.has(n.key);
                       const isIndent = indentKeys.has(n.key);
                       const isFat = redKeys.has(n.key);
@@ -489,6 +510,17 @@ function RecipeForm() {
       ) : (
         recipes.map(recipe => {
           const expanded = expandedIds.has(recipe._id);
+          const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
+          const displayNutrients = isPerServing
+            ? (recipe.totalNutrients ?? []).map(n => {
+                const value = parseFloat((n.value / recipe.servings).toFixed(2));
+                const dv = DV_MAP[n.key] ?? 0;
+                return { ...n, value, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
+              })
+            : (recipe.totalNutrients ?? []);
+          const displayCalories = isPerServing
+            ? Math.round((recipe.totalCalories ?? 0) / recipe.servings)
+            : (recipe.totalCalories ?? 0);
           return (
             <S.RecipeCard key={recipe._id}>
               <S.RecipeHeader onClick={() => toggleExpand(recipe._id)}>
@@ -537,11 +569,29 @@ function RecipeForm() {
                   {recipe.totalNutrients && recipe.totalNutrients.length > 0 && (
                     <S.NutritionCard $highlight>
                       <S.NutritionCardHeader>
-                        <S.NutritionCardTitle>Total da Receita</S.NutritionCardTitle>
-                        <S.NutritionCardCalories>{recipe.totalCalories ?? 0} kcal</S.NutritionCardCalories>
+                        <S.NutritionCardTitle>
+                          {isPerServing ? `Por Porção (1/${recipe.servings})` : 'Total da Receita'}
+                        </S.NutritionCardTitle>
+                        {recipe.servings > 1 && (
+                          <S.ServingToggle>
+                            <S.ServingToggleBtn
+                              $active={!isPerServing}
+                              onClick={(e) => { e.stopPropagation(); if (isPerServing) togglePerServing(recipe._id); }}
+                            >
+                              Receita inteira
+                            </S.ServingToggleBtn>
+                            <S.ServingToggleBtn
+                              $active={isPerServing}
+                              onClick={(e) => { e.stopPropagation(); if (!isPerServing) togglePerServing(recipe._id); }}
+                            >
+                              Por porção
+                            </S.ServingToggleBtn>
+                          </S.ServingToggle>
+                        )}
+                        <S.NutritionCardCalories>{displayCalories} kcal</S.NutritionCardCalories>
                       </S.NutritionCardHeader>
                       <S.NutritionCardBody>
-                        {recipe.totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
+                        {displayNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                           const isBold = boldKeys.has(n.key);
                           const isIndent = indentKeys.has(n.key);
                           const isFat = redKeys.has(n.key);
@@ -583,6 +633,10 @@ function RecipeForm() {
       )}
 
       {modal}
+      {createPortal(
+        <S.Toast $visible={toastVisible}>Receita salva com sucesso!</S.Toast>,
+        document.body
+      )}
     </S.Container>
   );
 }

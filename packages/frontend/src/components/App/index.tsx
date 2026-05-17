@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import DailyTracker from '../DailyTracker/index';
 import HistoryChart from '../HistoryChart/index';
 import FavoritesList from '../FavoritesList/index';
@@ -7,6 +7,8 @@ import RecipeForm from '../RecipeForm/index';
 import BodyTracker from '../BodyTracker/index';
 import Articles from '../Articles/index';
 import Purchases from '../Purchases/index';
+import { FavoriteEntry, withCurrentDv } from '../../types';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
 
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
@@ -32,9 +34,27 @@ function getInitialTab(): Tab {
 
 export { SEARCH_PORTAL_ID };
 
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>(getInitialTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const [favoritesLoading, setFavoritesLoading] = useState(true);
+  const [favoritesError, setFavoritesError] = useState('');
+
+  useEffect(() => {
+    fetch(`${BASE}/api/favorites`)
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then((data: FavoriteEntry[]) => {
+        const dvMap = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
+        const fixed = data.map(f => ({ ...f, nutrients: withCurrentDv(f.nutrients, dvMap) }));
+        fixed.sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
+        setFavorites(fixed);
+      })
+      .catch(() => setFavoritesError('Erro ao carregar favoritos.'))
+      .finally(() => setFavoritesLoading(false));
+  }, []);
 
   function handleTabChange(tab: Tab) {
     setActiveTab(tab);
@@ -75,9 +95,16 @@ function App() {
         </S.MobileMenu>
       </S.TopBar>
       <S.ContentArea>
+        {activeTab === 'favorites' && (
+          <FavoritesList
+            favorites={favorites}
+            loading={favoritesLoading}
+            error={favoritesError}
+            setFavorites={setFavorites}
+          />
+        )}
         {activeTab === 'daily' && <DailyTracker />}
         {activeTab === 'history' && <HistoryChart />}
-        {activeTab === 'favorites' && <FavoritesList />}
         {activeTab === 'meals' && <MealForm />}
         {activeTab === 'recipes' && <RecipeForm />}
         {activeTab === 'corpo' && <BodyTracker />}

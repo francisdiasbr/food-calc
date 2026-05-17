@@ -14,7 +14,7 @@ export const ArticleGrid = styled.div`
 `;
 
 export const ArticleCard = styled.button`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -125,13 +125,13 @@ export const BackButton = styled.button`
 `;
 
 export const ArticleWrapper = styled.article`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   max-width: 760px;
   padding: 24px 20px;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     padding: 40px 48px;
   }
 `;

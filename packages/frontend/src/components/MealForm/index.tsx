@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Nutrient } from '../../types';
+import { Nutrient, withCurrentDv } from '../../types';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
+
+const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
 interface Ingredient {
   food: string;
@@ -27,19 +30,21 @@ interface Meal {
 }
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of allNutrients) {
     for (const n of nutrients) {
       const existing = map.get(n.key);
+      const dv = DV_MAP[n.key] ?? 0;
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, percent });
+        const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
+        map.set(n.key, { ...existing, value, dv, percent });
       } else {
-        map.set(n.key, { ...n });
+        const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
+        map.set(n.key, { ...n, dv, percent });
       }
     }
   }
@@ -77,7 +82,7 @@ function MealForm() {
         const res = await fetch(`${base}/api/meals`);
         if (!res.ok) throw new Error('Failed to fetch');
         const data: Meal[] = await res.json();
-        setMeals(data);
+        setMeals(data.map(m => ({ ...m, totalNutrients: withCurrentDv(m.totalNutrients || [], DV_MAP) })));
       } catch {
         setError('Erro ao carregar refeições.');
       } finally {
@@ -129,7 +134,7 @@ function MealForm() {
 
   const getFilteredFavorites = () => {
     const q = searchQuery.trim().toLowerCase();
-    if (q.length < 3) return [];
+    if (!q) return [...favorites].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
     return favorites.filter(f => f.food.toLowerCase().includes(q));
   };
 
@@ -172,8 +177,9 @@ function MealForm() {
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
-          const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-          return { ...n, value, percent };
+          const dv = DV_MAP[n.key] ?? 0;
+          const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
+          return { ...n, value, dv, percent };
         }),
       };
     }));
@@ -295,9 +301,9 @@ function MealForm() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(e.target.value.trim().length >= 3); }}
-                onFocus={() => { if (searchQuery.trim().length >= 3) setShowDropdown(true); }}
-                placeholder="Buscar alimento (mín. 3 letras)..."
+                onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+                onFocus={() => setShowDropdown(true)}
+                placeholder="Buscar alimento..."
                 autoComplete="off"
               />
               {showDropdown && (() => {
@@ -317,7 +323,7 @@ function MealForm() {
                       );
                     })}
                   </S.Dropdown>
-                ) : searchQuery.trim().length >= 3 ? (
+                ) : searchQuery.trim() ? (
                   <S.Dropdown>
                     <S.DropdownEmpty>Nenhum favorito encontrado</S.DropdownEmpty>
                   </S.Dropdown>

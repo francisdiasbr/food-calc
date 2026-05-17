@@ -58,5 +58,6 @@ const FavoriteFoodSchema = new Schema<IFavoriteFood>(
 );
 
 FavoriteFoodSchema.index({ foodKey: 1, quantityKey: 1 }, { unique: true });
+FavoriteFoodSchema.index({ updatedAt: -1 });
 
 export const FavoriteFood = mongoose.model<IFavoriteFood>('FavoriteFood', FavoriteFoodSchema);

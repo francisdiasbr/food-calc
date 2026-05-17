@@ -22,7 +22,7 @@ export const MainFields = styled.div`
   grid-template-columns: 1fr;
   margin-bottom: 20px;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     grid-template-columns: 1fr 1fr;
   }
 `;
@@ -111,7 +111,7 @@ export const SectionContent = styled.div<{ $expanded: boolean }>`
   grid-template-columns: 1fr;
   padding: 8px 0;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     grid-template-columns: 1fr 1fr;
   }
 

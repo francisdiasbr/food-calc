@@ -1060,3 +1060,9 @@ export const NutrientEditActions = styled.div`
   margin-top: 14px;
   padding-top: 10px;
 `;
+
+export const QtyError = styled.p`
+  color: #dc2626;
+  font-size: 0.72rem;
+  margin: 4px 0 0;
+`;

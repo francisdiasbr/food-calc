@@ -11,7 +11,17 @@ export const NUTRI_SCORE_CATEGORIES = new Set([
 
 // --- IND (in natura) ---
 
-const IND_KEYS = new Set(['vitaminA', 'vitaminC', 'calcium', 'iron', 'magnesium', 'fiber', 'potassium']);
+const IND_KEYS = new Set([
+  // Vitaminas (14)
+  'vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6',
+  'vitaminB7', 'vitaminB8', 'vitaminB9', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK',
+  // Macrominerais (4)
+  'calcium', 'phosphorus', 'magnesium', 'potassium',
+  // Microminerais (5)
+  'iron', 'zinc', 'copper', 'manganese', 'selenium',
+  // Fibra (1)
+  'fiber',
+]);
 
 export function calculateNutriScore(nutrients: Nutrient[]): number {
   const kcal = nutrients.find(n => n.key === 'calories')?.value ?? 0;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as S from './styles';
 
-type ArticleId = 'nutriscore' | 'ind' | 'nova' | 'vitamins' | 'vitamin-structures' | 'minerals' | 'manga';
+type ArticleId = 'nutriscore' | 'ind' | 'nova' | 'vitamins' | 'vitamin-structures' | 'minerals' | 'manga' | 'quantities';
 
 const NUTRI_SEGMENTS = [
   { grade: 'A', color: '#2e7d32', light: '#c8e6c9', label: 'Ótimo' },
@@ -152,27 +152,48 @@ function ArticleIND() {
       <S.Section>
         <S.H2>A fórmula</S.H2>
         <S.FormulaBox>
-          IND = ( Σ %IDR dos nutrientes-chave ÷ kcal ) × 100
+          IND = ( Σ %IDR de todos os micronutrientes ÷ kcal ) × 100
         </S.FormulaBox>
         <S.P>
-          Os percentuais da Ingestão Diária Recomendada (IDR) são calculados a partir dos valores brutos de cada nutriente — não dos valores arredondados do rótulo — garantindo que porções diferentes do mesmo alimento resultem no mesmo score.
+          Os percentuais da Ingestão Diária Recomendada (IDR) são calculados a partir dos valores brutos de cada nutriente — não dos valores arredondados do rótulo — garantindo que porções diferentes do mesmo alimento resultem no mesmo score. Apenas nutrientes com IDR definida entram no somatório; nutrientes sem IDR (como água e colesterol) são ignorados.
         </S.P>
       </S.Section>
 
       <S.Section>
-        <S.H2>Nutrientes utilizados (7 no total)</S.H2>
+        <S.H2>Nutrientes utilizados (24 no total)</S.H2>
         <S.Table>
           <thead>
             <tr><th>Nutriente</th><th>IDR de referência</th><th>Por quê?</th></tr>
           </thead>
           <tbody>
-            <tr><td>Vitamina A</td><td>900 mcg</td><td>Visão, imunidade, crescimento celular</td></tr>
-            <tr><td>Vitamina C</td><td>90 mg</td><td>Antioxidante, colágeno, absorção de ferro</td></tr>
+            <tr><td colSpan={3}><strong>Vitaminas (14)</strong></td></tr>
+            <tr><td>Vitamina A (Retinol)</td><td>900 mcg</td><td>Visão, imunidade, crescimento celular</td></tr>
+            <tr><td>Vitamina B1 (Tiamina)</td><td>1,2 mg</td><td>Metabolismo energético, função nervosa</td></tr>
+            <tr><td>Vitamina B2 (Riboflavina)</td><td>1,3 mg</td><td>Produção de energia, saúde da pele</td></tr>
+            <tr><td>Vitamina B3 (Niacina)</td><td>16 mg</td><td>Metabolismo celular, reparo do DNA</td></tr>
+            <tr><td>Vitamina B5 (Ác. Pantotênico)</td><td>5 mg</td><td>Síntese de hormônios, metabolismo de gorduras</td></tr>
+            <tr><td>Vitamina B6 (Piridoxina)</td><td>1,7 mg</td><td>Síntese de neurotransmissores, imunidade</td></tr>
+            <tr><td>Vitamina B7 (Biotina)</td><td>30 mcg</td><td>Metabolismo de carboidratos, gorduras e proteínas</td></tr>
+            <tr><td>Vitamina B8 (Colina)</td><td>550 mg</td><td>Função hepática, memória, estrutura celular</td></tr>
+            <tr><td>Vitamina B9 (Folato)</td><td>400 mcg</td><td>Síntese de DNA, prevenção de defeitos no tubo neural</td></tr>
+            <tr><td>Vitamina B12 (Cobalamina)</td><td>2,4 mcg</td><td>Formação de glóbulos vermelhos, função neurológica</td></tr>
+            <tr><td>Vitamina C (Ác. Ascórbico)</td><td>90 mg</td><td>Antioxidante, colágeno, absorção de ferro</td></tr>
+            <tr><td>Vitamina D (Calciferol)</td><td>20 mcg</td><td>Absorção de cálcio, imunidade, saúde óssea</td></tr>
+            <tr><td>Vitamina E (Tocoferol)</td><td>15 mg</td><td>Proteção celular contra oxidação</td></tr>
+            <tr><td>Vitamina K (Filoquinona)</td><td>120 mcg</td><td>Coagulação sanguínea, saúde óssea</td></tr>
+            <tr><td colSpan={3}><strong>Macrominerais (4)</strong></td></tr>
             <tr><td>Cálcio</td><td>1000 mg</td><td>Saúde óssea, contração muscular</td></tr>
-            <tr><td>Ferro</td><td>18 mg</td><td>Transporte de oxigênio, prevenção de anemia</td></tr>
+            <tr><td>Fósforo</td><td>1250 mg</td><td>Saúde óssea, metabolismo energético (ATP)</td></tr>
             <tr><td>Magnésio</td><td>400 mg</td><td>Função muscular, sistema nervoso, energia</td></tr>
-            <tr><td>Fibra Alimentar</td><td>25 g</td><td>Saúde intestinal, saciedade, glicemia</td></tr>
             <tr><td>Potássio</td><td>3500 mg</td><td>Pressão arterial, função cardíaca</td></tr>
+            <tr><td colSpan={3}><strong>Microminerais (5)</strong></td></tr>
+            <tr><td>Ferro</td><td>18 mg</td><td>Transporte de oxigênio, prevenção de anemia</td></tr>
+            <tr><td>Zinco</td><td>11 mg</td><td>Imunidade, cicatrização, síntese de proteínas</td></tr>
+            <tr><td>Cobre</td><td>0,9 mg</td><td>Formação de hemoglobina, função antioxidante</td></tr>
+            <tr><td>Manganês</td><td>2,3 mg</td><td>Metabolismo ósseo e energético</td></tr>
+            <tr><td>Selênio</td><td>55 mcg</td><td>Proteção antioxidante, função da tireoide</td></tr>
+            <tr><td colSpan={3}><strong>Fibra (1)</strong></td></tr>
+            <tr><td>Fibra Alimentar</td><td>25 g</td><td>Saúde intestinal, saciedade, controle glicêmico</td></tr>
           </tbody>
         </S.Table>
       </S.Section>
@@ -1188,6 +1209,15 @@ const ARTICLES = [
     tags: ['Frutas', 'Manga', 'Vitaminas', 'Comparativo'],
     readTime: '4 min',
   },
+  {
+    id: 'quantities' as ArticleId,
+    icon: '⚖️',
+    title: 'Como funciona a alteração de quantidade',
+    subtitle: 'Regras de escalonamento proporcional de nutrientes',
+    description: 'Entenda como o food-calc recalcula nutrientes ao alterar a quantidade de um favorito — e por que misturar unidades (g com "1 unidade") produz resultados incorretos.',
+    tags: ['Quantidades', 'Nutrientes', 'Escalonamento'],
+    readTime: '2 min',
+  },
 ];
 
 function ArticleNOVA() {
@@ -1493,6 +1523,92 @@ function ArticleManga() {
   );
 }
 
+function ArticleQuantities() {
+  return (
+    <S.ArticleWrapper>
+      <S.ArticleTitle>Como funciona a alteração de quantidade</S.ArticleTitle>
+      <S.P><em>Regras de escalonamento proporcional de nutrientes</em></S.P>
+
+      <S.Section>
+        <S.H2>A lógica por trás do cálculo</S.H2>
+        <S.P>
+          Quando você altera a quantidade de um favorito, o food-calc <strong>recalcula todos os nutrientes proporcionalmente</strong>. A fórmula é simples:
+        </S.P>
+        <S.FormulaBox>
+          ratio = novo número ÷ número original{'\n'}
+          nutriente novo = nutriente original × ratio
+        </S.FormulaBox>
+        <S.P>
+          O sistema extrai o número da string de quantidade e usa a unidade para garantir que a conversão seja válida. Se as unidades forem incompatíveis, o cálculo é bloqueado e uma mensagem de erro é exibida.
+        </S.P>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Unidades reconhecidas e conversões automáticas</S.H2>
+        <S.Table>
+          <thead>
+            <tr><th>Tipo</th><th>Unidades aceitas</th><th>Base interna</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Peso</strong></td><td>g, grama, gramas, kg, mg</td><td>gramas (g)</td></tr>
+            <tr><td><strong>Volume</strong></td><td>ml, l, litro, litros, cl</td><td>mililitros (ml)</td></tr>
+            <tr><td><strong>Contagem</strong></td><td>número puro, "1 unidade", "2 fatias", etc.</td><td>o número extraído</td></tr>
+          </tbody>
+        </S.Table>
+        <S.P>
+          Conversões dentro do mesmo tipo funcionam automaticamente: <code>100g → 200g</code> dobra os nutrientes; <code>0,5kg → 1kg</code> também.
+        </S.P>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>O que funciona e o que não funciona</S.H2>
+        <S.Table>
+          <thead>
+            <tr><th>Original</th><th>Novo</th><th>Resultado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>100g</td><td>200g</td><td>✅ ratio 2× — correto</td></tr>
+            <tr><td>100g</td><td>0,5kg</td><td>✅ ratio 5× — correto (500g ÷ 100g)</td></tr>
+            <tr><td>200ml</td><td>1l</td><td>✅ ratio 5× — correto (1000ml ÷ 200ml)</td></tr>
+            <tr><td>1</td><td>0,5</td><td>✅ ratio 0,5× — correto</td></tr>
+            <tr><td>1</td><td>200g</td><td>❌ tipos incompatíveis — bloqueado</td></tr>
+            <tr><td>100g</td><td>1</td><td>❌ tipos incompatíveis — bloqueado</td></tr>
+            <tr><td>200ml</td><td>100g</td><td>❌ tipos incompatíveis — bloqueado</td></tr>
+          </tbody>
+        </S.Table>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Como lidar com alimentos salvos por "unidade"</S.H2>
+        <S.P>
+          Alimentos buscados no Edamam frequentemente chegam com quantidade <strong>"1"</strong> (1 unidade inteira — ex: 1 abacaxi, 1 banana). Para esses alimentos, use sempre contagem como referência:
+        </S.P>
+        <S.Callout>
+          Se o abacaxi está salvo como <strong>"1"</strong> (≈ 453 kcal por abacaxi inteiro), para registrar meio abacaxi use <strong>"0,5"</strong> — não "200g", pois isso seria interpretado como 200 abacaxis.
+        </S.Callout>
+        <S.P>
+          A forma correta de registrar por peso é salvar uma nova quantidade com a mesma unidade: busque o alimento na aba <strong>Info Nutricional</strong> e favorite-o com a quantidade em gramas (ex: "100g").
+        </S.P>
+      </S.Section>
+
+      <S.Divider />
+
+      <S.Section>
+        <S.H2>Invariância de unidade dentro do mesmo tipo</S.H2>
+        <S.P>
+          Qualquer alteração dentro do mesmo tipo de unidade é segura. O sistema normaliza internamente — você pode mudar de <code>g</code> para <code>kg</code> sem perda de precisão, pois ambos são convertidos para gramas antes de calcular o ratio.
+        </S.P>
+      </S.Section>
+    </S.ArticleWrapper>
+  );
+}
+
 function Articles() {
   const [selected, setSelected] = useState<ArticleId | null>(null);
 
@@ -1515,6 +1631,8 @@ function Articles() {
             ? <ArticleMinerals />
             : selected === 'manga'
             ? <ArticleManga />
+            : selected === 'quantities'
+            ? <ArticleQuantities />
             : <ArticleVitaminStructures />
           }
         </div>

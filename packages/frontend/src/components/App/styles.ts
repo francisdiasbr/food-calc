@@ -25,7 +25,7 @@ export const TopBarInner = styled.div`
   gap: 8px;
   padding: 10px 16px;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     align-items: center;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -68,7 +68,7 @@ export const HamburgerButton = styled.button`
     width: 22px;
   }
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: none;
   }
 `;
@@ -79,7 +79,7 @@ export const TabBar = styled.nav`
   justify-content: center;
   justify-self: end;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: flex;
     flex-wrap: wrap;
   }
@@ -113,7 +113,7 @@ export const MobileMenu = styled.div<{ $open: boolean }>`
   display: ${props => props.$open ? 'flex' : 'none'};
   flex-direction: column;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     display: none;
   }
 `;
@@ -148,7 +148,7 @@ export const SearchPortal = styled.div`
   flex: 1;
   justify-content: center;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     padding: 0 16px 2px;
   }
 `;

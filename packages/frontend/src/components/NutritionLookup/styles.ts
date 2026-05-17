@@ -18,7 +18,7 @@ export const SearchForm = styled.form`
   justify-content: center;
   width: 100%;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     align-items: flex-end;
     width: auto;
   }
@@ -44,7 +44,7 @@ export const InputWrapper = styled.div`
   position: relative;
   width: 100%;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     margin-left: -80px;
     width: 360px;
   }
@@ -131,7 +131,7 @@ export const ResultWithImage = styled.div`
   gap: 20px;
   justify-content: center;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     align-items: flex-start;
     flex-direction: row;
   }
@@ -144,7 +144,7 @@ export const ImagePreview = styled.img`
   max-width: 100%;
   object-fit: contain;
 
-  ${up(bp.sm)} {
+  ${up(bp.md)} {
     max-width: 280px;
   }
 `;

@@ -349,10 +349,10 @@ export const NutritionCardBody = styled.div`
   padding: 8px 14px;
 `;
 
-export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
+export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean; $red?: boolean; $green?: boolean }>`
   align-items: baseline;
   border-top: 1px solid #EDE7F5;
-  color: #334155;
+  color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#334155'};
   display: flex;
   font-size: 0.8rem;
   font-weight: ${props => props.$bold ? '600' : '400'};
@@ -365,7 +365,7 @@ export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
   }
 
   span:last-child {
-    color: #64748b;
+    color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#64748b'};
     white-space: nowrap;
   }
 `;
