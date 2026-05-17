@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import DailyTracker from '../DailyTracker/index';
 import HistoryChart from '../HistoryChart/index';
 import FavoritesList from '../FavoritesList/index';
@@ -11,32 +12,23 @@ import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
 
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
-const STORAGE_KEY = 'food-calc-active-tab';
-
-type Tab = 'favorites' | 'daily' | 'history' | 'meals' | 'recipes' | 'articles' | 'purchases';
-const VALID_TABS: Tab[] = ['favorites', 'daily', 'history', 'meals', 'recipes', 'articles', 'purchases'];
-
-const TAB_LABELS: { id: Tab; label: string }[] = [
-  { id: 'favorites', label: 'Alimentos' },
-  { id: 'daily', label: 'Diário' },
-  { id: 'history', label: 'Histórico' },
-  { id: 'recipes', label: 'Receitas' },
-  { id: 'meals', label: 'Refeições' },
-  { id: 'articles', label: 'Artigos' },
-  { id: 'purchases', label: 'Compras' },
-];
-
-function getInitialTab(): Tab {
-  const stored = localStorage.getItem(STORAGE_KEY) as Tab | null;
-  return stored && VALID_TABS.includes(stored) ? stored : 'favorites';
-}
-
 export { SEARCH_PORTAL_ID };
+
+const TABS = [
+  { path: '/alimentos', label: 'Alimentos' },
+  { path: '/diario',    label: 'Diário' },
+  { path: '/historico', label: 'Histórico' },
+  { path: '/receitas',  label: 'Receitas' },
+  { path: '/refeicoes', label: 'Refeições' },
+  { path: '/artigos',   label: 'Artigos' },
+  { path: '/compras',   label: 'Compras' },
+];
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>(getInitialTab);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [favoritesLoading, setFavoritesLoading] = useState(true);
@@ -55,18 +47,19 @@ function App() {
       .finally(() => setFavoritesLoading(false));
   }, []);
 
-  function handleTabChange(tab: Tab) {
-    setActiveTab(tab);
-    localStorage.setItem(STORAGE_KEY, tab);
+  const handleNav = (path: string) => {
+    navigate(path);
     setMobileMenuOpen(false);
-  }
+  };
+
+  const activeTab = TABS.find(t => pathname.startsWith(t.path))?.path ?? '/alimentos';
 
   return (
     <S.AppContainer>
       <S.TopBar>
         <S.TopBarInner>
           <S.TitleRow>
-            <S.Title onClick={() => handleTabChange('favorites')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
+            <S.Title onClick={() => handleNav('/alimentos')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
             <S.HamburgerButton
               onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -78,36 +71,40 @@ function App() {
           </S.TitleRow>
           <S.SearchPortal id={SEARCH_PORTAL_ID} />
           <S.TabBar>
-            {TAB_LABELS.map(({ id, label }) => (
-              <S.Tab key={id} $active={activeTab === id} onClick={() => handleTabChange(id)}>
+            {TABS.map(({ path, label }) => (
+              <S.Tab key={path} $active={activeTab === path} onClick={() => handleNav(path)}>
                 {label}
               </S.Tab>
             ))}
           </S.TabBar>
         </S.TopBarInner>
         <S.MobileMenu $open={mobileMenuOpen}>
-          {TAB_LABELS.map(({ id, label }) => (
-            <S.MobileTab key={id} $active={activeTab === id} onClick={() => handleTabChange(id)}>
+          {TABS.map(({ path, label }) => (
+            <S.MobileTab key={path} $active={activeTab === path} onClick={() => handleNav(path)}>
               {label}
             </S.MobileTab>
           ))}
         </S.MobileMenu>
       </S.TopBar>
       <S.ContentArea>
-        {activeTab === 'favorites' && (
-          <FavoritesList
-            favorites={favorites}
-            loading={favoritesLoading}
-            error={favoritesError}
-            setFavorites={setFavorites}
-          />
-        )}
-        {activeTab === 'daily' && <DailyTracker />}
-        {activeTab === 'history' && <HistoryChart />}
-        {activeTab === 'meals' && <MealForm />}
-        {activeTab === 'recipes' && <RecipeForm />}
-        {activeTab === 'articles' && <Articles />}
-        {activeTab === 'purchases' && <Purchases />}
+        <Routes>
+          <Route path="/" element={<Navigate to="/alimentos" replace />} />
+          <Route path="/alimentos" element={
+            <FavoritesList
+              favorites={favorites}
+              loading={favoritesLoading}
+              error={favoritesError}
+              setFavorites={setFavorites}
+            />
+          } />
+          <Route path="/diario"    element={<DailyTracker />} />
+          <Route path="/historico" element={<HistoryChart />} />
+          <Route path="/receitas"  element={<RecipeForm />} />
+          <Route path="/refeicoes" element={<MealForm />} />
+          <Route path="/artigos"   element={<Articles />} />
+          <Route path="/compras"   element={<Purchases />} />
+          <Route path="*"          element={<Navigate to="/alimentos" replace />} />
+        </Routes>
       </S.ContentArea>
     </S.AppContainer>
   );

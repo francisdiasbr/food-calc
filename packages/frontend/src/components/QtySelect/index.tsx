@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
@@ -31,19 +32,19 @@ const Chevron = styled.span<{ $open?: boolean }>`
   transform: rotate(${props => props.$open ? '180deg' : '0deg'});
 `;
 
-const Dropdown = styled.div`
+const Dropdown = styled.div<{ $top: number; $left: number }>`
   background: white;
   border: 1px solid #E0D8EC;
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  left: ${props => props.$left}px;
   max-height: 240px;
   min-width: 120px;
   overflow-y: auto;
   padding: 4px 0;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 200;
+  position: fixed;
+  top: ${props => props.$top}px;
+  z-index: 9999;
 `;
 
 const Option = styled.div<{ $active?: boolean; $special?: boolean }>`
@@ -101,6 +102,8 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
   const [customMode, setCustomMode] = useState(false);
   const [customValue, setCustomValue] = useState('');
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
   useEffect(() => {
     if (!open) { onCancel(); return; }
@@ -112,6 +115,12 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [open, onCancel]);
+
+  useEffect(() => {
+    if (!open || !triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    setDropdownPos({ top: rect.bottom + 4, left: rect.left });
+  }, [open]);
 
   if (customMode) {
     return (
@@ -131,12 +140,12 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
 
   return (
     <Wrapper ref={wrapperRef}>
-      <Trigger $open={open} onClick={() => setOpen(o => !o)}>
+      <Trigger ref={triggerRef} $open={open} onClick={() => setOpen(o => !o)}>
         {quantity}
         <Chevron $open={open}>▼</Chevron>
       </Trigger>
-      {open && (
-        <Dropdown>
+      {open && createPortal(
+        <Dropdown $top={dropdownPos.top} $left={dropdownPos.left}>
           {getPresets(quantity).map(p => (
             <Option key={p} $active={p === quantity} onMouseDown={() => { setOpen(false); onSelect(p); }}>
               {p}
@@ -145,7 +154,8 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
           <Option $special onMouseDown={() => { setOpen(false); setCustomMode(true); }}>
             Outro...
           </Option>
-        </Dropdown>
+        </Dropdown>,
+        document.body
       )}
     </Wrapper>
   );

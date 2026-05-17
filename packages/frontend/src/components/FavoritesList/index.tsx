@@ -244,6 +244,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const mobileCatRef = useRef<HTMLDivElement>(null);
   const [showManualForm, setShowManualForm] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoPhase, setPhotoPhase] = useState<'parse' | 'result' | null>(null);
   const [photoError, setPhotoError] = useState('');
   const [photoInitialValues, setPhotoInitialValues] = useState<{ composition?: string; food?: string; foodImage?: string; nutrients?: Record<string, number>; quantity?: string } | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -718,6 +719,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     setPhotoError('');
     setPhotoLoading(true);
+    setPhotoPhase('parse');
 
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
@@ -736,9 +738,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       if (!uploadRes.ok) throw new Error('Erro ao enviar imagem.');
 
       const { id } = await uploadRes.json();
+      setPhotoPhase('result');
 
-      // Poll until Claude Code submits the result (max 90s)
-      const deadline = Date.now() + 90_000;
+      // Poll until Claude Code submits the result (max 5min)
+      const deadline = Date.now() + 300_000;
       const poll = async (): Promise<void> => {
         if (Date.now() > deadline) throw new Error('Tempo esgotado.');
         const r = await fetch(`${base}/api/parse-nutrition-label/${id}/result`);
@@ -751,15 +754,18 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         setPhotoInitialValues({ composition: data.composition, food: data.food, foodImage: data.foodImage, nutrients: data.nutrients, quantity: data.quantity });
         setShowManualForm(true);
         setPhotoLoading(false);
+        setPhotoPhase(null);
       };
 
       poll().catch(() => {
         setPhotoError('Não foi possível processar a foto. Tente novamente.');
         setPhotoLoading(false);
+        setPhotoPhase(null);
       });
     } catch {
       setPhotoError('Não foi possível enviar a imagem.');
       setPhotoLoading(false);
+      setPhotoPhase(null);
     }
   };
 
@@ -833,7 +839,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         onChange={handlePhotoSelect}
       />
       <S.PhotoButton type="button" onClick={() => !photoLoading && photoInputRef.current?.click()} disabled={photoLoading} title={photoLoading ? 'Aguardando Claude Code processar a foto...' : 'Inserir via foto de tabela nutricional'}>
-        {photoLoading ? 'Aguardando...' : '📷'}
+        {photoPhase === 'parse' ? 'Aguardando o parse...' : photoPhase === 'result' ? 'Aguardando o resultado...' : '📷'}
       </S.PhotoButton>
     </NL.SearchForm>
   );
