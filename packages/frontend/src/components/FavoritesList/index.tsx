@@ -12,8 +12,8 @@ import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
 
 const CATEGORIES = [
-  'Bebidas', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
-  'Industrializado', 'Laticínios', 'Não categorizado', 'Proteínas', 'Receitas', 'Refinados', 'Vegetais',
+  'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Farinhas', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
+  'Industrializado', 'Laticínios', 'Legumes', 'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Receitas', 'Pães', 'Suplementos', 'Vegetais',
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
@@ -240,6 +240,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
+  const [mobileCatOpen, setMobileCatOpen] = useState(false);
+  const mobileCatRef = useRef<HTMLDivElement>(null);
   const [showManualForm, setShowManualForm] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoError, setPhotoError] = useState('');
@@ -288,6 +290,18 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     document.addEventListener('click', handleClick);
     return () => document.removeEventListener('click', handleClick);
   }, [categoryDropdownKey]);
+
+  // Close mobile category dropdown on outside click
+  useEffect(() => {
+    if (!mobileCatOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (mobileCatRef.current && !mobileCatRef.current.contains(e.target as Node)) {
+        setMobileCatOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [mobileCatOpen]);
 
   const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
 
@@ -1100,14 +1114,25 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                 )}
               </S.FilterBar>
               {!filterTerm && (
-                <S.MobileCategorySelect
-                  value={effectiveCategory ?? ''}
-                  onChange={e => { setSelectedCategory(e.target.value); setTableFilter(''); }}
-                >
-                  {sections.map(({ category, items }) => (
-                    <option key={category} value={category}>{category} ({items.length})</option>
-                  ))}
-                </S.MobileCategorySelect>
+                <S.MobileCategoryWrapper ref={mobileCatRef}>
+                  <S.MobileCategoryButton $open={mobileCatOpen} onClick={() => setMobileCatOpen(o => !o)}>
+                    <span>{effectiveCategory ?? sections[0]?.category ?? 'Categoria'}</span>
+                    <S.MobileCategoryChevron $open={mobileCatOpen}>▼</S.MobileCategoryChevron>
+                  </S.MobileCategoryButton>
+                  {mobileCatOpen && (
+                    <S.MobileCategoryDropdown>
+                      {sections.map(({ category, items }) => (
+                        <S.MobileCategoryOption
+                          key={category}
+                          $active={category === effectiveCategory}
+                          onClick={() => { setSelectedCategory(category); setTableFilter(''); setMobileCatOpen(false); }}
+                        >
+                          {category} ({items.length})
+                        </S.MobileCategoryOption>
+                      ))}
+                    </S.MobileCategoryDropdown>
+                  )}
+                </S.MobileCategoryWrapper>
               )}
             </S.FilterGroup>
             {displayItems.length === 0 ? (

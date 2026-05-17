@@ -237,6 +237,7 @@ export const RecipeCard = styled.div`
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
 `;
 
 export const RecipeHeader = styled.div`
@@ -248,7 +249,7 @@ export const RecipeHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #f5f3f8;
+    background: #d6f5e8;
   }
 `;
 
@@ -494,7 +495,7 @@ export const DropdownItem = styled.li`
   transition: background 0.15s;
 
   &:hover {
-    background: #EDE7F5;
+    background: #d6f5e8;
   }
 `;
 
@@ -558,7 +559,7 @@ export const CategoryOption = styled.div<{ $active?: boolean }>`
   transition: background 0.15s;
 
   &:hover {
-    background: #EDE7F5;
+    background: #d6f5e8;
   }
 `;
 

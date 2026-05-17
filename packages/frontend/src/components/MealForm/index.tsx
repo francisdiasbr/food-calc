@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import QtySelect from '../QtySelect/index.js';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
@@ -154,26 +155,21 @@ function MealForm() {
     setIngredients(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleQtySubmit = (index: number) => {
+  const handleQtySubmit = (index: number, override?: string) => {
     const ing = ingredients[index];
+    const newQty = override ?? editQtyValue;
     const oldMatch = ing.quantity.match(/(\d+(?:\.\d+)?)/);
-    const newMatch = editQtyValue.match(/(\d+(?:\.\d+)?)/);
-    if (!oldMatch || !newMatch) {
-      setEditingQtyIndex(null);
-      return;
-    }
+    const newMatch = newQty.match(/(\d+(?:\.\d+)?)/);
+    if (!oldMatch || !newMatch) { setEditingQtyIndex(null); return; }
     const oldNum = parseFloat(oldMatch[1]);
     const newNum = parseFloat(newMatch[1]);
-    if (oldNum === 0 || newNum === oldNum) {
-      setEditingQtyIndex(null);
-      return;
-    }
+    if (oldNum === 0 || newNum === oldNum) { setEditingQtyIndex(null); return; }
     const ratio = newNum / oldNum;
     setIngredients(prev => prev.map((item, i) => {
       if (i !== index) return item;
       return {
         ...item,
-        quantity: editQtyValue,
+        quantity: newQty,
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
@@ -276,13 +272,10 @@ function MealForm() {
                 <S.SelectedItemInfo>
                   <S.SelectedItemName>{ing.food}</S.SelectedItemName>
                   {editingQtyIndex === i ? (
-                    <S.EditQtyInput
-                      type="text"
-                      value={editQtyValue}
-                      onChange={(e) => setEditQtyValue(e.target.value)}
-                      onBlur={() => handleQtySubmit(i)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQtySubmit(i); } }}
-                      autoFocus
+                    <QtySelect
+                      quantity={ing.quantity}
+                      onSelect={(qty) => handleQtySubmit(i, qty)}
+                      onCancel={() => setEditingQtyIndex(null)}
                     />
                   ) : (
                     <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); }}>

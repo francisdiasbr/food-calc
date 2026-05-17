@@ -72,6 +72,51 @@ export const DateNavToday = styled.button`
   }
 `;
 
+/* --- Week Strip --- */
+
+export const WeekStrip = styled.div`
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  width: 100%;
+`;
+
+export const WeekDayBtn = styled.button<{ $active?: boolean; $today?: boolean; $future?: boolean }>`
+  align-items: center;
+  background: ${props => props.$active ? '#C05470' : 'transparent'};
+  border: 1.5px solid ${props => props.$active ? '#C05470' : props.$today ? '#C05470' : '#E0D8EC'};
+  border-radius: 12px;
+  color: ${props => props.$active ? '#fff' : props.$future ? '#C8BDD8' : '#1e293b'};
+  cursor: ${props => props.$future ? 'default' : 'pointer'};
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-family: inherit;
+  font-size: 0.65rem;
+  font-weight: ${props => props.$active ? '700' : '400'};
+  gap: 2px;
+  max-width: 52px;
+  padding: 6px 4px;
+  text-align: center;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover:not(:disabled) {
+    background: ${props => props.$active ? '#A84560' : '#FBF0F3'};
+    border-color: ${props => props.$active ? '#A84560' : '#C05470'};
+  }
+`;
+
+export const WeekDayName = styled.span`
+  font-size: 0.6rem;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+`;
+
+export const WeekDayNum = styled.span`
+  font-size: 0.9rem;
+  font-weight: 600;
+`;
+
 /* --- Day Summary --- */
 
 export const DaySummary = styled.div`
@@ -181,8 +226,9 @@ export const Dropdown = styled.ul`
   z-index: 50;
 `;
 
-export const DropdownItem = styled.li`
+export const DropdownItem = styled.li<{ $highlighted?: boolean }>`
   align-items: center;
+  background: ${props => props.$highlighted ? '#EDE7F5' : 'transparent'};
   cursor: pointer;
   display: flex;
   font-size: 0.85rem;
@@ -283,6 +329,21 @@ export const EntryQty = styled.span`
 
 export const EntryQtyForm = styled.form`
   flex-shrink: 0;
+`;
+
+export const EntryQtySelect = styled.select`
+  background: white;
+  border: 1px solid #EFBDCA;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 2px 4px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
 `;
 
 export const EntryQtyInput = styled.input`

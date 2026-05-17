@@ -11,7 +11,7 @@ export interface ScoreResult {
 }
 
 export const NUTRI_SCORE_CATEGORIES = new Set([
-  'Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Refinados',
+  'Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Pães', 'Farinhas',
 ]);
 
 // --- IND (in natura) ---

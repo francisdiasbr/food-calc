@@ -24,7 +24,7 @@ function ArticleNutriScore() {
     <S.ArticleWrapper>
       <S.ArticleTitle>Nutri-Score: como classificar alimentos industrializados</S.ArticleTitle>
       <S.ArticleTagRow>
-        {['Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Refinados'].map(t => (
+        {['Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Pães'].map(t => (
           <S.Tag key={t}>{t}</S.Tag>
         ))}
       </S.ArticleTagRow>
@@ -35,7 +35,7 @@ function ArticleNutriScore() {
           O Nutri-Score é um sistema de rotulagem nutricional frontal desenvolvido na Europa que classifica alimentos de <strong>A</strong> (mais saudável) a <strong>E</strong> (menos saudável). Ele foi criado para ajudar consumidores a comparar rapidamente o valor nutricional de produtos industrializados no ponto de venda.
         </S.P>
         <S.P>
-          No food-calc, o Nutri-Score é aplicado automaticamente a alimentos das categorias <strong>Industrializado, Fast Food, Doces, Bebidas</strong> e <strong>Refinados</strong>.
+          No food-calc, o Nutri-Score é aplicado automaticamente a alimentos das categorias <strong>Industrializado, Fast Food, Doces, Bebidas</strong> e <strong>Pães</strong>.
         </S.P>
       </S.Section>
 
@@ -1240,7 +1240,7 @@ function ArticleNOVA() {
             <tr><th>Categoria</th><th>Score usado</th></tr>
           </thead>
           <tbody>
-            <tr><td>Industrializado, Fast Food, Doces, Bebidas, Refinados</td><td>Nutri-Score (A–E)</td></tr>
+            <tr><td>Industrializado, Fast Food, Doces, Bebidas, Pães</td><td>Nutri-Score (A–E)</td></tr>
             <tr><td>Qualquer outra categoria</td><td>IND</td></tr>
           </tbody>
         </S.Table>

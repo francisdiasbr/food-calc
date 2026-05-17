@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import QtySelect from '../QtySelect/index.js';
+import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
@@ -33,7 +35,8 @@ interface Recipe {
 }
 
 const RECIPE_CATEGORIES = [
-  'Doces Fit', 'Salgados Fit', 'Doces', 'Basics',
+  'Acompanhamentos', 'Basics', 'Café da manhã', 'Doces', 'Doces Fit', 'Lanche elaborado',
+  'Lanche rápido', 'Prato principal', 'Salgados Fit', 'Sobremesa',
 ];
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
@@ -139,10 +142,11 @@ function RecipeForm() {
     return () => { document.body.style.overflow = ''; };
   }, [showModal]);
 
-  const handleQtySubmit = (index: number) => {
+  const handleQtySubmit = (index: number, override?: string) => {
     const ing = ingredients[index];
+    const newQty = override ?? editQtyValue;
     const oldMatch = ing.quantity.match(/(\d+(?:\.\d+)?)/);
-    const newMatch = editQtyValue.match(/(\d+(?:\.\d+)?)/);
+    const newMatch = newQty.match(/(\d+(?:\.\d+)?)/);
     if (!oldMatch || !newMatch) { setEditingQtyIndex(null); return; }
     const oldNum = parseFloat(oldMatch[1]);
     const newNum = parseFloat(newMatch[1]);
@@ -152,7 +156,7 @@ function RecipeForm() {
       if (i !== index) return item;
       return {
         ...item,
-        quantity: editQtyValue,
+        quantity: newQty,
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
@@ -336,17 +340,13 @@ function RecipeForm() {
 
           <S.FormGroup>
             <label htmlFor="recipe-category">Categoria</label>
-            <select
+            <CustomSelect
               id="recipe-category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              style={{ border: '1px solid #cbd5e1', borderRadius: 8, fontFamily: 'inherit', fontSize: '0.9rem', padding: '10px 14px' }}
-            >
-              <option value="">Sem categoria</option>
-              {RECIPE_CATEGORIES.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
+              onChange={setCategory}
+              placeholder="Sem categoria"
+              options={RECIPE_CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+            />
           </S.FormGroup>
 
           <S.FormGroup>
@@ -357,13 +357,10 @@ function RecipeForm() {
                 <S.SelectedItemInfo>
                   <S.SelectedItemName>{ing.food}</S.SelectedItemName>
                   {editingQtyIndex === i ? (
-                    <S.EditQtyInput
-                      type="text"
-                      value={editQtyValue}
-                      onChange={(e) => setEditQtyValue(e.target.value)}
-                      onBlur={() => handleQtySubmit(i)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQtySubmit(i); } }}
-                      autoFocus
+                    <QtySelect
+                      quantity={ing.quantity}
+                      onSelect={(qty) => handleQtySubmit(i, qty)}
+                      onCancel={() => setEditingQtyIndex(null)}
                     />
                   ) : (
                     <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); }}>

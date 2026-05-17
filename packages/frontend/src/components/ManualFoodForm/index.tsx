@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
 
 interface FavoriteEntry {
@@ -17,8 +18,8 @@ interface FavoriteEntry {
 }
 
 const CATEGORIES = [
-  'Bebidas', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
-  'Industrializado', 'Laticínios', 'Não categorizado', 'Proteínas', 'Refinados', 'Vegetais',
+  'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Farinhas', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
+  'Industrializado', 'Laticínios', 'Legumes', 'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Pães', 'Suplementos', 'Vegetais',
 ];
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
@@ -169,16 +170,13 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
           </S.FieldGroup>
           <S.FieldGroup>
             <label htmlFor="manual-category">Categoria</label>
-            <select
+            <CustomSelect
               id="manual-category"
               value={category}
-              onChange={e => setCategory(e.target.value)}
-            >
-              <option value="">Automática</option>
-              {CATEGORIES.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
+              onChange={setCategory}
+              placeholder="Automática"
+              options={CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+            />
           </S.FieldGroup>
         </S.MainFields>
 

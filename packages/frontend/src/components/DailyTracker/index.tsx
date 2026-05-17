@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import QtySelect from '../QtySelect/index.js';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
@@ -149,6 +150,8 @@ function formatDateLabel(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
+let suggestionsCache: SuggestionItem[] | null = null;
+
 function DailyTracker() {
   const [entries, setEntries] = useState<DailyMealEntry[]>([]);
   const [loadingEntries, setLoadingEntries] = useState(true);
@@ -159,7 +162,8 @@ function DailyTracker() {
   const [inputs, setInputs] = useState<Record<Period, string>>({ manha: '', almoco: '', tarde: '', noite: '' });
   const [dropdownPeriod, setDropdownPeriod] = useState<Period | null>(null);
 
-  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionItem[]>(suggestionsCache ?? []);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [chartMode, setChartMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
@@ -195,8 +199,9 @@ function DailyTracker() {
     fetchEntries();
   }, [base, selectedDate]);
 
-  // Fetch suggestions (once)
+  // Fetch suggestions once; cache in module scope so remounts don't refetch
   useEffect(() => {
+    if (suggestionsCache) return;
     const fetchSuggestions = async () => {
       const items: SuggestionItem[] = [];
       try {
@@ -226,6 +231,7 @@ function DailyTracker() {
           }
         }
       } catch { /* ignore */ }
+      suggestionsCache = items;
       setSuggestions(items);
     };
     fetchSuggestions();
@@ -251,6 +257,28 @@ function DailyTracker() {
   const handleInputChange = (period: Period, value: string) => {
     setInputs(prev => ({ ...prev, [period]: value }));
     setDropdownPeriod(value.trim() || document.activeElement?.tagName === 'INPUT' ? period : null);
+    setHighlightedIndex(-1);
+  };
+
+  const handleKeyDown = (period: Period, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (dropdownPeriod !== period) return;
+    const filtered = getFiltered(inputs[period]);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIndex(i => (i + 1) % filtered.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex(i => (i <= 0 ? filtered.length - 1 : i - 1));
+    } else if (e.key === 'Enter') {
+      if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
+        e.preventDefault();
+        handleSelect(period, filtered[highlightedIndex]);
+        setHighlightedIndex(-1);
+      }
+    } else if (e.key === 'Escape') {
+      setDropdownPeriod(null);
+      setHighlightedIndex(-1);
+    }
   };
 
   const handleSelect = async (period: Period, item: SuggestionItem) => {
@@ -291,8 +319,8 @@ function DailyTracker() {
     return match ? parseFloat(match[1]) : null;
   };
 
-  const handleQtySubmit = async (entry: DailyMealEntry) => {
-    const newQty = editQtyValue.trim();
+  const handleQtySubmit = async (entry: DailyMealEntry, override?: string) => {
+    const newQty = (override ?? editQtyValue).trim();
     if (!newQty || newQty === entry.quantity) {
       setEditingQtyId(null);
       return;
@@ -349,17 +377,29 @@ function DailyTracker() {
 
   const TYPE_LABELS: Record<string, string> = { alimento: 'Alimento', 'refeição': 'Refeição', receita: 'Receita' };
 
-  const goToPreviousDate = () => {
-    const prev = shiftDate(selectedDate, -1);
-    setSelectedDate(prev);
-  };
+  const goToPreviousDate = () => setSelectedDate(shiftDate(selectedDate, -1));
 
   const goToNextDate = () => {
-    if (!isToday) {
-      const next = shiftDate(selectedDate, 1);
-      setSelectedDate(next);
-    }
+    if (!isToday) setSelectedDate(shiftDate(selectedDate, 1));
   };
+
+  // Week strip: 7 days ending at min(Saturday of selected week, today)
+  const weekDays = (() => {
+    const d = new Date(selectedDate + 'T12:00:00');
+    const todayD = new Date(today + 'T12:00:00');
+    const saturday = new Date(d);
+    saturday.setDate(d.getDate() - d.getDay() + 6); // Saturday of selected week
+    const windowEnd = saturday <= todayD ? saturday : todayD;
+    const windowStart = new Date(windowEnd);
+    windowStart.setDate(windowEnd.getDate() - 6);
+    const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(windowStart);
+      day.setDate(windowStart.getDate() + i);
+      const dateStr = toDateStr(day);
+      return { dateStr, name: DAY_NAMES[day.getDay()], num: day.getDate() };
+    });
+  })();
 
   const historyDates = datesWithData.filter(d => d !== selectedDate).slice(0, 7);
 
@@ -372,7 +412,6 @@ function DailyTracker() {
         </S.DateNavButton>
         <S.DateNavCenter>
           <S.DateNavLabel>{formatDateLabel(selectedDate)}</S.DateNavLabel>
-          {!isToday && <S.DateNavSub>{selectedDate.split('-').reverse().join('/')}</S.DateNavSub>}
           {!isToday && (
             <S.DateNavToday onClick={() => setSelectedDate(getTodayDate())}>
               Ir para hoje
@@ -383,6 +422,22 @@ function DailyTracker() {
           &#8250;
         </S.DateNavButton>
       </S.DateNav>
+
+      {/* Week strip */}
+      <S.WeekStrip>
+        {weekDays.map(({ dateStr, name, num }) => (
+          <S.WeekDayBtn
+            key={dateStr}
+            $active={dateStr === selectedDate}
+            $today={dateStr === today}
+            onClick={() => setSelectedDate(dateStr)}
+            title={dateStr}
+          >
+            <S.WeekDayName>{name}</S.WeekDayName>
+            <S.WeekDayNum>{num}</S.WeekDayNum>
+          </S.WeekDayBtn>
+        ))}
+      </S.WeekStrip>
 
       {/* Day total summary */}
       {dayTotals.length > 0 && (
@@ -532,6 +587,7 @@ function DailyTracker() {
                 value={inputs[period]}
                 onChange={(e) => handleInputChange(period, e.target.value)}
                 onFocus={() => setDropdownPeriod(period)}
+                onKeyDown={(e) => handleKeyDown(period, e)}
                 placeholder="Buscar alimento, refeição ou receita..."
                 autoComplete="off"
               />
@@ -539,8 +595,8 @@ function DailyTracker() {
                 const filtered = getFiltered(inputs[period]);
                 return filtered.length > 0 ? (
                   <S.Dropdown>
-                    {filtered.map(item => (
-                      <S.DropdownItem key={item.id} onMouseDown={() => handleSelect(period, item)}>
+                    {filtered.map((item, idx) => (
+                      <S.DropdownItem key={item.id} $highlighted={idx === highlightedIndex} onMouseDown={() => handleSelect(period, item)}>
                         <S.DropdownItemLeft>
                           <S.DropdownItemName>{item.name}</S.DropdownItemName>
                           <S.DropdownItemQty>{item.quantity}</S.DropdownItemQty>
@@ -565,14 +621,11 @@ function DailyTracker() {
                     <S.EntryHeader onClick={() => toggleExpand(entry._id)}>
                       <S.EntryName>{entry.food}</S.EntryName>
                       {editingQtyId === entry._id ? (
-                        <S.EntryQtyForm onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); handleQtySubmit(entry); }}>
-                          <S.EntryQtyInput
-                            type="text"
-                            value={editQtyValue}
-                            onChange={(e) => setEditQtyValue(e.target.value)}
-                            autoFocus
-                            onBlur={() => handleQtySubmit(entry)}
-                            onKeyDown={(e) => { if (e.key === 'Escape') setEditingQtyId(null); }}
+                        <S.EntryQtyForm onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.preventDefault()}>
+                          <QtySelect
+                            quantity={entry.quantity}
+                            onSelect={(qty) => handleQtySubmit(entry, qty)}
+                            onCancel={() => setEditingQtyId(null)}
                           />
                         </S.EntryQtyForm>
                       ) : (

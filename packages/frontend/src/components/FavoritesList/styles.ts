@@ -2,19 +2,28 @@ import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
-  Frutas: { bg: '#fef9c3', text: '#854d0e', accent: '#eab308' },
-  Vegetais: { bg: '#dcfce7', text: '#166534', accent: '#22c55e' },
-  Cereais: { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
-  Refinados: { bg: '#f5f0e6', text: '#78350f', accent: '#d97706' },
-  'Grãos': { bg: '#fefce8', text: '#713f12', accent: '#ca8a04' },
-  'Proteínas': { bg: '#fee2e2', text: '#991b1b', accent: '#ef4444' },
-  'Laticínios': { bg: '#dbeafe', text: '#1e40af', accent: '#3b82f6' },
-  Industrializado: { bg: '#FBF0F3', text: '#8A3048', accent: '#C05470' },
-  'Fast Food': { bg: '#ffedd5', text: '#9a3412', accent: '#f97316' },
-  Bebidas: { bg: '#cffafe', text: '#155e75', accent: '#06b6d4' },
-  Doces: { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
-  Gorduras: { bg: '#fef9c3', text: '#854d0e', accent: '#ca8a04' },
-  Receitas: { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
+  Frutas:           { bg: '#fef9c3', text: '#854d0e', accent: '#f59e0b' },
+  Vegetais:         { bg: '#dcfce7', text: '#166534', accent: '#22c55e' },
+  Legumes:          { bg: '#d1fae5', text: '#065f46', accent: '#10b981' },
+  Crucíferas:       { bg: '#bbf7d0', text: '#14532d', accent: '#16a34a' },
+  Carnes:           { bg: '#fee2e2', text: '#7f1d1d', accent: '#dc2626' },
+  Proteínas:        { bg: '#fecaca', text: '#991b1b', accent: '#ef4444' },
+  Oleaginosas:      { bg: '#fef3c7', text: '#713f12', accent: '#b45309' },
+  Cereais:          { bg: '#fef9c3', text: '#92400e', accent: '#d97706' },
+  Grãos:            { bg: '#fefce8', text: '#713f12', accent: '#ca8a04' },
+  Farinhas:         { bg: '#fdf4e7', text: '#78350f', accent: '#d4a017' },
+  Massas:           { bg: '#fdf4e7', text: '#78350f', accent: '#c2820a' },
+  Pães:        { bg: '#f5f0e6', text: '#78350f', accent: '#a8742a' },
+  Laticínios:       { bg: '#dbeafe', text: '#1e40af', accent: '#3b82f6' },
+  Bebidas:          { bg: '#cffafe', text: '#155e75', accent: '#06b6d4' },
+  Gorduras:         { bg: '#fef08a', text: '#713f12', accent: '#eab308' },
+  Condimentos:      { bg: '#fff7ed', text: '#7c2d12', accent: '#f97316' },
+  'Fast Food':      { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
+  Industrializado:  { bg: '#FBF0F3', text: '#8A3048', accent: '#C05470' },
+  Doces:            { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
+  Suplementos:      { bg: '#ede9fe', text: '#4c1d95', accent: '#7c3aed' },
+  Receitas:         { bg: '#ffedd5', text: '#9a3412', accent: '#c2410c' },
+  Refeições:        { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
   'Não categorizado': { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
 };
 
@@ -39,11 +48,11 @@ export const Sidebar = styled.nav<{ $collapsed?: boolean }>`
   padding: 8px;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     display: flex;
   }
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     align-self: stretch;
     flex-direction: column;
     flex-shrink: 0;
@@ -183,7 +192,7 @@ export const FavoriteHeader = styled.div<{ $selected?: boolean }>`
   padding: 8px 18px;
   transition: background 0.2s, border-color 0.2s;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     flex-direction: row;
     gap: 10px;
   }
@@ -229,7 +238,7 @@ export const FoodMeta = styled.div`
   gap: 8px;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     width: auto;
   }
 `;
@@ -480,7 +489,10 @@ export const CategoryDropdown = styled.div`
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   left: 0;
+  max-height: 280px;
+  max-width: 200px;
   min-width: 170px;
+  overflow-y: auto;
   padding: 6px 0;
   position: absolute;
   top: calc(100% + 6px);
@@ -571,7 +583,7 @@ export const ErrorText = styled.div`
 export const BtnLabel = styled.span`
   display: none;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     display: inline;
   }
 `;
@@ -581,7 +593,7 @@ export const BtnIcon = styled.span`
   font-size: 1.1rem;
   line-height: 1;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     display: none;
   }
 `;
@@ -641,7 +653,7 @@ export const MasterDetail = styled.div`
   flex-direction: column;
   gap: 16px;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     flex-direction: row;
   }
 `;
@@ -654,7 +666,7 @@ export const MasterList = styled.div`
   min-width: 0;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     width: auto;
   }
 `;
@@ -668,7 +680,7 @@ export const DetailPanel = styled.div<{ $visible?: boolean }>`
   padding: 24px 16px;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     display: block;
     flex-shrink: 0;
     max-height: calc(100vh - 140px);
@@ -913,27 +925,68 @@ export const FilterClear = styled.button`
   }
 `;
 
-export const MobileCategorySelect = styled.select`
-  appearance: none;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;
-  border: 1.5px solid #D4C8E0;
-  border-radius: 24px;
-  color: #1e293b;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.9rem;
-  outline: none;
-  padding: 10px 36px 10px 16px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+export const MobileCategoryWrapper = styled.div`
+  position: relative;
   width: 100%;
 
-  &:focus {
-    border-color: #C05470;
-    box-shadow: 0 0 0 3px rgba(192, 84, 112, 0.1);
-  }
-
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     display: none;
+  }
+`;
+
+export const MobileCategoryButton = styled.button<{ $open?: boolean }>`
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid ${props => props.$open ? '#C05470' : '#D4C8E0'};
+  border-radius: 24px;
+  box-shadow: ${props => props.$open ? '0 0 0 3px rgba(192, 84, 112, 0.1)' : 'none'};
+  color: #1e293b;
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 0.9rem;
+  justify-content: space-between;
+  outline: none;
+  padding: 10px 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+`;
+
+export const MobileCategoryChevron = styled.span<{ $open?: boolean }>`
+  color: #94a3b8;
+  display: inline-block;
+  font-size: 0.65rem;
+  margin-left: 8px;
+  transition: transform 0.2s;
+  transform: rotate(${props => props.$open ? '180deg' : '0deg'});
+`;
+
+export const MobileCategoryDropdown = styled.div`
+  background: #fff;
+  border: 1.5px solid #D4C8E0;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px 0;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 100;
+`;
+
+export const MobileCategoryOption = styled.div<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#EDE7F5' : 'transparent'};
+  color: #1e293b;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: ${props => props.$active ? '600' : '400'};
+  padding: 10px 16px;
+  transition: background 0.1s;
+
+  &:hover {
+    background: #EDE7F5;
   }
 `;
 

@@ -204,7 +204,7 @@ export const DropdownItem = styled.li`
   transition: background 0.15s;
 
   &:hover {
-    background: #EDE7F5;
+    background: #d6f5e8;
   }
 
   span:first-child {
@@ -293,7 +293,7 @@ export const MealHeader = styled.div`
   transition: background 0.2s;
 
   &:hover {
-    background: #F0ECF8;
+    background: #d6f5e8;
   }
 `;
 

@@ -8,7 +8,7 @@ export const Container = styled.div`
 `;
 
 export const Section = styled.section`
-  background: #F7F3ED;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);

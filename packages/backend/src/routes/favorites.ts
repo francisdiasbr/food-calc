@@ -4,6 +4,21 @@ import { calculateScore } from '../utils/nutriScore.js';
 
 const router = Router();
 
+const PROJECTION = {
+  food: 1, quantity: 1, nutrients: 1, source: 1, category: 1,
+  foodImage: 1, foodEN: 1, brand: 1, composition: 1,
+  foodKey: 1, quantityKey: 1, nutriScore: 1, nutriScoreGrade: 1,
+};
+
+let cache: unknown[] | null = null;
+
+async function loadCache() {
+  cache = await FavoriteFood.find({}, PROJECTION).lean();
+}
+
+// Pre-warm cache on module load (non-blocking)
+loadCache().catch(() => {});
+
 interface FavoriteRequest {
   food: string;
   quantity: string;
@@ -33,8 +48,8 @@ interface DeleteRequest {
 
 router.get('/', async (_req: Request, res: Response) => {
   try {
-    const favorites = await FavoriteFood.find().sort({ updatedAt: -1 }).allowDiskUse(true);
-    res.json(favorites);
+    if (!cache) await loadCache();
+    res.json(cache);
   } catch (error) {
     console.error('[Favorites] Error listing:', error);
     res.status(500).json({ error: 'Failed to list favorites' });
@@ -70,6 +85,7 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
       { upsert: true, new: true }
     );
 
+    cache = null;
     console.log(`[Favorites] Saved: "${food}" (${quantity})`);
     res.json(saved);
   } catch (error) {
@@ -118,6 +134,7 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
       return;
     }
 
+    cache = null;
     console.log(`[Favorites] Updated: "${foodKey}"${food ? ` → "${food}"` : ''}${nutrients ? ' (nutrients)' : ''}`);
     res.json({ success: true });
   } catch (error) {
@@ -136,6 +153,7 @@ router.delete('/', async (req: Request<{}, {}, DeleteRequest>, res: Response) =>
 
   try {
     await FavoriteFood.deleteOne({ foodKey, quantityKey });
+    cache = null;
     console.log(`[Favorites] Removed: "${foodKey}" (${quantityKey})`);
     res.json({ success: true });
   } catch (error) {

@@ -4,7 +4,6 @@ import HistoryChart from '../HistoryChart/index';
 import FavoritesList from '../FavoritesList/index';
 import MealForm from '../MealForm/index';
 import RecipeForm from '../RecipeForm/index';
-import BodyTracker from '../BodyTracker/index';
 import Articles from '../Articles/index';
 import Purchases from '../Purchases/index';
 import { FavoriteEntry, withCurrentDv } from '../../types';
@@ -14,8 +13,8 @@ import * as S from './styles';
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
 const STORAGE_KEY = 'food-calc-active-tab';
 
-type Tab = 'favorites' | 'daily' | 'history' | 'meals' | 'recipes' | 'corpo' | 'articles' | 'purchases';
-const VALID_TABS: Tab[] = ['favorites', 'daily', 'history', 'meals', 'recipes', 'corpo', 'articles', 'purchases'];
+type Tab = 'favorites' | 'daily' | 'history' | 'meals' | 'recipes' | 'articles' | 'purchases';
+const VALID_TABS: Tab[] = ['favorites', 'daily', 'history', 'meals', 'recipes', 'articles', 'purchases'];
 
 const TAB_LABELS: { id: Tab; label: string }[] = [
   { id: 'favorites', label: 'Alimentos' },
@@ -107,7 +106,6 @@ function App() {
         {activeTab === 'history' && <HistoryChart />}
         {activeTab === 'meals' && <MealForm />}
         {activeTab === 'recipes' && <RecipeForm />}
-        {activeTab === 'corpo' && <BodyTracker />}
         {activeTab === 'articles' && <Articles />}
         {activeTab === 'purchases' && <Purchases />}
       </S.ContentArea>
