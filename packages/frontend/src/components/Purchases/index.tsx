@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SmartThings from '../SmartThings/index';
 import * as S from './styles';
 
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -342,6 +343,7 @@ function Purchases() {
 
   return (
     <S.Container>
+      <SmartThings />
       <S.AddForm onSubmit={handleFetch}>
         <S.UrlInput
           placeholder="Cole a URL da NF-e aqui (dfe-portal.svrs.rs.gov.br/...)"
