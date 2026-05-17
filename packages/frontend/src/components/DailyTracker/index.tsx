@@ -518,16 +518,25 @@ function DailyTracker() {
                     />
                     <ReferenceLine y={100} stroke="#c44" strokeDasharray="6 3" label={{ value: '100%', fill: '#c44', fontSize: 11, position: 'right' }} />
                     <Tooltip
-                      formatter={(value, name) => {
-                        const nk = nutrientKeys.find(n => n.key === String(name));
-                        const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(name);
-                        return [`${value}%`, tooltipLabel];
-                      }}
-                      contentStyle={{
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        fontSize: '0.8rem',
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const sorted = [...payload]
+                          .filter(p => p.value !== null && p.value !== undefined)
+                          .sort((a, b) => Number(b.value) - Number(a.value));
+                        return (
+                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem', padding: '8px 12px' }}>
+                            {label && <p style={{ margin: '0 0 4px', fontWeight: 600, color: '#1e293b' }}>{label}</p>}
+                            {sorted.map(p => {
+                              const nk = nutrientKeys.find(n => n.key === p.dataKey);
+                              const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(p.dataKey);
+                              return (
+                                <p key={String(p.dataKey)} style={{ margin: '2px 0', color: p.color }}>
+                                  {tooltipLabel}: {p.value}%
+                                </p>
+                              );
+                            })}
+                          </div>
+                        );
                       }}
                       wrapperStyle={{ zIndex: 10 }}
                       position={{ y: 0 }}
