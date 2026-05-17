@@ -4,6 +4,7 @@ import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import QtySelect from '../QtySelect/index.js';
 import CustomSelect from '../CustomSelect/index.js';
+import NutrientTable from '../NutrientTable/index';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
@@ -39,9 +40,6 @@ const RECIPE_CATEGORIES = [
   'Lanche rápido', 'Prato principal', 'Salgados Fit', 'Sobremesa',
 ];
 
-const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
-const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
@@ -61,12 +59,6 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   }
   return Array.from(map.values());
 }
-
-const formatValue = (n: Nutrient) => {
-  if (n.key === 'calories') return String(Math.round(n.value));
-  if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
-  return `${Math.round(n.value)} ${n.unit}`;
-};
 
 function RecipeForm() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -430,18 +422,7 @@ function RecipeForm() {
                   <S.NutritionCardCalories>{Math.round(totalCalories)} kcal</S.NutritionCardCalories>
                 </S.NutritionCardHeader>
                 <S.NutritionCardBody>
-                  {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                    const isBold = boldKeys.has(n.key);
-                    const isIndent = indentKeys.has(n.key);
-                    const isFat = redKeys.has(n.key);
-                    const over30 = n.percent > 30;
-                    return (
-                      <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
-                        <span>{n.label} {formatValue(n)}</span>
-                        <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                      </S.NutrientRow>
-                    );
-                  })}
+                  <NutrientTable nutrients={totalNutrients} />
                 </S.NutritionCardBody>
               </S.NutritionCard>
 
@@ -452,21 +433,11 @@ function RecipeForm() {
                     <S.NutritionCardCalories>{Math.round(totalCalories / servings)} kcal</S.NutritionCardCalories>
                   </S.NutritionCardHeader>
                   <S.NutritionCardBody>
-                    {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                      const perServing = { ...n, value: parseFloat((n.value / servings).toFixed(2)) };
-                      const psDv = DV_MAP[n.key] ?? 0;
-                      perServing.percent = psDv > 0 ? Math.round((perServing.value / psDv) * 100) : 0;
-                      const isBold = boldKeys.has(n.key);
-                      const isIndent = indentKeys.has(n.key);
-                      const isFat = redKeys.has(n.key);
-                      const over30 = perServing.percent > 30;
-                      return (
-                        <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
-                          <span>{n.label} {formatValue(perServing)}</span>
-                          <span>{perServing.percent > 0 ? `${perServing.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                        </S.NutrientRow>
-                      );
-                    })}
+                    <NutrientTable nutrients={totalNutrients.map(n => {
+                      const value = parseFloat((n.value / servings).toFixed(2));
+                      const dv = DV_MAP[n.key] ?? 0;
+                      return { ...n, value, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
+                    })} />
                   </S.NutritionCardBody>
                 </S.NutritionCard>
               )}
@@ -588,18 +559,7 @@ function RecipeForm() {
                         <S.NutritionCardCalories>{displayCalories} kcal</S.NutritionCardCalories>
                       </S.NutritionCardHeader>
                       <S.NutritionCardBody>
-                        {displayNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                          const isBold = boldKeys.has(n.key);
-                          const isIndent = indentKeys.has(n.key);
-                          const isFat = redKeys.has(n.key);
-                          const over30 = n.percent > 30;
-                          return (
-                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $green={over30 && !isFat} $red={over30 && isFat}>
-                              <span>{n.label} {formatValue(n)}</span>
-                              <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                            </S.NutrientRow>
-                          );
-                        })}
+                        <NutrientTable nutrients={displayNutrients} />
                       </S.NutritionCardBody>
                     </S.NutritionCard>
                   )}

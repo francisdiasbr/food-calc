@@ -8,6 +8,7 @@ import { calculateScore } from '../../utils/nutriScore';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { SEARCH_PORTAL_ID } from '../App/index';
 import ManualFoodForm from '../ManualFoodForm';
+import NutrientTable from '../NutrientTable/index';
 import * as S from './styles';
 import * as NL from '../NutritionLookup/styles';
 
@@ -57,36 +58,37 @@ function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
   );
 }
 
-const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
-const redKeys = new Set(['fat', 'saturatedFat', 'transFat', 'sugar', 'addedSugar']);
-const vitaminKeys = new Set(['vitaminA', 'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB7', 'vitaminB8', 'vitaminB9', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'folateFood', 'folicAcid']);
-
-const formatValue = (n: Nutrient) => {
-  if (n.key === 'calories') return String(Math.round(n.value));
-  if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
-  return `${Math.round(n.value)} ${n.unit}`;
-};
-
-function NutritionLabel({ food, quantity, calories, nutrients, composition, onEditClick }: {
+function NutritionLabel({ food, quantity, calories, nutrients, composition, onEditClick, onPropagateClick, propagating }: {
   food: string;
   quantity: string;
   calories: number;
   nutrients: Nutrient[];
   composition?: string;
   onEditClick?: () => void;
+  onPropagateClick?: () => void;
+  propagating?: boolean;
 }) {
-  const otherNutrients = nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
-
   return (
     <>
       {composition && <NL.Composition>{composition}</NL.Composition>}
     <NL.Label>
       <S.NutrientLabelTitleRow>
         <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
-        {onEditClick && (
-          <S.NutrientEditPencil onClick={onEditClick} title="Editar nutrientes">✏️</S.NutrientEditPencil>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {onPropagateClick && (
+            <S.NutrientPropagateBtn
+              onClick={onPropagateClick}
+              disabled={propagating}
+              $loading={propagating}
+              title="Propagar nutrientes para receitas, refeições e histórico"
+            >
+              {propagating ? '⏳' : '↺'}
+            </S.NutrientPropagateBtn>
+          )}
+          {onEditClick && (
+            <S.NutrientEditPencil onClick={onEditClick} title="Editar nutrientes">✏️</S.NutrientEditPencil>
+          )}
+        </div>
       </S.NutrientLabelTitleRow>
       <NL.ThinDivider />
       <NL.ServingInfo>
@@ -107,27 +109,7 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition, onEd
       <NL.DvHeader>% Valor Diário*</NL.DvHeader>
       <NL.ThinDivider />
 
-      {otherNutrients.map(n => {
-        const isBold = boldKeys.has(n.key);
-        const isIndent = indentKeys.has(n.key);
-        const isFirstMicro = n.key === 'vitaminA';
-        const isRed = n.percent > 30 && redKeys.has(n.key);
-        const isGreen = !redKeys.has(n.key) && (vitaminKeys.has(n.key) ? n.percent > 20 : n.percent > 30);
-
-        return (
-          <div key={n.key}>
-            {isFirstMicro && <NL.ThickDivider />}
-            <NL.NutrientRow $indent={isIndent}>
-              <NL.NutrientLeft $bold={isBold} $green={isGreen} $red={isRed}>
-                {n.label} {formatValue(n)}
-              </NL.NutrientLeft>
-              <NL.NutrientDv $bold={isBold} $green={isGreen} $red={isRed}>
-                {n.percent > 0 ? `${n.percent} %` : '-'}
-              </NL.NutrientDv>
-            </NL.NutrientRow>
-          </div>
-        );
-      })}
+      <NutrientTable nutrients={nutrients} />
 
       <NL.MediumDivider />
       <NL.Footer>
@@ -253,6 +235,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
   const [editingNutrients, setEditingNutrients] = useState(false);
+  const [propagating, setPropagating] = useState(false);
+  const [propagateToast, setPropagateToast] = useState<string | null>(null);
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
@@ -647,6 +631,28 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setEditingNutrients(false);
   };
 
+  const handlePropagate = async () => {
+    const fav = favorites.find(f => composeKey(f) === selectedKey);
+    if (!fav) return;
+    setPropagating(true);
+    try {
+      const res = await fetch(`${base}/api/favorites/propagate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
+      });
+      const data = await res.json();
+      const parts = [];
+      if (data.dailyMealsUpdated > 0) parts.push(`${data.dailyMealsUpdated} entrada${data.dailyMealsUpdated > 1 ? 's' : ''} no histórico`);
+      if (data.recipesUpdated > 0) parts.push(`${data.recipesUpdated} receita${data.recipesUpdated > 1 ? 's' : ''}`);
+      if (data.mealsUpdated > 0) parts.push(`${data.mealsUpdated} refeição${data.mealsUpdated > 1 ? 'ões' : ''}`);
+      setPropagateToast(parts.length > 0 ? `Atualizado: ${parts.join(', ')}` : 'Nenhuma ocorrência encontrada');
+      setTimeout(() => setPropagateToast(null), 4000);
+    } finally {
+      setPropagating(false);
+    }
+  };
+
   const handleAltQtySubmit = async (e: React.FormEvent, fav: FavoriteEntry) => {
     e.preventDefault();
     const newQty = altQtyValue.trim();
@@ -850,7 +856,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
       {searchResult && (() => {
         const caloriesNutrient = getNutrient(searchResult, 'calories');
-        const otherNutrients = searchResult.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0);
         const searchComputed = calculateScore(searchResult.nutrients, undefined, searchResult.quantity);
 
         return (
@@ -942,25 +947,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                 <NL.DvHeader>% Valor Diário*</NL.DvHeader>
                 <NL.ThinDivider />
 
-                {otherNutrients.map(n => {
-                  const isBold = boldKeys.has(n.key);
-                  const isIndent = indentKeys.has(n.key);
-                  const isFirstMicro = n.key === 'vitaminA';
-
-                  return (
-                    <div key={n.key}>
-                      {isFirstMicro && <NL.ThickDivider />}
-                      <NL.NutrientRow $indent={isIndent}>
-                        <NL.NutrientLeft $bold={isBold}>
-                          {n.label} {formatValue(n)}
-                        </NL.NutrientLeft>
-                        <NL.NutrientDv $bold={isBold}>
-                          {n.percent > 0 ? `${n.percent} %` : '-'}
-                        </NL.NutrientDv>
-                      </NL.NutrientRow>
-                    </div>
-                  );
-                })}
+                <NutrientTable nutrients={searchResult.nutrients} />
 
                 <NL.MediumDivider />
                 <NL.Footer>
@@ -979,12 +966,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   // Render: Favorites list
   // =============================================
 
-  if (loading) return (
-    <>
-      {portalTarget && createPortal(searchForm, portalTarget)}
-      <S.Container>{searchResults}<S.LoadingText>Carregando favoritos...</S.LoadingText></S.Container>
-    </>
-  );
   if (error) return (
     <>
       {portalTarget && createPortal(searchForm, portalTarget)}
@@ -1011,6 +992,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   }
 
   sections.sort((a, b) => b.items.length - a.items.length);
+
+  const sidebarItems = loading
+    ? categoryOrder.map(cat => ({ category: cat, items: [] as FavoriteEntry[] }))
+    : sections;
 
   const allCategories = Array.from(new Set([
     ...CATEGORIES,
@@ -1061,6 +1046,11 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
           <S.ToastClose onClick={() => { setShowToast(false); setSearchResult(null); }}>×</S.ToastClose>
         </S.Toast>
       )}
+      {propagateToast && (
+        <S.Toast>
+          ↺ {propagateToast}
+        </S.Toast>
+      )}
     <S.Container>
       {searchResults}
       {photoError && <NL.Error>{photoError}</NL.Error>}
@@ -1071,12 +1061,12 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
           onCancel={() => { setPhotoInitialValues(null); setShowManualForm(false); }}
         />
       )}
-      {favorites.length === 0 ? (
+      {(!loading && favorites.length === 0) ? (
         <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>
       ) : (
         <S.MasterDetail>
           <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={sections.map(s => s.category)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={sidebarItems.map(s => s.category)} strategy={verticalListSortingStrategy}>
               <S.Sidebar $collapsed={sidebarCollapsed}>
                 <S.SidebarToggleBtn onClick={() => setSidebarCollapsed(c => !c)} title={sidebarCollapsed ? 'Expandir categorias' : 'Colapsar categorias'} $collapsed={sidebarCollapsed}>
                   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1084,7 +1074,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                     <line x1="6" y1="1.5" x2="6" y2="16.5" stroke="currentColor" strokeWidth="1.5"/>
                   </svg>
                 </S.SidebarToggleBtn>
-                {!sidebarCollapsed && sections.map(({ category, items }) => (
+                {!sidebarCollapsed && sidebarItems.map(({ category, items }) => (
 
                   <SortableCategoryWrapper key={category} id={category}>
                     {(dragListeners) => (
@@ -1095,7 +1085,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                       >
                         <S.SidebarDot $category={category} />
                         <S.SidebarLabel>{category}</S.SidebarLabel>
-                        <S.SidebarCount>{items.length}</S.SidebarCount>
+                        {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
                         <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
                       </S.SidebarItem>
                     )}
@@ -1141,7 +1131,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                 </S.MobileCategoryWrapper>
               )}
             </S.FilterGroup>
-            {displayItems.length === 0 ? (
+            {loading ? (
+              <S.LoadingText>Carregando favoritos...</S.LoadingText>
+            ) : displayItems.length === 0 ? (
               <S.EmptyText>Nenhum resultado.</S.EmptyText>
             ) : (
               <S.ListCard>
@@ -1371,6 +1363,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                       nutrients={selectedFav.nutrients}
                       composition={selectedFav.composition}
                       onEditClick={() => setEditingNutrients(true)}
+                      onPropagateClick={handlePropagate}
+                      propagating={propagating}
                     />
                   )}
                 </>

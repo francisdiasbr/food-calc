@@ -1052,6 +1052,22 @@ export const NutrientEditPencil = styled.button`
   }
 `;
 
+export const NutrientPropagateBtn = styled.button<{ $loading?: boolean }>`
+  background: none;
+  border: none;
+  color: ${props => props.$loading ? '#C05470' : '#94a3b8'};
+  cursor: ${props => props.$loading ? 'default' : 'pointer'};
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 2px 0 0 6px;
+  transition: color 0.2s;
+
+  &:hover:not(:disabled) {
+    color: #C05470;
+  }
+`;
+
 export const NutrientEditSectionTitle = styled.div`
   border-top: 1px solid #cbd5e1;
   color: #475569;

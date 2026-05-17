@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import QtySelect from '../QtySelect/index.js';
+import NutrientTable from '../NutrientTable/index';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
@@ -30,9 +31,6 @@ interface Meal {
   createdAt: string;
 }
 
-const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
-
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of allNutrients) {
@@ -51,12 +49,6 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   }
   return Array.from(map.values());
 }
-
-const formatValue = (n: Nutrient) => {
-  if (n.key === 'calories') return String(Math.round(n.value));
-  if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
-  return `${Math.round(n.value)} ${n.unit}`;
-};
 
 function MealForm() {
   const [meals, setMeals] = useState<Meal[]>([]);
@@ -332,16 +324,7 @@ function MealForm() {
                 <S.NutritionCardCalories>{Math.round(totalCalories)} kcal</S.NutritionCardCalories>
               </S.NutritionCardHeader>
               <S.NutritionCardBody>
-                {totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                  const isBold = boldKeys.has(n.key);
-                  const isIndent = indentKeys.has(n.key);
-                  return (
-                    <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
-                      <span>{n.label} {formatValue(n)}</span>
-                      <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                    </S.NutrientRow>
-                  );
-                })}
+                <NutrientTable nutrients={totalNutrients} />
               </S.NutritionCardBody>
             </S.NutritionCard>
           )}
@@ -395,16 +378,7 @@ function MealForm() {
                         <S.NutritionCardCalories>{meal.totalCalories ?? 0} kcal</S.NutritionCardCalories>
                       </S.NutritionCardHeader>
                       <S.NutritionCardBody>
-                        {meal.totalNutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
-                          const isBold = boldKeys.has(n.key);
-                          const isIndent = indentKeys.has(n.key);
-                          return (
-                            <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold}>
-                              <span>{n.label} {formatValue(n)}</span>
-                              <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
-                            </S.NutrientRow>
-                          );
-                        })}
+                        <NutrientTable nutrients={meal.totalNutrients} />
                       </S.NutritionCardBody>
                     </S.NutritionCard>
                   )}
