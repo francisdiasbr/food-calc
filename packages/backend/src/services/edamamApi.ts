@@ -50,7 +50,7 @@ const NUTRIENT_DEFS: NutrientDef[] = [
   { key: 'vitaminB8', edamamKey: 'CHOLINE_TOT', label: 'Vitamina B8 (Colina)', unit: 'mg', dv: 550 },
   { key: 'vitaminB12', edamamKey: 'VITB12', label: 'Vitamina B12 (Cobalamina)', unit: 'mcg', dv: 2.4 },
   { key: 'vitaminC', edamamKey: 'VITC', label: 'Vitamina C (Ác. Ascórbico)', unit: 'mg', dv: 90 },
-  { key: 'vitaminD', edamamKey: 'VITD', label: 'Vitamina D (Calciferol)', unit: 'mcg', dv: 20 },
+  { key: 'vitaminD', edamamKey: 'VITD', label: 'Vitamina D (Calciferol)', unit: 'UI', dv: 600 },
   { key: 'vitaminE', edamamKey: 'TOCPHA', label: 'Vitamina E (Tocoferol)', unit: 'mg', dv: 15 },
   { key: 'vitaminK', edamamKey: 'VITK1', label: 'Vitamina K (Filoquinona)', unit: 'mcg', dv: 120 },
   { key: 'vitaminB9', edamamKey: 'FOLDFE', label: 'Folato', unit: 'mcg', dv: 400 },
@@ -253,7 +253,8 @@ function formatNutritionResult(data: EdamamNutritionResponse): { nutrients: Nutr
     if (info.quantity == null) continue;
     const def = EDAMAM_KEY_MAP.get(edamamKey);
     if (def) {
-      raw[def.key] = info.quantity;
+      // Edamam retorna VITD em mcg; converte para UI (×40)
+      raw[def.key] = def.key === 'vitaminD' ? info.quantity * 40 : info.quantity;
     }
   }
 

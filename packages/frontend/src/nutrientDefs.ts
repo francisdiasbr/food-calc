@@ -41,7 +41,7 @@ export const NUTRIENT_DEFS: NutrientDef[] = [
   { key: 'vitaminB8', label: 'Vitamina B8 (Colina)', unit: 'mg', dv: 550 },
   { key: 'vitaminB12', label: 'Vitamina B12 (Cobalamina)', unit: 'mcg', dv: 2.4 },
   { key: 'vitaminC', label: 'Vitamina C (Ác. Ascórbico)', unit: 'mg', dv: 90 },
-  { key: 'vitaminD', label: 'Vitamina D (Calciferol)', unit: 'mcg', dv: 20 },
+  { key: 'vitaminD', label: 'Vitamina D (Calciferol)', unit: 'UI', dv: 600 },
   { key: 'vitaminE', label: 'Vitamina E (Tocoferol)', unit: 'mg', dv: 15 },
   { key: 'vitaminK', label: 'Vitamina K (Filoquinona)', unit: 'mcg', dv: 120 },
   { key: 'vitaminB9', label: 'Folato', unit: 'mcg', dv: 400 },

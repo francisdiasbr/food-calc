@@ -67,6 +67,7 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [toastVisible, setToastVisible] = useState(false);
 
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -123,7 +124,11 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
       if (!saveRes.ok) throw new Error('Erro ao salvar alimento.');
 
       const saved: FavoriteEntry = await saveRes.json();
-      onSaved(saved);
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+        onSaved(saved);
+      }, 1800);
     } catch (err: any) {
       setError(err?.message || 'Erro ao salvar alimento.');
     } finally {
@@ -133,6 +138,7 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
 
   return (
     <S.FormCard>
+      <S.Toast $visible={toastVisible}>✓ Alimento salvo com sucesso!</S.Toast>
       <S.FormTitle>Adicionar Alimento Manual</S.FormTitle>
       <form onSubmit={handleSubmit}>
         <S.MainFields>
