@@ -73,31 +73,31 @@ const MACRO_KEYS = [
 
 const VITAMIN_KEYS = [
   { key: 'vitaminA',   label: 'A',   fullLabel: 'Vitamina A (Retinol)',           color: '#ef4444' },
-  { key: 'vitaminB1',  label: 'B1',  fullLabel: 'Vitamina B1 (Tiamina)',          color: '#f97316' },
+  { key: 'vitaminB1',  label: 'B1',  fullLabel: 'Vitamina B1 (Tiamina)',          color: '#94a3b8' },
   { key: 'vitaminB2',  label: 'B2',  fullLabel: 'Vitamina B2 (Riboflavina)',      color: '#f59e0b' },
   { key: 'vitaminB3',  label: 'B3',  fullLabel: 'Vitamina B3 (Niacina)',          color: '#eab308' },
-  { key: 'vitaminB5',  label: 'B5',  fullLabel: 'Vitamina B5 (Ác. Pantotênico)', color: '#a3e635' },
+  { key: 'vitaminB5',  label: 'B5',  fullLabel: 'Vitamina B5 (Ác. Pantotênico)', color: '#ec4899' },
   { key: 'vitaminB6',  label: 'B6',  fullLabel: 'Vitamina B6 (Piridoxina)',       color: '#84cc16' },
   { key: 'vitaminB7',  label: 'B7',  fullLabel: 'Vitamina B7 (Biotina)',          color: '#34d399' },
-  { key: 'vitaminB8',  label: 'B8',  fullLabel: 'Vitamina B8 (Colina)',           color: '#10b981' },
+  { key: 'vitaminB8',  label: 'B8',  fullLabel: 'Vitamina B8 (Colina)',           color: '#a3e635' },
   { key: 'vitaminB9',  label: 'B9',  fullLabel: 'Vitamina B9 (Folato)',           color: '#8b5cf6' },
   { key: 'vitaminB12', label: 'B12', fullLabel: 'Vitamina B12 (Cobalamina)',      color: '#22c55e' },
-  { key: 'vitaminC',   label: 'C',   fullLabel: 'Vitamina C (Ác. Ascórbico)',    color: '#14b8a6' },
+  { key: 'vitaminC',   label: 'C',   fullLabel: 'Vitamina C (Ác. Ascórbico)',    color: '#f97316' },
   { key: 'vitaminD',   label: 'D',   fullLabel: 'Vitamina D (Calciferol)',        color: '#06b6d4' },
   { key: 'vitaminE',   label: 'E',   fullLabel: 'Vitamina E (Tocoferol)',         color: '#3b82f6' },
   { key: 'vitaminK',   label: 'K',   fullLabel: 'Vitamina K (Filoquinona)',       color: '#6366f1' },
 ];
 
 const MINERAL_KEYS = [
-  { key: 'sodium', label: 'Sódio', color: '#06b6d4' },
+  { key: 'sodium', label: 'Sódio', color: '#94a3b8' },
   { key: 'calcium', label: 'Cálcio', color: '#3b82f6' },
   { key: 'iron', label: 'Ferro', color: '#ef4444' },
   { key: 'magnesium', label: 'Magnésio', color: '#8b5cf6' },
   { key: 'phosphorus', label: 'Fósforo', color: '#f59e0b' },
   { key: 'potassium', label: 'Potássio', color: '#22c55e' },
-  { key: 'zinc', label: 'Zinco', color: '#06b6d4' },
-  { key: 'copper', label: 'Cobre', color: '#f97316' },
-  { key: 'manganese', label: 'Manganês', color: '#14b8a6' },
+  { key: 'zinc', label: 'Zinco', color: '#ec4899' },
+  { key: 'copper', label: 'Cobre', color: '#92400e' },
+  { key: 'manganese', label: 'Manganês', color: '#166534' },
   { key: 'selenium', label: 'Selênio', color: '#6366f1' },
 ];
 
@@ -516,25 +516,30 @@ function DailyTracker() {
                       tick={{ fontSize: 11, fill: '#64748b' }}
                       tickFormatter={(v: number) => `${v}%`}
                     />
-                    <ReferenceLine y={100} stroke="#c44" strokeDasharray="6 3" label={{ value: '100%', fill: '#c44', fontSize: 11, position: 'right' }} />
+                    <ReferenceLine y={50}  stroke="#ef4444" strokeDasharray="6 3" label={{ value: '50%',  fill: '#ef4444', fontSize: 11, position: 'right' }} />
+                    <ReferenceLine y={100} stroke="#a3e635" strokeDasharray="6 3" label={{ value: '100%', fill: '#a3e635', fontSize: 11, position: 'right' }} />
                     <Tooltip
                       content={({ active, payload, label }) => {
                         if (!active || !payload || payload.length === 0) return null;
                         const sorted = [...payload]
                           .filter(p => p.value !== null && p.value !== undefined)
                           .sort((a, b) => Number(b.value) - Number(a.value));
+                        const above = sorted.filter(p => Number(p.value) >= 50);
+                        const below = sorted.filter(p => Number(p.value) < 50);
+                        const renderRow = (p: typeof sorted[0]) => {
+                          const nk = nutrientKeys.find(n => n.key === p.dataKey);
+                          const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(p.dataKey);
+                          return (
+                            <p key={String(p.dataKey)} style={{ margin: '2px 0', color: p.color }}>
+                              {tooltipLabel}: {p.value}%
+                            </p>
+                          );
+                        };
                         return (
-                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem', padding: '8px 12px' }}>
-                            {label && <p style={{ margin: '0 0 4px', fontWeight: 600, color: '#1e293b' }}>{label}</p>}
-                            {sorted.map(p => {
-                              const nk = nutrientKeys.find(n => n.key === p.dataKey);
-                              const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(p.dataKey);
-                              return (
-                                <p key={String(p.dataKey)} style={{ margin: '2px 0', color: p.color }}>
-                                  {tooltipLabel}: {p.value}%
-                                </p>
-                              );
-                            })}
+                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem', padding: '8px 12px', fontWeight: 700 }}>
+                            {label && <p style={{ margin: '0', fontWeight: 600, color: '#1e293b' }}>{label}</p>}
+                            {above.length > 0 && <div style={{ marginTop: 16 }}>{above.map(renderRow)}</div>}
+                            {below.length > 0 && <div style={{ marginTop: (above.length > 0 || label) ? 16 : 4 }}>{below.map(renderRow)}</div>}
                           </div>
                         );
                       }}
@@ -549,7 +554,7 @@ function DailyTracker() {
                         color: nk.color,
                         id: nk.key,
                       }))}
-                      wrapperStyle={{ fontSize: '0.75rem' }}
+                      wrapperStyle={{ fontSize: '0.75rem', fontWeight: 700 }}
                     />
                     {nutrientKeys.map(nk => (
                       <Line

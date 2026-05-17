@@ -18,7 +18,7 @@ export const SearchForm = styled.form`
   justify-content: center;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     align-items: flex-end;
     width: auto;
   }
@@ -44,7 +44,7 @@ export const InputWrapper = styled.div`
   position: relative;
   width: 100%;
 
-  ${up(bp.md)} {
+  ${up(bp.lg)} {
     margin-left: -80px;
     width: 360px;
   }

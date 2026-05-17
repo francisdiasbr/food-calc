@@ -4,16 +4,16 @@ import * as S from './styles';
 
 const VITAMIN_KEYS = [
   { key: 'vitaminA',   label: 'A',         altName: 'Retinol',           color: '#ef4444' },
-  { key: 'vitaminB1',  label: 'B1',        altName: 'Tiamina',           color: '#f97316' },
+  { key: 'vitaminB1',  label: 'B1',        altName: 'Tiamina',           color: '#94a3b8' },
   { key: 'vitaminB2',  label: 'B2',        altName: 'Riboflavina',       color: '#f59e0b' },
   { key: 'vitaminB3',  label: 'B3',        altName: 'Niacina',           color: '#eab308' },
-  { key: 'vitaminB5',  label: 'B5',        altName: 'Ác. Pantotênico',   color: '#a3e635' },
+  { key: 'vitaminB5',  label: 'B5',        altName: 'Ác. Pantotênico',   color: '#ec4899' },
   { key: 'vitaminB6',  label: 'B6',        altName: 'Piridoxina',        color: '#84cc16' },
   { key: 'vitaminB7',  label: 'B7',        altName: 'Biotina',           color: '#34d399' },
-  { key: 'vitaminB8',  label: 'B8',        altName: 'Colina',            color: '#10b981' },
+  { key: 'vitaminB8',  label: 'B8',        altName: 'Colina',            color: '#a3e635' },
   { key: 'vitaminB9',  label: 'B9',        altName: 'Folato',            color: '#8b5cf6' },
   { key: 'vitaminB12', label: 'B12',       altName: 'Cobalamina',        color: '#22c55e' },
-  { key: 'vitaminC',   label: 'C',         altName: 'Ác. Ascórbico',     color: '#14b8a6' },
+  { key: 'vitaminC',   label: 'C',         altName: 'Ác. Ascórbico',     color: '#f97316' },
   { key: 'vitaminD',   label: 'D',         altName: 'Calciferol',        color: '#06b6d4' },
   { key: 'vitaminE',   label: 'E',         altName: 'Tocoferol',         color: '#3b82f6' },
   { key: 'vitaminK',   label: 'K',         altName: 'Filoquinona',       color: '#6366f1' },
@@ -200,7 +200,8 @@ function HistoryChart() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="name" {...xProps} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v: number) => `${v}%`} />
-                <ReferenceLine y={100} stroke="#c44" strokeDasharray="6 3" label={{ value: '100%', fill: '#c44', fontSize: 11, position: 'right' }} />
+                <ReferenceLine y={50}  stroke="#ef4444" strokeDasharray="6 3" label={{ value: '50%',  fill: '#ef4444', fontSize: 11, position: 'right' }} />
+                <ReferenceLine y={100} stroke="#a3e635" strokeDasharray="6 3" label={{ value: '100%', fill: '#a3e635', fontSize: 11, position: 'right' }} />
                 <Tooltip
                   formatter={(value, name) => {
                     const mk = MACRO_KEYS.find(m => m.key === String(name));
