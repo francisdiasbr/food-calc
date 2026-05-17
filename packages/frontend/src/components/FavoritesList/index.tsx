@@ -122,7 +122,7 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition, onEd
 
 function NutritionEditor({ fav, onSave, onCancel }: {
   fav: FavoriteEntry;
-  onSave: (nutrients: Nutrient[]) => Promise<void>;
+  onSave: (nutrients: Nutrient[], composition: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>(() => {
@@ -132,6 +132,7 @@ function NutritionEditor({ fav, onSave, onCancel }: {
     }
     return init;
   });
+  const [composition, setComposition] = useState(fav.composition ?? '');
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -145,7 +146,7 @@ function NutritionEditor({ fav, onSave, onCancel }: {
         return { key: def.key, label: def.label, value, unit: def.unit, dv: def.dv, percent };
       })
       .filter((n): n is Nutrient => n !== null);
-    await onSave(nutrients);
+    await onSave(nutrients, composition);
     setSaving(false);
   };
 
@@ -154,6 +155,16 @@ function NutritionEditor({ fav, onSave, onCancel }: {
       <NL.ServingInfo style={{ marginBottom: 8 }}>
         <strong>{fav.food} — {fav.quantity}</strong>
       </NL.ServingInfo>
+      <S.NutrientEditCompositionGroup>
+        <label htmlFor="edit-composition">Composição / Ingredientes</label>
+        <textarea
+          id="edit-composition"
+          value={composition}
+          onChange={e => setComposition(e.target.value)}
+          placeholder="Ex: Tomates 82%, cebola, sal, azeite..."
+          rows={3}
+        />
+      </S.NutrientEditCompositionGroup>
       {NUTRIENT_SECTIONS.map(section => (
         <div key={section.title}>
           <S.NutrientEditSectionTitle>{section.title}</S.NutrientEditSectionTitle>
@@ -617,16 +628,16 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   };
 
 
-  const handleNutrientSave = async (nutrients: Nutrient[]) => {
+  const handleNutrientSave = async (nutrients: Nutrient[], composition: string) => {
     const fav = favorites.find(f => composeKey(f) === selectedKey);
     if (!fav) return;
     await fetch(`${base}/api/favorites`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients }),
+      body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients, composition: composition || undefined }),
     });
     setFavorites(prev => prev.map(f =>
-      composeKey(f) === selectedKey ? { ...f, nutrients } : f
+      composeKey(f) === selectedKey ? { ...f, nutrients, composition: composition || undefined } : f
     ));
     setEditingNutrients(false);
   };

@@ -1130,6 +1130,39 @@ export const NutrientEditActions = styled.div`
   padding-top: 10px;
 `;
 
+export const NutrientEditCompositionGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+
+  label {
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  textarea {
+    background: #f8f7fb;
+    border: 1.5px solid #d1c4e9;
+    border-radius: 7px;
+    color: #2d2250;
+    font-family: inherit;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    padding: 7px 10px;
+    resize: vertical;
+    width: 100%;
+
+    &:focus {
+      border-color: #7c3aed;
+      outline: none;
+    }
+  }
+`;
+
 export const QtyError = styled.p`
   color: #dc2626;
   font-size: 0.72rem;
