@@ -226,78 +226,83 @@ router.post('/propagate', async (req: Request<{}, {}, { foodKey: string; quantit
     let recipesUpdated = 0;
     let mealsUpdated = 0;
 
-    // Update DailyMeal entries
-    const dailyMatches = await DailyMeal.find({ food: { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
-    for (const entry of dailyMatches) {
-      const entryGrams = parseGrams(entry.quantity);
-      const scale = baseGrams && entryGrams ? entryGrams / baseGrams : 1;
-      entry.nutrients = scaleNutrients(baseNutrients, scale) as typeof entry.nutrients;
-      await entry.save();
-      dailyMealsUpdated++;
+    // Helper: update DailyMeal entries by food name with new nutrients (scaled by gram ratio)
+    async function updateDailyMealsForFood(name: string, nutrients: Nutrient[], gramBase: number | null) {
+      const nameRe = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      const matches = await DailyMeal.find({ food: nameRe });
+      for (const entry of matches) {
+        const entryGrams = parseGrams(entry.quantity);
+        const scale = gramBase && entryGrams ? entryGrams / gramBase : 1;
+        const scaled = scaleNutrients(nutrients, scale);
+        await DailyMeal.updateOne({ _id: entry._id }, { $set: { nutrients: scaled } });
+        dailyMealsUpdated++;
+      }
     }
 
-    // Update Recipe ingredients and recompute totalNutrients
+    // 1. Direct DailyMeal entries for this food
+    await updateDailyMealsForFood(fav.food, baseNutrients, baseGrams);
+
+    // 2. Update Recipe ingredients → recompute totals → sync FavoriteFood → update diary entries for the recipe
     const recipes = await Recipe.find({ 'ingredients.food': { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
     for (const recipe of recipes) {
       let changed = false;
-      for (const ing of recipe.ingredients) {
-        if (ing.food.trim().toLowerCase() !== foodNameLower) continue;
+      const updatedIngredients = recipe.ingredients.map(ing => {
+        if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
         const ingGrams = parseGrams(ing.quantity);
         const scale = baseGrams && ingGrams ? ingGrams / baseGrams : 1;
         const newNutrients = scaleNutrients(baseNutrients, scale);
-        ing.nutrients = newNutrients as typeof ing.nutrients;
         const cal = newNutrients.find(n => n.key === 'calories');
-        if (cal) ing.calories = Math.round(cal.value);
         changed = true;
-      }
-      if (changed) {
-        const allIngNutrients = recipe.ingredients.map(ing => (ing.nutrients ?? []) as Nutrient[]);
-        const total = sumNutrients(allIngNutrients);
-        recipe.totalNutrients = total as typeof recipe.totalNutrients;
-        const calTotal = total.find(n => n.key === 'calories');
-        if (calTotal) recipe.totalCalories = Math.round(calTotal.value);
-        await recipe.save();
+        return { food: ing.food, quantity: ing.quantity, nutrients: newNutrients, calories: cal ? Math.round(cal.value) : ing.calories };
+      });
 
-        // Sync to FavoriteFood entry for this recipe
+      if (changed) {
+        const total = sumNutrients(updatedIngredients.map(ing => (ing.nutrients ?? []) as Nutrient[]));
+        const calTotal = total.find(n => n.key === 'calories');
+        const totalCalories = calTotal ? Math.round(calTotal.value) : recipe.totalCalories;
+        await Recipe.updateOne({ _id: recipe._id }, { $set: { ingredients: updatedIngredients, totalNutrients: total, totalCalories } });
+
         const recipeFoodKey = recipe.name.trim().toLowerCase();
         const perServingNutrients = scaleNutrients(total, 1 / recipe.servings);
-        const perServingCal = perServingNutrients.find(n => n.key === 'calories');
         await FavoriteFood.findOneAndUpdate(
           { foodKey: recipeFoodKey, category: 'Receitas' },
-          { nutrients: perServingNutrients, totalCalories: perServingCal ? Math.round(perServingCal.value) : undefined },
+          { $set: { nutrients: perServingNutrients } },
         );
+
+        // Update diary entries that reference this recipe by name
+        await updateDailyMealsForFood(recipe.name, perServingNutrients, null);
         recipesUpdated++;
       }
     }
 
-    // Update Meal ingredients and recompute totalNutrients
+    // 3. Update Meal ingredients → recompute totals → sync FavoriteFood → update diary entries
     const meals = await Meal.find({ 'ingredients.food': { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
     for (const meal of meals) {
       let changed = false;
-      for (const ing of meal.ingredients) {
-        if (ing.food.trim().toLowerCase() !== foodNameLower) continue;
+      const updatedIngredients = meal.ingredients.map(ing => {
+        if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
         const ingGrams = parseGrams(ing.quantity);
         const scale = baseGrams && ingGrams ? ingGrams / baseGrams : 1;
         const newNutrients = scaleNutrients(baseNutrients, scale);
-        ing.nutrients = newNutrients as typeof ing.nutrients;
         const cal = newNutrients.find(n => n.key === 'calories');
-        if (cal) ing.calories = Math.round(cal.value);
         changed = true;
-      }
-      if (changed) {
-        const allIngNutrients = meal.ingredients.map(ing => (ing.nutrients ?? []) as Nutrient[]);
-        const total = sumNutrients(allIngNutrients);
-        meal.totalNutrients = total as typeof meal.totalNutrients;
-        const calTotal = total.find(n => n.key === 'calories');
-        if (calTotal) meal.totalCalories = Math.round(calTotal.value);
-        await meal.save();
+        return { food: ing.food, quantity: ing.quantity, nutrients: newNutrients, calories: cal ? Math.round(cal.value) : ing.calories };
+      });
 
-        // Sync to FavoriteFood entry for this meal
+      if (changed) {
+        const total = sumNutrients(updatedIngredients.map(ing => (ing.nutrients ?? []) as Nutrient[]));
+        const calTotal = total.find(n => n.key === 'calories');
+        const totalCalories = calTotal ? Math.round(calTotal.value) : meal.totalCalories;
+        await Meal.updateOne({ _id: meal._id }, { $set: { ingredients: updatedIngredients, totalNutrients: total, totalCalories } });
+
         const mealFoodKey = meal.name.trim().toLowerCase();
         await FavoriteFood.findOneAndUpdate(
           { foodKey: mealFoodKey, category: 'Refeições' },
-          { nutrients: total },
+          { $set: { nutrients: total } },
         );
+
+        // Update diary entries that reference this meal by name
+        await updateDailyMealsForFood(meal.name, total, null);
         mealsUpdated++;
       }
     }
