@@ -860,12 +860,16 @@ const MACROMINERALS: MineralEntry[] = [
     ul: '350 mg via suplementos (sem UL para alimentação)',
     deficiency: 'Câimbras, arritmia, insônia, resistência à insulina, enxaqueca, ansiedade',
     sources: [
+      { food: 'Farelo de trigo', amount: '611 mg', toIDR: '13 g (~1½ col. sopa)' },
       { food: 'Semente de abóbora (sem casca)', amount: '592 mg', toIDR: '14 g (~1 col. sopa)' },
-      { food: 'Farelo de trigo', amount: '611 mg', toIDR: '14 g (~1½ col. sopa)' },
-      { food: 'Semente de girassol', amount: '325 mg', toIDR: '26 g (~2 col. sopa)' },
-      { food: 'Amêndoa', amount: '270 mg', toIDR: '31 g (~¼ xícara)' },
-      { food: 'Espinafre cozido', amount: '87 mg', toIDR: '97 g (~½ xícara)' },
-      { food: 'Feijão preto cozido', amount: '70 mg', toIDR: '120 g (~¾ xícara)' },
+      { food: 'Semente de chia', amount: '335 mg', toIDR: '24 g (~2 col. sopa)' },
+      { food: 'Semente de girassol', amount: '325 mg', toIDR: '25 g (~2 col. sopa)' },
+      { food: 'Castanha de caju', amount: '292 mg', toIDR: '27 g (~¼ xícara)' },
+      { food: 'Amêndoa', amount: '270 mg', toIDR: '30 g (~¼ xícara)' },
+      { food: 'Chocolate amargo (70%+)', amount: '228 mg', toIDR: '35 g (~3 quadradinhos)' },
+      { food: 'Aveia em flocos', amount: '177 mg', toIDR: '45 g (~½ xícara)' },
+      { food: 'Espinafre cozido', amount: '87 mg', toIDR: '92 g (~½ xícara)' },
+      { food: 'Feijão preto cozido', amount: '70 mg', toIDR: '114 g (~¾ xícara)' },
     ],
     tip: 'O mineral deficiente mais subestimado. Solo moderno tem menor concentração do que há 50 anos, então vegetais contêm menos magnésio do que as tabelas antigas indicam. Café, álcool e estresse elevam a excreção urinária de magnésio. Cozinhar em excesso de água solubiliza e descarta o mineral.',
   },
@@ -875,12 +879,16 @@ const MACROMINERALS: MineralEntry[] = [
     ul: 'Sem UL para fontes alimentares; suplementos > 3,5 g/dose: risco de hipercalemia',
     deficiency: 'Hipocalemia: câimbras severas, arritmia, fraqueza muscular, hipertensão, constipação',
     sources: [
-      { food: 'Feijão branco cozido', amount: '561 mg', toIDR: '121 g (~¾ xícara)' },
-      { food: 'Espinafre cozido', amount: '558 mg', toIDR: '122 g (~¾ xícara)' },
-      { food: 'Batata cozida (com casca)', amount: '535 mg', toIDR: '127 g (~1 batata média)' },
-      { food: 'Salmão grelhado', amount: '490 mg', toIDR: '139 g (~1 filé pequeno)' },
-      { food: 'Abacate', amount: '485 mg', toIDR: '140 g (~½ abacate)' },
-      { food: 'Banana', amount: '358 mg', toIDR: '190 g (~2 bananas)' },
+      { food: 'Feijão branco cozido', amount: '561 mg', toIDR: '107 g (~⅔ xícara)' },
+      { food: 'Espinafre cozido', amount: '558 mg', toIDR: '108 g (~⅔ xícara)' },
+      { food: 'Batata cozida (com casca)', amount: '535 mg', toIDR: '112 g (~1 batata média)' },
+      { food: 'Salmão grelhado', amount: '490 mg', toIDR: '122 g (~1 filé pequeno)' },
+      { food: 'Abacate', amount: '485 mg', toIDR: '124 g (~½ abacate médio)' },
+      { food: 'Batata-doce cozida', amount: '475 mg', toIDR: '126 g (~1 batata média)' },
+      { food: 'Couve-folha cozida', amount: '447 mg', toIDR: '134 g (~1 xícara)' },
+      { food: 'Lentilha cozida', amount: '369 mg', toIDR: '163 g (~1 xícara)' },
+      { food: 'Banana', amount: '358 mg', toIDR: '168 g (~2 bananas médias)' },
+      { food: 'Feijão preto cozido', amount: '355 mg', toIDR: '169 g (~1 xícara)' },
     ],
     tip: 'Atingir a IA de potássio exige comer muitos vegetais e leguminosas — é impossível com frutas sozinhas. Dietas ocidentais típicas fornecem apenas 2.000–2.500 mg/dia, metade da IA. Potássio é o antídoto natural ao sódio: dieta rica em potássio atenua diretamente o efeito hipertensor do sal.',
   },
@@ -890,11 +898,16 @@ const MACROMINERALS: MineralEntry[] = [
     ul: '2.300 mg',
     deficiency: 'Rara: hiponatremia — câimbras, fraqueza muscular, confusão mental. O problema real nas dietas ocidentais é excesso, não deficiência.',
     sources: [
-      { food: 'Sal de cozinha', amount: '39.337 mg', toIDR: '0,8 g (uma pitada)' },
+      { food: 'Sal de cozinha', amount: '39.337 mg', toIDR: '0,8 g (~uma pitada)', note: 'Meta real: não exceder 2.300 mg/dia (UL)' },
       { food: 'Molho shoyu', amount: '5.700 mg', toIDR: '5 g (~1 col. chá)' },
+      { food: 'Bacon', amount: '1.717 mg', toIDR: '17 g (~1 fatia)' },
       { food: 'Queijo parmesão', amount: '1.602 mg', toIDR: '19 g (~1 col. sopa rasa)' },
+      { food: 'Presunto cozido', amount: '1.200 mg', toIDR: '25 g (~1 fatia)' },
+      { food: 'Azeitona em conserva', amount: '735 mg', toIDR: '41 g (~5-6 unidades)' },
       { food: 'Sardinha em conserva', amount: '505 mg', toIDR: '59 g (~½ lata pequena)' },
       { food: 'Pão de forma', amount: '490 mg', toIDR: '61 g (~2 fatias)' },
+      { food: 'Queijo mussarela', amount: '373 mg', toIDR: '80 g (~3 fatias)' },
+      { food: 'Biscoito cream cracker', amount: '~700 mg', toIDR: '43 g (~6 biscoitos)' },
     ],
     tip: 'Sódio é o único macromineral cujo risco real é excesso, não deficiência. Dietas ocidentais fornecem 3.400–4.000 mg/dia — bem acima do UL de 2.300 mg. Hiponatremia por baixo consumo de sal é raríssima e quase exclusiva em atletas de endurance com hidratação excessiva. Para reduzir: ervas, limão e especiarias substituem o sal sem perda de sabor.',
   },
@@ -907,12 +920,16 @@ const MICROMINERALS: MineralEntry[] = [
     ul: '45 mg',
     deficiency: 'Anemia ferropriva: fadiga crônica, palidez, queda de cabelo, dificuldade de concentração, unhas quebradiças',
     sources: [
-      { food: 'Semente de abóbora (sem casca)', amount: '8,8 mg', toIDR: '41 g (~3 col. sopa) — mulheres; 18 g homens' },
-      { food: 'Fígado bovino', amount: '6,5 mg', toIDR: '55 g (~½ porção) — mulheres; 25 g homens' },
-      { food: 'Carne bovina (patinho)', amount: '2,7 mg', toIDR: '133 g (~1 bife médio) — mulheres; 59 g homens', note: 'Ferro heme: absorção ~15–35%' },
-      { food: 'Lentilha cozida', amount: '3,3 mg', toIDR: '109 g (~¾ xícara) — mulheres', note: 'Ferro não-heme: absorção ~5–10%' },
-      { food: 'Feijão preto cozido', amount: '2,4 mg', toIDR: '150 g (~1 xícara) — mulheres', note: 'Ferro não-heme: absorção ~5–10%' },
-      { food: 'Espinafre cru', amount: '2,7 mg', toIDR: '133 g (~1 xícara) — mulheres', note: 'Oxalatos inibem a absorção: biodisponibilidade < 2%' },
+      { food: 'Chocolate amargo (70%+)', amount: '11,9 mg', toIDR: '30 g mulheres; 13 g homens' },
+      { food: 'Semente de abóbora (sem casca)', amount: '8,8 mg', toIDR: '41 g mulheres (~3 col. sopa); 18 g homens' },
+      { food: 'Fígado bovino', amount: '6,5 mg', toIDR: '55 g mulheres (~½ porção); 25 g homens', note: 'Ferro heme: absorção ~15–35%' },
+      { food: 'Tofu firme', amount: '5,4 mg', toIDR: '67 g mulheres (~¼ porção); 30 g homens', note: 'Ferro não-heme; vitamina C eleva absorção' },
+      { food: 'Feijão-fradinho cozido', amount: '5,2 mg', toIDR: '69 g mulheres (~½ xícara); 31 g homens', note: 'Ferro não-heme: absorção ~5–10%' },
+      { food: 'Lentilha cozida', amount: '3,3 mg', toIDR: '109 g mulheres (~¾ xícara); 48 g homens', note: 'Ferro não-heme: absorção ~5–10%' },
+      { food: 'Espinafre cru', amount: '2,7 mg', toIDR: '133 g mulheres (~1 xícara)', note: 'Oxalatos inibem fortemente a absorção: biodisponibilidade < 2%' },
+      { food: 'Carne bovina (patinho)', amount: '2,7 mg', toIDR: '133 g mulheres (~1 bife); 59 g homens', note: 'Ferro heme: absorção ~15–35%' },
+      { food: 'Grão-de-bico cozido', amount: '2,9 mg', toIDR: '124 g mulheres (~¾ xícara); 55 g homens', note: 'Ferro não-heme; deixar de molho 12h reduz fitatos' },
+      { food: 'Feijão preto cozido', amount: '2,4 mg', toIDR: '150 g mulheres (~1 xícara); 67 g homens', note: 'Ferro não-heme: absorção ~5–10%' },
     ],
     tip: 'Ferro heme (carnes) é absorvido em 15–35%; ferro não-heme (plantas) em apenas 2–10%. Vitamina C triplica a absorção do ferro vegetal — coma feijão com limão ou laranja. Chá, café, laticínios e cálcio inibem a absorção quando consumidos junto à refeição. Deixe para tomar café 1h após.',
   },
@@ -925,7 +942,11 @@ const MICROMINERALS: MineralEntry[] = [
       { food: 'Ostra cozida', amount: '78 mg', toIDR: '3 g (~1 ostra pequena)' },
       { food: 'Semente de abóbora (sem casca)', amount: '7,7 mg', toIDR: '29 g (~2 col. sopa)' },
       { food: 'Castanha de caju', amount: '5,6 mg', toIDR: '39 g (~¼ xícara)' },
+      { food: 'Semente de gergelim', amount: '4,6 mg', toIDR: '48 g (~3 col. sopa)' },
       { food: 'Carne bovina (patinho)', amount: '4,3 mg', toIDR: '51 g (~½ bife)' },
+      { food: 'Amendoim torrado', amount: '3,3 mg', toIDR: '67 g (~½ xícara)' },
+      { food: 'Amêndoa', amount: '3,1 mg', toIDR: '71 g (~½ xícara)' },
+      { food: 'Carne de porco (lombo)', amount: '2,9 mg', toIDR: '76 g (~½ bife)' },
       { food: 'Frango cozido', amount: '1,8 mg', toIDR: '122 g (~1 peito pequeno)' },
       { food: 'Grão-de-bico cozido', amount: '1,5 mg', toIDR: '147 g (~1 xícara)', note: 'Fitatos reduzem absorção: deixar de molho 12h ajuda' },
     ],
@@ -940,8 +961,13 @@ const MICROMINERALS: MineralEntry[] = [
       { food: 'Castanha-do-Pará', amount: '~1.917 mcg', toIDR: '0,6 g (~¼ castanha)', note: 'ATENÇÃO: teor varia muito por colheita. 1 castanha grande (~5g) pode fornecer até 96 mcg' },
       { food: 'Atum enlatado', amount: '90 mcg', toIDR: '12 g (~1 col. sopa)' },
       { food: 'Sardinha em conserva', amount: '52 mcg', toIDR: '21 g (~¼ lata pequena)' },
+      { food: 'Camarão cozido', amount: '39 mcg', toIDR: '28 g (~4-5 camarões médios)' },
+      { food: 'Carne bovina magra', amount: '28 mcg', toIDR: '39 g (~½ bife pequeno)' },
       { food: 'Frango cozido', amount: '27 mcg', toIDR: '41 g (~½ peito pequeno)' },
+      { food: 'Pão integral', amount: '27 mcg', toIDR: '41 g (~2 fatias)' },
       { food: 'Ovo cozido', amount: '15 mcg', toIDR: '73 g (~1 ovo)' },
+      { food: 'Queijo cottage', amount: '13 mcg', toIDR: '85 g (~½ xícara)' },
+      { food: 'Arroz integral cozido', amount: '9,8 mcg', toIDR: '112 g (~¾ xícara)' },
     ],
     tip: 'Castanha-do-Pará é a única fonte com risco real de toxicidade: 4 castanhas grandes podem atingir o UL (400 mcg). 1–2 castanhas/dia é suficiente para atingir a IDR com segurança. O selênio é cofator das selenoproteínas antioxidantes (GPx) e da conversão T4→T3 da tireoide.',
   },
@@ -951,9 +977,14 @@ const MICROMINERALS: MineralEntry[] = [
     ul: '1.100 mcg',
     deficiency: 'Hipotireoidismo, bócio, fadiga, ganho de peso. Deficiência fetal causa cretinismo (déficit neurológico irreversível).',
     sources: [
+      { food: 'Alga nori seca', amount: '~3.000 mcg', toIDR: '1 g (~1 folha pequena)', note: 'Teor varia muito conforme espécie e origem' },
       { food: 'Sal iodado', amount: '~45 mcg/g', toIDR: '0,7 g (~⅛ col. chá)' },
+      { food: 'Ostra cozida', amount: '~160 mcg', toIDR: '19 g (~2 ostras)' },
       { food: 'Bacalhau assado', amount: '99 mcg', toIDR: '30 g (~¼ filé pequeno)' },
+      { food: 'Iogurte natural', amount: '58 mcg', toIDR: '52 g (~4 col. sopa)' },
       { food: 'Leite integral', amount: '50 mcg', toIDR: '60 g (~¼ copo)' },
+      { food: 'Queijo cheddar', amount: '40 mcg', toIDR: '75 g (~3 fatias)' },
+      { food: 'Atum enlatado em água', amount: '35 mcg', toIDR: '86 g (~½ lata)' },
       { food: 'Camarão', amount: '35 mcg', toIDR: '86 g (~¾ xícara)' },
       { food: 'Ovo cozido', amount: '24 mcg', toIDR: '125 g (~2½ ovos)' },
     ],
@@ -967,9 +998,13 @@ const MICROMINERALS: MineralEntry[] = [
     sources: [
       { food: 'Fígado bovino', amount: '9,8 mg', toIDR: '1,8 g (~¼ col. chá rasa)', note: 'Rico também em vitamina A — consuma com moderação' },
       { food: 'Ostra cozida', amount: '4,5 mg', toIDR: '4 g (~¼ ostra)' },
+      { food: 'Semente de gergelim', amount: '4,1 mg', toIDR: '4,4 g (~½ col. chá)' },
       { food: 'Castanha de caju', amount: '2,2 mg', toIDR: '8 g (~5–6 castanhas)' },
       { food: 'Chocolate amargo (70%+)', amount: '1,8 mg', toIDR: '10 g (~2 quadradinhos)' },
+      { food: 'Castanha-do-Pará', amount: '1,8 mg', toIDR: '10 g (~2 castanhas)' },
       { food: 'Semente de girassol', amount: '1,8 mg', toIDR: '10 g (~1 col. sopa rasa)' },
+      { food: 'Semente de abóbora (sem casca)', amount: '1,4 mg', toIDR: '13 g (~1 col. sopa)' },
+      { food: 'Amendoim torrado', amount: '1,0 mg', toIDR: '18 g (~2 col. sopa)' },
       { food: 'Feijão preto cozido', amount: '0,35 mg', toIDR: '51 g (~⅓ xícara)' },
     ],
     tip: 'A anemia por deficiência de cobre é clinicamente indistinguível da anemia ferropriva: ambas causam fadiga e palidez, mas não respondem ao ferro. Suplementar zinco acima de 50 mg/dia sem cobre é a causa mais comum de deficiência de cobre iatrogênica.',
@@ -981,6 +1016,10 @@ const MICROMINERALS: MineralEntry[] = [
     deficiency: 'Raro: comprometimento ósseo, glicemia instável, fragilidade de ligamentos, infertilidade',
     sources: [
       { food: 'Farelo de aveia', amount: '5,6 mg', toIDR: '8 g (~1 col. sopa)' },
+      { food: 'Macadâmia', amount: '4,3 mg', toIDR: '11 g (~3-4 unidades)' },
+      { food: 'Aveia em flocos', amount: '3,6 mg', toIDR: '13 g (~2 col. sopa)' },
+      { food: 'Semente de chia', amount: '2,7 mg', toIDR: '17 g (~1½ col. sopa)' },
+      { food: 'Semente de gergelim', amount: '2,5 mg', toIDR: '18 g (~1½ col. sopa)' },
       { food: 'Amêndoa', amount: '2,3 mg', toIDR: '20 g (~2 col. sopa)' },
       { food: 'Arroz integral cozido', amount: '1,1 mg', toIDR: '42 g (~¼ xícara)' },
       { food: 'Feijão-fradinho cozido', amount: '1,0 mg', toIDR: '46 g (~⅓ xícara)' },
@@ -1047,31 +1086,6 @@ function ArticleMacrominerais() {
         <S.Callout>
           <strong>Como ler as tabelas abaixo:</strong> a coluna "Para 20% da IDR" mostra quanto do alimento você precisa comer para obter 20% da necessidade diária — uma meta realista para uma única refeição. A IDR completa vem de várias fontes ao longo do dia.
         </S.Callout>
-      </S.Section>
-
-      <S.Divider />
-
-      <S.Section>
-        <S.H2>Referência rápida — macrominerais</S.H2>
-        <S.Table>
-          <thead>
-            <tr>
-              <th>Mineral</th>
-              <th>IDR (adultos)</th>
-              <th>Melhor fonte alimentar</th>
-              <th>Mínimo para atingir IDR</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Cálcio</td><td>1.000 mg</td><td>Queijo parmesão</td><td>~85 g</td></tr>
-            <tr><td>Fósforo</td><td>700 mg</td><td>Semente de abóbora</td><td>~57 g</td></tr>
-            <tr><td>Magnésio</td><td>320–420 mg</td><td>Farelo de trigo / semente de abóbora</td><td>~70 g</td></tr>
-            <tr><td>Potássio</td><td>2.600–3.400 mg</td><td>Feijão branco / espinafre cozido</td><td>~600 g</td></tr>
-            <tr><td>Sódio</td><td>1.500 mg (IA)</td><td>Sal de cozinha</td><td>~3,8 g — meta: não exceder 2.300 mg</td></tr>
-            <tr><td>Enxofre</td><td>Sem IDR definida</td><td>Frango, ovos, alho</td><td>—</td></tr>
-            <tr><td>Cloro</td><td>2.300 mg (IA)</td><td>Sal de cozinha</td><td>~3,8 g — consumido junto ao sódio</td></tr>
-          </tbody>
-        </S.Table>
       </S.Section>
 
       <S.Divider />
@@ -1146,30 +1160,6 @@ function ArticleMicrominerais() {
         <S.Callout>
           <strong>Como ler as tabelas abaixo:</strong> a coluna "Para 20% da IDR" mostra quanto do alimento você precisa comer para obter 20% da necessidade diária — uma meta realista para uma única refeição. A IDR completa vem de várias fontes ao longo do dia.
         </S.Callout>
-      </S.Section>
-
-      <S.Divider />
-
-      <S.Section>
-        <S.H2>Referência rápida — microminerais</S.H2>
-        <S.Table>
-          <thead>
-            <tr>
-              <th>Mineral</th>
-              <th>IDR (adultos)</th>
-              <th>Melhor fonte alimentar</th>
-              <th>Mínimo para atingir IDR</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Ferro</td><td>8–18 mg</td><td>Semente de abóbora / fígado</td><td>~90–205 g</td></tr>
-            <tr><td>Zinco</td><td>8–11 mg</td><td>Ostra cozida</td><td>~14 g (1–2 ostras)</td></tr>
-            <tr><td>Selênio</td><td>55 mcg</td><td>Castanha-do-Pará</td><td>~3 g (1–2 castanhas)</td></tr>
-            <tr><td>Iodo</td><td>150 mcg</td><td>Sal iodado</td><td>~3–4 g (½–¾ col. chá)</td></tr>
-            <tr><td>Cobre</td><td>900 mcg</td><td>Fígado / ostra</td><td>~9–20 g</td></tr>
-            <tr><td>Manganês</td><td>1,8–2,3 mg</td><td>Farelo de aveia / amêndoa</td><td>~41–100 g</td></tr>
-          </tbody>
-        </S.Table>
       </S.Section>
 
       <S.Divider />

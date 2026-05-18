@@ -223,9 +223,26 @@ export const FoodImageCircle = styled.img`
   width: clamp(100px, 20vw, 180px);
 `;
 
+export const FoodAvatarThumb = styled.img`
+  border: 2px solid #E0D8EC;
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 28px;
+  object-fit: cover;
+  width: 28px;
+`;
+
 export const FoodNameGroup = styled.div`
+  align-items: center;
   display: flex;
   flex: 1;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+`;
+
+export const FoodNameTexts = styled.div`
+  display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;

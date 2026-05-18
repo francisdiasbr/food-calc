@@ -14,7 +14,7 @@ import * as NL from '../NutritionLookup/styles';
 
 const CATEGORIES = [
   'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces', 'Farinhas', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos',
-  'Industrializado', 'Laticínios', 'Legumes', 'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Receitas', 'Pães', 'Suplementos', 'Vegetais',
+  'Industrializado', 'Laticínios', 'Legumes', 'Leguminosas', 'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Receitas', 'Pães', 'Suplementos', 'Vegetais',
 ];
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
@@ -1157,10 +1157,13 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                     : calculateScore(fav.nutrients, fav.category, fav.quantity);
                   return (
                     <S.FavoriteRow key={key}>
-                      <S.FavoriteHeader onClick={() => selectItem(fav)} $foodImage={fav.foodImage} $selected={isSelected}>
+                      <S.FavoriteHeader onClick={() => selectItem(fav)} $selected={isSelected}>
                         <S.FoodNameGroup>
-                          <S.FoodName>{fav.food}</S.FoodName>
-                          {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
+                          {fav.foodImage && <S.FoodAvatarThumb src={fav.foodImage} alt="" />}
+                          <S.FoodNameTexts>
+                            <S.FoodName>{fav.food}</S.FoodName>
+                            {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
+                          </S.FoodNameTexts>
                         </S.FoodNameGroup>
                         <S.FoodMeta>
                           <S.Quantity>{fav.quantity}</S.Quantity>
