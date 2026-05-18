@@ -37,7 +37,7 @@ interface Recipe {
 
 const RECIPE_CATEGORIES = [
   'Acompanhamentos', 'Basics', 'Café da manhã', 'Doces', 'Doces Fit', 'Lanche elaborado',
-  'Lanche rápido', 'Prato principal', 'Salgados Fit', 'Sobremesa',
+  'Lanche rápido', 'Prato principal', 'Salgados Fit', 'Sobremesa', 'Sopas',
 ];
 
 
@@ -310,8 +310,8 @@ function RecipeForm() {
   };
 
   const modal = showModal ? createPortal(
-    <S.ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
-      <S.ModalBox>
+    <S.ModalOverlay onClick={closeModal}>
+      <S.ModalBox onClick={(e) => e.stopPropagation()}>
         <S.ModalHeader>
           <S.ModalTitle>{editingRecipe ? 'Editar Receita' : 'Nova Receita'}</S.ModalTitle>
           <S.ModalClose onClick={closeModal}>&times;</S.ModalClose>

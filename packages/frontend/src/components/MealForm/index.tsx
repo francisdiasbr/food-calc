@@ -236,8 +236,8 @@ function MealForm() {
   };
 
   const modal = showModal ? createPortal(
-    <S.ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
-      <S.ModalBox>
+    <S.ModalOverlay onClick={closeModal}>
+      <S.ModalBox onClick={(e) => e.stopPropagation()}>
         <S.ModalHeader>
           <S.ModalTitle>Nova Refeição</S.ModalTitle>
           <S.ModalClose onClick={closeModal}>&times;</S.ModalClose>

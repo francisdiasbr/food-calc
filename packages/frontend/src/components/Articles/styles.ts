@@ -128,6 +128,7 @@ export const ArticleWrapper = styled.article`
   background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 20px;
+  margin: 0 auto;
   max-width: 760px;
   padding: 24px 20px;
 

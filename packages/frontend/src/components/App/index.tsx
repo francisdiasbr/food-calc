@@ -7,6 +7,7 @@ import MealForm from '../MealForm/index';
 import RecipeForm from '../RecipeForm/index';
 import Articles from '../Articles/index';
 import Purchases from '../Purchases/index';
+import ShoppingList from '../ShoppingList/index';
 import { FavoriteEntry, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
@@ -22,6 +23,7 @@ const TABS = [
   { path: '/refeicoes', label: 'Refeições' },
   { path: '/artigos',   label: 'Artigos' },
   { path: '/compras',   label: 'Compras' },
+  { path: '/lista',     label: 'Lista' },
 ];
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -101,8 +103,10 @@ function App() {
           <Route path="/historico" element={<HistoryChart />} />
           <Route path="/receitas"  element={<RecipeForm />} />
           <Route path="/refeicoes" element={<MealForm />} />
-          <Route path="/artigos"   element={<Articles />} />
+          <Route path="/artigos"        element={<Articles />} />
+          <Route path="/artigos/:slug"  element={<Articles />} />
           <Route path="/compras"   element={<Purchases />} />
+          <Route path="/lista"     element={<ShoppingList />} />
           <Route path="*"          element={<Navigate to="/alimentos" replace />} />
         </Routes>
       </S.ContentArea>
