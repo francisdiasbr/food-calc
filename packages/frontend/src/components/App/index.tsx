@@ -62,6 +62,7 @@ function App() {
         <S.TopBarInner>
           <S.TitleRow>
             <S.Title onClick={() => handleNav('/alimentos')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
+            <S.TitleEmoji onClick={() => handleNav('/alimentos')}>🥗</S.TitleEmoji>
             <S.HamburgerButton
               onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}

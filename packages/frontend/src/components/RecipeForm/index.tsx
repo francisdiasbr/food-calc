@@ -476,7 +476,22 @@ function RecipeForm() {
       ) : recipes.length === 0 ? (
         <S.EmptyText>Nenhuma receita salva.</S.EmptyText>
       ) : (
-        recipes.map(recipe => {
+        (() => {
+          const grouped = new Map<string, typeof recipes>();
+          for (const recipe of recipes) {
+            const cat = recipe.category || 'Sem categoria';
+            if (!grouped.has(cat)) grouped.set(cat, []);
+            grouped.get(cat)!.push(recipe);
+          }
+          const sortedCats = [...grouped.keys()].sort((a, b) => {
+            if (a === 'Sem categoria') return 1;
+            if (b === 'Sem categoria') return -1;
+            return a.localeCompare(b, 'pt-BR');
+          });
+          return sortedCats.map(cat => (
+            <S.RecipeGroup key={cat}>
+              <S.RecipeGroupLabel>{cat}</S.RecipeGroupLabel>
+              {grouped.get(cat)!.map(recipe => {
           const expanded = expandedIds.has(recipe._id);
           const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
           const displayNutrients = isPerServing
@@ -586,7 +601,10 @@ function RecipeForm() {
               </S.ExpandedContent>
             </S.RecipeCard>
           );
-        })
+        })}
+            </S.RecipeGroup>
+          ));
+        })()
       )}
 
       {modal}

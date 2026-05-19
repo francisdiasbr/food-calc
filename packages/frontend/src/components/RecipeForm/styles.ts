@@ -232,6 +232,23 @@ export const SubmitButton = styled.button`
   }
 `;
 
+export const RecipeGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+export const RecipeGroupLabel = styled.h3`
+  border-left: 2px solid #22c55e;
+  color: #16a34a;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  margin: 0;
+  padding: 0 0 0 8px;
+  text-transform: uppercase;
+`;
+
 export const RecipeCard = styled.div`
   background: #ffffff;
   border: 1px solid #E0D8EC;

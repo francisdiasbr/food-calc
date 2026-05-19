@@ -41,14 +41,26 @@ export const TitleRow = styled.div`
 
 export const Title = styled.h1`
   color: ${PRIMARY_DARK};
+  font-family: "SF Pro Text", system-ui, sans-serif;
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: -0.5px;
   margin: 0;
   text-transform: lowercase;
   white-space: nowrap;
+  display: none;
 
-  @media (max-width: 1199px) {
+  ${up(bp.xl)} {
+    display: block;
+  }
+`;
+
+export const TitleEmoji = styled.span`
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+
+  ${up(bp.xl)} {
     display: none;
   }
 `;
