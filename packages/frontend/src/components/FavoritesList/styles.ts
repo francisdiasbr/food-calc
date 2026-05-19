@@ -2,8 +2,13 @@ import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
-  Frutas:           { bg: '#fef9c3', text: '#854d0e', accent: '#f59e0b' },
-  Vegetais:         { bg: '#dcfce7', text: '#166534', accent: '#22c55e' },
+  'Frutas Tropicais':          { bg: '#fef9c3', text: '#854d0e', accent: '#f59e0b' },
+  'Frutas Subtropicais':       { bg: '#ecfdf5', text: '#065f46', accent: '#10b981' },
+  'Frutas Cítricas':           { bg: '#fff7ed', text: '#7c2d12', accent: '#f97316' },
+  'Rosáceas Pomóideas':        { bg: '#fef2f2', text: '#991b1b', accent: '#f87171' },
+  'Rosáceas Drupas':           { bg: '#fff1f2', text: '#9f1239', accent: '#fb7185' },
+  'Bagas & Frutas Vermelhas':  { bg: '#fdf2f8', text: '#831843', accent: '#db2777' },
+  Cucurbitáceas:               { bg: '#f0fdf4', text: '#14532d', accent: '#4ade80' },
   Legumes:          { bg: '#d1fae5', text: '#065f46', accent: '#10b981' },
   Crucíferas:       { bg: '#bbf7d0', text: '#14532d', accent: '#16a34a' },
   Carnes:           { bg: '#fee2e2', text: '#7f1d1d', accent: '#dc2626' },
@@ -21,7 +26,9 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string
   'Fast Food':      { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
   Industrializado:  { bg: '#FBF0F3', text: '#8A3048', accent: '#C05470' },
   Doces:            { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
+  Leguminosas:      { bg: '#d9f5e8', text: '#14532d', accent: '#059669' },
   Suplementos:      { bg: '#ede9fe', text: '#4c1d95', accent: '#7c3aed' },
+  Tubérculos:       { bg: '#fef0db', text: '#7c3000', accent: '#c47c2a' },
   Receitas:         { bg: '#ffedd5', text: '#9a3412', accent: '#c2410c' },
   Refeições:        { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
   'Não categorizado': { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
@@ -85,6 +92,30 @@ export const SidebarToggleBtn = styled.button<{ $collapsed?: boolean }>`
     background: rgba(192, 84, 112, 0.08);
     color: #C05470;
   }
+`;
+
+export const SidebarGroup = styled.div`
+  background: #f0fdf4;
+  border: 1.5px solid #bbf7d0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  overflow: hidden;
+  padding: 4px 0;
+
+  &:first-of-type {
+    margin-top: 0;
+  }
+`;
+
+export const SidebarGroupLabel = styled.div`
+  color: #16a34a;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  padding: 2px 10px 4px;
+  text-transform: uppercase;
 `;
 
 export const SidebarItem = styled.button<{ $active?: boolean; $category: string }>`

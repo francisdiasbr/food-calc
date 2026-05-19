@@ -5,10 +5,10 @@ import * as S from './styles';
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const CATEGORIES = [
-  'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Doces',
-  'Farinhas', 'Fast Food', 'Frutas', 'Gorduras', 'Grãos', 'Industrializado',
-  'Laticínios', 'Legumes', 'Massas', 'Oleaginosas', 'Outros', 'Pães',
-  'Proteínas', 'Suplementos', 'Vegetais',
+  'Bagas & Frutas Vermelhas', 'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Cucurbitáceas', 'Doces',
+  'Farinhas', 'Fast Food', 'Frutas Cítricas', 'Frutas Subtropicais', 'Frutas Tropicais', 'Gorduras', 'Grãos', 'Industrializado',
+  'Laticínios', 'Legumes', 'Leguminosas', 'Massas', 'Oleaginosas', 'Outros', 'Pães',
+  'Proteínas', 'Rosáceas Drupas', 'Rosáceas Pomóideas', 'Suplementos', 'Tubérculos',
 ];
 
 interface ShoppingItem {
