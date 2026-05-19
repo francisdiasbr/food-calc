@@ -314,6 +314,21 @@ export const ReceiptChevron = styled.span<{ $open: boolean }>`
   transition: transform 0.2s;
 `;
 
+export const NFeLink = styled.a`
+  border-top: 1px solid #F3EEF8;
+  color: #b4a8cc;
+  display: block;
+  font-size: 0.72rem;
+  padding: 5px 16px 6px;
+  text-decoration: none;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #7c5cbf;
+    text-decoration: underline;
+  }
+`;
+
 export const DeleteButton = styled.button`
   background: none;
   border: none;

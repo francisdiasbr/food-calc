@@ -6,6 +6,7 @@ import QtySelect from '../QtySelect/index.js';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
+const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
 
 type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
 
@@ -662,7 +663,7 @@ function DailyTracker() {
                     </S.EntryHeader>
                     <S.ExpandedContent $expanded={expanded}>
                       <S.NutritionCardBody>
-                        {entry.nutrients.filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
+                        {[...entry.nutrients].sort((a, b) => (NUTRIENT_ORDER.get(a.key) ?? 999) - (NUTRIENT_ORDER.get(b.key) ?? 999)).filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                           const isBold = boldKeys.has(n.key);
                           const isIndent = indentKeys.has(n.key);
                           const isRed = n.percent > 30 && redKeys.has(n.key);

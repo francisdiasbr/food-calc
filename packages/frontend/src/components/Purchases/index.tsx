@@ -75,11 +75,8 @@ function formatDateShort(iso: string): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
-function getISOWeek(date: Date): number {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+function getWeekOfMonth(date: Date): number {
+  return Math.ceil(date.getDate() / 7);
 }
 
 function formatBRL(value: number): string {
@@ -390,26 +387,23 @@ function Purchases() {
         const monthReceipts = grouped[month];
 
         const byWeek = monthReceipts.reduce<Record<number, Receipt[]>>((acc, r) => {
-          const w = getISOWeek(new Date(r.issuedAt));
+          const w = getWeekOfMonth(new Date(r.issuedAt));
           acc[w] = [...(acc[w] || []), r];
           return acc;
         }, {});
 
         const weeksAsc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
-        const weekSeq = Object.fromEntries(weeksAsc.map((w, i) => [w, i + 1]));
-        const weeksDesc = [...weeksAsc].reverse();
-
         return (
           <S.MonthGroup key={month}>
             <S.MonthLabel>{formatMonth(month)}</S.MonthLabel>
-            {weeksDesc.map(week => {
+            {weeksAsc.map(week => {
               const weekReceipts = [...byWeek[week]].sort(
                 (a, b) => new Date(a.issuedAt).getTime() - new Date(b.issuedAt).getTime()
               );
               const weekTotal = weekReceipts.reduce((sum, r) => sum + r.total, 0);
               return (
                 <S.WeekGroup key={week}>
-                  <S.WeekLabel>Semana {weekSeq[week]}</S.WeekLabel>
+                  <S.WeekLabel>Semana {week}</S.WeekLabel>
                   {weekReceipts.map(receipt => {
                     const isOpen = expandedId === receipt._id;
                     return (
@@ -427,6 +421,12 @@ function Purchases() {
                               <S.ReceiptChevron $open={isOpen}>▼</S.ReceiptChevron>
                             </S.ReceiptRight>
                           </S.ReceiptHeader>
+
+                          {receipt.url && (
+                            <S.NFeLink href={receipt.url} target="_blank" rel="noopener noreferrer">
+                              Ver NF-e ↗
+                            </S.NFeLink>
+                          )}
 
                           {isOpen && (
                             <S.ProductsPanel>
