@@ -94,9 +94,23 @@ export const SidebarToggleBtn = styled.button<{ $collapsed?: boolean }>`
   }
 `;
 
-export const SidebarGroup = styled.div`
-  background: #f0fdf4;
-  border: 1.5px solid #bbf7d0;
+const GROUP_COLORS: Record<string, { bg: string; border: string; text: string }> = {
+  'Frutas':                   { bg: '#fefce8', border: '#fde68a', text: '#a16207' },
+  'Vegetais':                 { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a' },
+  'Proteínas':                { bg: '#fef2f2', border: '#fecaca', text: '#b91c1c' },
+  'Processados':              { bg: '#fff7ed', border: '#fed7aa', text: '#c2410c' },
+  'Grãos & Cereais':          { bg: '#fffbeb', border: '#fde68a', text: '#b45309' },
+  'Laticínios & Oleaginosas': { bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' },
+  'Outros':                   { bg: '#f8fafc', border: '#e2e8f0', text: '#64748b' },
+};
+
+function getGroupColor(label: string) {
+  return GROUP_COLORS[label] ?? { bg: '#f8fafc', border: '#e2e8f0', text: '#64748b' };
+}
+
+export const SidebarGroup = styled.div<{ $groupLabel?: string }>`
+  background: ${props => getGroupColor(props.$groupLabel ?? '').bg};
+  border: 1.5px solid ${props => getGroupColor(props.$groupLabel ?? '').border};
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -109,8 +123,8 @@ export const SidebarGroup = styled.div`
   }
 `;
 
-export const SidebarGroupLabel = styled.div`
-  color: #16a34a;
+export const SidebarGroupLabel = styled.div<{ $groupLabel?: string }>`
+  color: ${props => getGroupColor(props.$groupLabel ?? '').text};
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.09em;

@@ -393,10 +393,11 @@ function Purchases() {
         }, {});
 
         const weeksAsc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
+        const weeksDesc = [...weeksAsc].reverse();
         return (
           <S.MonthGroup key={month}>
             <S.MonthLabel>{formatMonth(month)}</S.MonthLabel>
-            {weeksAsc.map(week => {
+            {weeksDesc.map(week => {
               const weekReceipts = [...byWeek[week]].sort(
                 (a, b) => new Date(a.issuedAt).getTime() - new Date(b.issuedAt).getTime()
               );

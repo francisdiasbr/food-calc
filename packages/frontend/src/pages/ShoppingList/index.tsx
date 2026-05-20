@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import CustomSelect from '../CustomSelect/index.js';
+import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
+import { CATEGORIES } from './constants';
 
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-
-const CATEGORIES = [
-  'Bagas & Frutas Vermelhas', 'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Cucurbitáceas', 'Doces',
-  'Farinhas', 'Fast Food', 'Frutas Cítricas', 'Frutas Subtropicais', 'Frutas Tropicais', 'Gorduras', 'Grãos', 'Industrializado',
-  'Laticínios', 'Legumes', 'Leguminosas', 'Massas', 'Oleaginosas', 'Outros', 'Pães',
-  'Proteínas', 'Rosáceas Drupas', 'Rosáceas Pomóideas', 'Suplementos', 'Tubérculos',
-];
 
 interface ShoppingItem {
   _id: string;

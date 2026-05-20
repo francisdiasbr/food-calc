@@ -6,27 +6,14 @@ import { CSS } from '@dnd-kit/utilities';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { calculateScore } from '../../utils/nutriScore';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
-import { SEARCH_PORTAL_ID } from '../App/index';
-import ManualFoodForm from '../ManualFoodForm';
-import NutrientTable from '../NutrientTable/index';
+import { SEARCH_PORTAL_ID } from '../../components/App/index';
+import ManualFoodForm from '../../components/ManualFoodForm';
+import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
-import * as NL from '../NutritionLookup/styles';
+import * as NL from '../../components/NutritionLookup/styles';
+import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
 
-const CATEGORIES = [
-  'Bagas & Frutas Vermelhas', 'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Cucurbitáceas', 'Doces', 'Farinhas', 'Fast Food',
-  'Frutas Cítricas', 'Frutas Subtropicais', 'Frutas Tropicais', 'Gorduras', 'Grãos', 'Industrializado', 'Laticínios', 'Legumes', 'Leguminosas',
-  'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Receitas', 'Rosáceas Drupas', 'Rosáceas Pomóideas', 'Pães', 'Suplementos', 'Tubérculos',
-];
-
-const CATEGORY_GROUPS = [
-  { label: 'Frutas', categories: ['Frutas Tropicais', 'Frutas Subtropicais', 'Frutas Cítricas', 'Rosáceas Pomóideas', 'Rosáceas Drupas', 'Bagas & Frutas Vermelhas', 'Cucurbitáceas'] },
-  { label: 'Vegetais', categories: ['Legumes', 'Crucíferas', 'Tubérculos', 'Leguminosas'] },
-  { label: 'Proteínas', categories: ['Carnes', 'Proteínas'] },
-  { label: 'Processados', categories: ['Industrializado', 'Fast Food', 'Pães', 'Gorduras', 'Massas'] },
-  { label: 'Grãos & Cereais', categories: ['Cereais', 'Grãos', 'Farinhas'] },
-  { label: 'Laticínios & Oleaginosas', categories: ['Laticínios', 'Oleaginosas'] },
-  { label: 'Outros', categories: ['Bebidas', 'Condimentos', 'Doces', 'Suplementos', 'Receitas', 'Refeições', 'Não categorizado'] },
-];
+const allGroupedCats = new Set(CATEGORY_GROUPS.flatMap(g => g.categories));
 
 const CATEGORY_ORDER_KEY = 'food-calc:category-order';
 
@@ -53,8 +40,6 @@ function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[
 
   return [order, updateOrder];
 }
-
-const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E'];
 
 function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
   return (
@@ -1059,6 +1044,58 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setShowManualForm(false);
   };
 
+  function renderSidebarContent() {
+    const result: React.ReactNode[] = [];
+
+    for (const group of CATEGORY_GROUPS) {
+      const groupItems = sidebarItems.filter(s => group.categories.includes(s.category));
+      if (groupItems.length === 0) continue;
+      result.push(
+        <S.SidebarGroup key={`grp-${group.label}`} $groupLabel={group.label}>
+          <S.SidebarGroupLabel $groupLabel={group.label}>{group.label}</S.SidebarGroupLabel>
+          {groupItems.map(({ category, items }) => (
+            <SortableCategoryWrapper key={category} id={category}>
+              {(dragListeners) => (
+                <S.SidebarItem
+                  $active={!filterTerm && effectiveCategory === category}
+                  $category={category}
+                  onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
+                >
+                  <S.SidebarDot $category={category} />
+                  <S.SidebarLabel>{category}</S.SidebarLabel>
+                  {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
+                  <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
+                </S.SidebarItem>
+              )}
+            </SortableCategoryWrapper>
+          ))}
+        </S.SidebarGroup>
+      );
+    }
+
+    const ungrouped = sidebarItems.filter(s => !allGroupedCats.has(s.category));
+    for (const { category, items } of ungrouped) {
+      result.push(
+        <SortableCategoryWrapper key={category} id={category}>
+          {(dragListeners) => (
+            <S.SidebarItem
+              $active={!filterTerm && effectiveCategory === category}
+              $category={category}
+              onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
+            >
+              <S.SidebarDot $category={category} />
+              <S.SidebarLabel>{category}</S.SidebarLabel>
+              {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
+              <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
+            </S.SidebarItem>
+          )}
+        </SortableCategoryWrapper>
+      );
+    }
+
+    return result;
+  }
+
   return (
     <>
       {portalTarget && createPortal(searchForm, portalTarget)}
@@ -1096,58 +1133,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                     <line x1="6" y1="1.5" x2="6" y2="16.5" stroke="currentColor" strokeWidth="1.5"/>
                   </svg>
                 </S.SidebarToggleBtn>
-                {!sidebarCollapsed && (() => {
-                  const allGroupedCats = new Set(CATEGORY_GROUPS.flatMap(g => g.categories));
-                  const result: React.ReactNode[] = [];
-
-                  for (const group of CATEGORY_GROUPS) {
-                    const groupItems = sidebarItems.filter(s => group.categories.includes(s.category));
-                    if (groupItems.length === 0) continue;
-                    result.push(
-                      <S.SidebarGroup key={`grp-${group.label}`}>
-                        <S.SidebarGroupLabel>{group.label}</S.SidebarGroupLabel>
-                        {groupItems.map(({ category, items }) => (
-                          <SortableCategoryWrapper key={category} id={category}>
-                            {(dragListeners) => (
-                              <S.SidebarItem
-                                $active={!filterTerm && effectiveCategory === category}
-                                $category={category}
-                                onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
-                              >
-                                <S.SidebarDot $category={category} />
-                                <S.SidebarLabel>{category}</S.SidebarLabel>
-                                {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
-                                <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
-                              </S.SidebarItem>
-                            )}
-                          </SortableCategoryWrapper>
-                        ))}
-                      </S.SidebarGroup>
-                    );
-                  }
-
-                  const ungrouped = sidebarItems.filter(s => !allGroupedCats.has(s.category));
-                  for (const { category, items } of ungrouped) {
-                    result.push(
-                      <SortableCategoryWrapper key={category} id={category}>
-                        {(dragListeners) => (
-                          <S.SidebarItem
-                            $active={!filterTerm && effectiveCategory === category}
-                            $category={category}
-                            onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
-                          >
-                            <S.SidebarDot $category={category} />
-                            <S.SidebarLabel>{category}</S.SidebarLabel>
-                            {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
-                            <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
-                          </S.SidebarItem>
-                        )}
-                      </SortableCategoryWrapper>
-                    );
-                  }
-
-                  return result;
-                })()}
+                {!sidebarCollapsed && renderSidebarContent()}
               </S.Sidebar>
             </SortableContext>
           </DndContext>

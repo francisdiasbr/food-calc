@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import CreatableSelect from 'react-select/creatable';
 import type { StylesConfig, SingleValue } from 'react-select';
 
@@ -64,7 +65,6 @@ const selectStyles: StylesConfig<Option, false> = {
   }),
   singleValue: (base) => ({ ...base, color: '#1e293b', fontSize: '0.8rem' }),
   noOptionsMessage: (base) => ({ ...base, fontSize: '0.8rem', color: '#94a3b8' }),
-  formatCreateLabel: undefined,
 };
 
 interface Props {
@@ -76,10 +76,15 @@ interface Props {
 export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
   const options = getPresets(quantity);
   const current: Option = { value: quantity, label: quantity };
+  const selectedRef = useRef(false);
 
   function handleChange(opt: SingleValue<Option>) {
-    if (opt) onSelect(opt.value);
+    if (opt) { selectedRef.current = true; onSelect(opt.value); }
     else onCancel();
+  }
+
+  function handleMenuClose() {
+    if (!selectedRef.current) onCancel();
   }
 
   return (
@@ -90,7 +95,7 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
       options={options}
       value={current}
       onChange={handleChange}
-      onMenuClose={onCancel}
+      onMenuClose={handleMenuClose}
       styles={selectStyles}
       formatCreateLabel={(input) => `Usar "${input}"`}
       noOptionsMessage={() => 'Digite uma quantidade'}

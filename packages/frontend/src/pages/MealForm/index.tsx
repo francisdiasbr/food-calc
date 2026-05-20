@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
-import QtySelect from '../QtySelect/index.js';
-import NutrientTable from '../NutrientTable/index';
+import QtySelect from '../../components/QtySelect/index.js';
+import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));

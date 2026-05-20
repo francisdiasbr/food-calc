@@ -1,30 +1,20 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import DailyTracker from '../DailyTracker/index';
-import HistoryChart from '../HistoryChart/index';
-import FavoritesList from '../FavoritesList/index';
-import MealForm from '../MealForm/index';
-import RecipeForm from '../RecipeForm/index';
-import Articles from '../Articles/index';
-import Purchases from '../Purchases/index';
-import ShoppingList from '../ShoppingList/index';
+import DailyTracker from '../../pages/DailyTracker/index';
+import HistoryChart from '../../pages/HistoryChart/index';
+import FavoritesList from '../../pages/FavoritesList/index';
+import MealForm from '../../pages/MealForm/index';
+import RecipeForm from '../../pages/RecipeForm/index';
+import Articles from '../../pages/Articles/index';
+import Purchases from '../../pages/Purchases/index';
+import ShoppingList from '../../pages/ShoppingList/index';
 import { FavoriteEntry, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
+import { TABS } from './constants';
 
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
 export { SEARCH_PORTAL_ID };
-
-const TABS = [
-  { path: '/alimentos', label: 'Alimentos' },
-  { path: '/diario',    label: 'Diário' },
-  { path: '/historico', label: 'Histórico' },
-  { path: '/receitas',  label: 'Receitas' },
-  { path: '/refeicoes', label: 'Refeições' },
-  { path: '/artigos',   label: 'Artigos' },
-  { path: '/compras',   label: 'Compras' },
-  { path: '/lista',     label: 'Lista' },
-];
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 

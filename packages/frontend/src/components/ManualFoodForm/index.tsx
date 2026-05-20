@@ -3,6 +3,7 @@ import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
+import { CATEGORIES } from './constants';
 
 interface FavoriteEntry {
   _id: string;
@@ -16,12 +17,6 @@ interface FavoriteEntry {
   foodImage?: string;
   nutrients: Nutrient[];
 }
-
-const CATEGORIES = [
-  'Bagas & Frutas Vermelhas', 'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Cucurbitáceas', 'Doces', 'Farinhas', 'Fast Food',
-  'Frutas Cítricas', 'Frutas Subtropicais', 'Frutas Tropicais', 'Gorduras', 'Grãos', 'Industrializado', 'Laticínios', 'Legumes', 'Leguminosas',
-  'Massas', 'Não categorizado', 'Oleaginosas', 'Proteínas', 'Rosáceas Drupas', 'Rosáceas Pomóideas', 'Pães', 'Suplementos', 'Tubérculos',
-];
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
@@ -125,13 +120,6 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
       if (!saveRes.ok) throw new Error('Erro ao salvar alimento.');
 
       const saved: FavoriteEntry = await saveRes.json();
-
-      // Propaga silenciosamente para registros diários, receitas e refeições existentes
-      fetch(`${base}/api/favorites/propagate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: saved.foodKey, quantityKey: saved.quantityKey }),
-      }).catch(() => {});
 
       setToastVisible(true);
       setTimeout(() => {

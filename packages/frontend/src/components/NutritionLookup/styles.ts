@@ -45,7 +45,6 @@ export const InputWrapper = styled.div`
   width: 100%;
 
   ${up(bp.lg)} {
-    margin-left: -80px;
     width: 360px;
   }
 

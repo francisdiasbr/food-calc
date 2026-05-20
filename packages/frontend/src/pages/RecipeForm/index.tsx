@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
-import QtySelect from '../QtySelect/index.js';
-import CustomSelect from '../CustomSelect/index.js';
-import NutrientTable from '../NutrientTable/index';
+import QtySelect from '../../components/QtySelect/index.js';
+import CustomSelect from '../../components/CustomSelect/index.js';
+import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
+import { RECIPE_CATEGORIES } from './constants';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
@@ -34,12 +35,6 @@ interface Recipe {
   totalNutrients?: Nutrient[];
   createdAt: string;
 }
-
-const RECIPE_CATEGORIES = [
-  'Acompanhamentos', 'Basics', 'Café da manhã', 'Doces', 'Doces Fit', 'Lanche elaborado',
-  'Lanche rápido', 'Prato principal', 'Salgados Fit', 'Sobremesa', 'Sopas',
-];
-
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
@@ -463,35 +458,22 @@ function RecipeForm() {
     document.body
   ) : null;
 
-  return (
-    <S.Container>
-      {error && <S.ErrorText>{error}</S.ErrorText>}
-
-      <S.NewRecipeButton onClick={() => setShowModal(true)}>
-        + Nova Receita
-      </S.NewRecipeButton>
-
-      {loading ? (
-        <S.EmptyText>Carregando receitas...</S.EmptyText>
-      ) : recipes.length === 0 ? (
-        <S.EmptyText>Nenhuma receita salva.</S.EmptyText>
-      ) : (
-        (() => {
-          const grouped = new Map<string, typeof recipes>();
-          for (const recipe of recipes) {
-            const cat = recipe.category || 'Sem categoria';
-            if (!grouped.has(cat)) grouped.set(cat, []);
-            grouped.get(cat)!.push(recipe);
-          }
-          const sortedCats = [...grouped.keys()].sort((a, b) => {
-            if (a === 'Sem categoria') return 1;
-            if (b === 'Sem categoria') return -1;
-            return a.localeCompare(b, 'pt-BR');
-          });
-          return sortedCats.map(cat => (
-            <S.RecipeGroup key={cat}>
-              <S.RecipeGroupLabel>{cat}</S.RecipeGroupLabel>
-              {grouped.get(cat)!.map(recipe => {
+  function renderGroupedRecipes() {
+    const grouped = new Map<string, typeof recipes>();
+    for (const recipe of recipes) {
+      const cat = recipe.category || 'Sem categoria';
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat)!.push(recipe);
+    }
+    const sortedCats = [...grouped.keys()].sort((a, b) => {
+      if (a === 'Sem categoria') return 1;
+      if (b === 'Sem categoria') return -1;
+      return a.localeCompare(b, 'pt-BR');
+    });
+    return sortedCats.map(cat => (
+      <S.RecipeGroup key={cat}>
+        <S.RecipeGroupLabel>{cat}</S.RecipeGroupLabel>
+        {grouped.get(cat)!.map(recipe => {
           const expanded = expandedIds.has(recipe._id);
           const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
           const displayNutrients = isPerServing
@@ -602,9 +584,24 @@ function RecipeForm() {
             </S.RecipeCard>
           );
         })}
-            </S.RecipeGroup>
-          ));
-        })()
+      </S.RecipeGroup>
+    ));
+  }
+
+  return (
+    <S.Container>
+      {error && <S.ErrorText>{error}</S.ErrorText>}
+
+      <S.NewRecipeButton onClick={() => setShowModal(true)}>
+        + Nova Receita
+      </S.NewRecipeButton>
+
+      {loading ? (
+        <S.EmptyText>Carregando receitas...</S.EmptyText>
+      ) : recipes.length === 0 ? (
+        <S.EmptyText>Nenhuma receita salva.</S.EmptyText>
+      ) : (
+        renderGroupedRecipes()
       )}
 
       {modal}
