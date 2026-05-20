@@ -53,8 +53,8 @@ const selectStyles: StylesConfig<Option, false> = {
     border: '1px solid #E0D8EC',
     boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
     fontSize: '0.82rem',
-    zIndex: 9999,
   }),
+  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
   option: (base, state) => ({
     ...base,
     backgroundColor: state.isSelected ? '#EDE7F5' : state.isFocused ? '#EDE7F5' : 'transparent',

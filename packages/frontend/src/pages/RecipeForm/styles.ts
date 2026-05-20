@@ -26,14 +26,13 @@ export const NewRecipeButton = styled.button`
 `;
 
 export const ModalOverlay = styled.div`
-  align-items: flex-start;
+  align-items: center;
   background: rgba(15, 23, 42, 0.5);
   bottom: 0;
   display: flex;
   justify-content: center;
   left: 0;
-  overflow-y: auto;
-  padding: 40px 16px;
+  padding: 24px 16px;
   position: fixed;
   right: 0;
   top: 0;
@@ -46,7 +45,7 @@ export const ModalBox = styled.div`
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
-  gap: 0;
+  max-height: calc(100vh - 48px);
   max-width: 560px;
   padding: 0;
   width: 100%;
@@ -86,6 +85,7 @@ export const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-y: auto;
   padding: 24px;
 `;
 
@@ -577,6 +577,25 @@ export const CategoryOption = styled.div<{ $active?: boolean }>`
 
   &:hover {
     background: #d6f5e8;
+  }
+`;
+
+export const RecipeLink = styled.a`
+  align-items: center;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  color: #9f1239;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 500;
+  gap: 6px;
+  padding: 7px 14px;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #ffe4e6;
   }
 `;
 

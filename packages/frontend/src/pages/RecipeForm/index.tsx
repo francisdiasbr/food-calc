@@ -30,6 +30,7 @@ interface Recipe {
   category?: string;
   ingredients: Ingredient[];
   instructions: string;
+  url?: string;
   servings: number;
   totalCalories?: number;
   totalNutrients?: Nutrient[];
@@ -68,6 +69,7 @@ function RecipeForm() {
   const [category, setCategory] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [instructions, setInstructions] = useState('');
+  const [url, setUrl] = useState('');
   const [servings, setServings] = useState(1);
   const [saving, setSaving] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
@@ -163,6 +165,7 @@ function RecipeForm() {
     setCategory('');
     setIngredients([]);
     setInstructions('');
+    setUrl('');
     setServings(1);
     setSearchQuery('');
     setEditingQtyIndex(null);
@@ -179,6 +182,7 @@ function RecipeForm() {
       nutrients: ing.nutrients ?? [],
     })));
     setInstructions(recipe.instructions || '');
+    setUrl(recipe.url || '');
     setServings(recipe.servings || 1);
     setShowModal(true);
   };
@@ -224,6 +228,7 @@ function RecipeForm() {
         nutrients: ing.nutrients,
       })),
       instructions: instructions.trim(),
+      url: url.trim() || undefined,
       servings,
       totalCalories: Math.round(totalCalories),
       totalNutrients,
@@ -313,6 +318,17 @@ function RecipeForm() {
         </S.ModalHeader>
 
         <S.Form onSubmit={handleSubmit}>
+          <S.FormGroup>
+            <label htmlFor="recipe-url">Link</label>
+            <input
+              id="recipe-url"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://youtube.com/watch?v=..."
+            />
+          </S.FormGroup>
+
           <S.FormGroup>
             <label htmlFor="recipe-name">Nome da receita</label>
             <input
@@ -408,36 +424,6 @@ function RecipeForm() {
               style={{ width: 80 }}
             />
           </S.FormGroup>
-
-          {totalNutrients.length > 0 && (
-            <>
-              <S.NutritionCard $highlight>
-                <S.NutritionCardHeader>
-                  <S.NutritionCardTitle>Total da Receita</S.NutritionCardTitle>
-                  <S.NutritionCardCalories>{Math.round(totalCalories)} kcal</S.NutritionCardCalories>
-                </S.NutritionCardHeader>
-                <S.NutritionCardBody>
-                  <NutrientTable nutrients={totalNutrients} />
-                </S.NutritionCardBody>
-              </S.NutritionCard>
-
-              {servings > 1 && (
-                <S.NutritionCard>
-                  <S.NutritionCardHeader>
-                    <S.NutritionCardTitle>Por Porção (1/{servings})</S.NutritionCardTitle>
-                    <S.NutritionCardCalories>{Math.round(totalCalories / servings)} kcal</S.NutritionCardCalories>
-                  </S.NutritionCardHeader>
-                  <S.NutritionCardBody>
-                    <NutrientTable nutrients={totalNutrients.map(n => {
-                      const value = parseFloat((n.value / servings).toFixed(2));
-                      const dv = DV_MAP[n.key] ?? 0;
-                      return { ...n, value, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
-                    })} />
-                  </S.NutritionCardBody>
-                </S.NutritionCard>
-              )}
-            </>
-          )}
 
           <S.FormGroup>
             <label htmlFor="recipe-instructions">Modo de preparo</label>
@@ -578,6 +564,11 @@ function RecipeForm() {
                       <S.SectionTitle>Modo de Preparo</S.SectionTitle>
                       <S.Instructions>{recipe.instructions}</S.Instructions>
                     </div>
+                  )}
+                  {recipe.url && (
+                    <S.RecipeLink href={recipe.url} target="_blank" rel="noopener noreferrer">
+                      ▶ Ver receita
+                    </S.RecipeLink>
                   )}
                 </S.RecipeDetails>
               </S.ExpandedContent>
