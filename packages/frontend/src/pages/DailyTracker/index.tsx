@@ -46,6 +46,7 @@ interface SavedRecipe {
   _id: string;
   name: string;
   ingredients: { food: string; quantity: string; calories?: number; nutrients?: Nutrient[] }[];
+  servings?: number;
   totalCalories?: number;
   totalNutrients?: Nutrient[];
 }
@@ -180,8 +181,14 @@ function DailyTracker() {
         if (recipeRes.ok) {
           const recipes: SavedRecipe[] = await recipeRes.json();
           for (const r of recipes) {
+            const servings = r.servings && r.servings > 1 ? r.servings : 1;
             const qty = `${r.ingredients.length} ingrediente${r.ingredients.length !== 1 ? 's' : ''}`;
-            items.push({ id: `recipe-${r._id}`, name: r.name, quantity: qty, type: 'receita', nutrients: r.totalNutrients || [] });
+            const perServingNutrients = (r.totalNutrients || []).map(n => ({
+              ...n,
+              value: parseFloat((n.value / servings).toFixed(2)),
+              percent: n.percent > 0 ? Math.round(n.percent / servings) : 0,
+            }));
+            items.push({ id: `recipe-${r._id}`, name: r.name, quantity: qty, type: 'receita', nutrients: perServingNutrients });
           }
         }
       } catch { /* ignore */ }

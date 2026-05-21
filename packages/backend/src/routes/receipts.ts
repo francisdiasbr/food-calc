@@ -447,14 +447,21 @@ router.post('/compare', async (req: Request, res: Response) => {
       const scoreAndSort = (items: Array<{ name: string; mWeight: WeightInfo | null; available: boolean; relevant: boolean }>) =>
         items.sort((a, b) => {
           if (a.relevant !== b.relevant) return a.relevant ? -1 : 1;
-          if (a.available !== b.available) return a.available ? -1 : 1;
+          // For granel receipts: products with no fixed weight (sold by the kilo) rank first
+          if (receiptWeight?.isGranel) {
+            const aGranel = a.mWeight === null;
+            const bGranel = b.mWeight === null;
+            if (aGranel !== bGranel) return aGranel ? -1 : 1;
+          }
           const ra = a.mWeight && receiptWeight && a.mWeight.dimension === receiptWeight.dimension
             ? Math.max(receiptWeight.value, a.mWeight.value) / Math.min(receiptWeight.value, a.mWeight.value)
             : Infinity;
           const rb = b.mWeight && receiptWeight && b.mWeight.dimension === receiptWeight.dimension
             ? Math.max(receiptWeight.value, b.mWeight.value) / Math.min(receiptWeight.value, b.mWeight.value)
             : Infinity;
-          return ra - rb;
+          if (ra !== rb) return ra - rb;
+          if (a.available !== b.available) return a.available ? -1 : 1;
+          return 0;
         });
 
       const buildOption = (name: string, price: number | null, link: string | null, mWeight: WeightInfo | null): CompareOption => {
