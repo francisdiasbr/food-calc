@@ -14,6 +14,8 @@ import bodyMeasurementsRouter from './routes/bodyMeasurements.js';
 import parseNutritionLabelRouter from './routes/parseNutritionLabel.js';
 import receiptsRouter from './routes/receipts.js';
 import shoppingListRouter from './routes/shoppingList.js';
+import teasRouter from './routes/teas.js';
+import stockRouter from './routes/stock.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -41,6 +43,8 @@ app.use('/api/body', bodyMeasurementsRouter);
 app.use('/api/parse-nutrition-label', parseNutritionLabelRouter);
 app.use('/api/receipts', receiptsRouter);
 app.use('/api/shopping-list', shoppingListRouter);
+app.use('/api/teas', teasRouter);
+app.use('/api/stock', stockRouter);
 
 connectDatabase().then(() => {
   app.listen(PORT, () => {
