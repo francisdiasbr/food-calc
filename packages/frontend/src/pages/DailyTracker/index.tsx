@@ -106,6 +106,7 @@ function formatDateLabel(dateStr: string): string {
 }
 
 let suggestionsCache: SuggestionItem[] | null = null;
+let topFoodsCache: Record<string, string[]> | null = null;
 
 function DailyTracker() {
   const [entries, setEntries] = useState<DailyMealEntry[]>([]);
@@ -113,11 +114,11 @@ function DailyTracker() {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
-  const [datesWithData, setDatesWithData] = useState<string[]>([]);
   const [inputs, setInputs] = useState<Record<Period, string>>({ manha: '', almoco: '', tarde: '', noite: '' });
   const [dropdownPeriod, setDropdownPeriod] = useState<Period | null>(null);
 
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>(suggestionsCache ?? []);
+  const [topFoodsByPeriod, setTopFoodsByPeriod] = useState<Record<string, string[]>>(topFoodsCache ?? {});
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [chartMode, setChartMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
@@ -127,17 +128,6 @@ function DailyTracker() {
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
   const today = getTodayDate();
   const isToday = selectedDate === today;
-
-  // Fetch dates with data
-  useEffect(() => {
-    const fetchDates = async () => {
-      try {
-        const res = await fetch(`${base}/api/daily-meals/dates`);
-        if (res.ok) setDatesWithData(await res.json());
-      } catch { /* ignore */ }
-    };
-    fetchDates();
-  }, [base, entries]);
 
   // Fetch entries for selected date
   useEffect(() => {
@@ -198,6 +188,22 @@ function DailyTracker() {
     fetchSuggestions();
   }, [base]);
 
+  // Fetch top 3 foods per period from history; cache in module scope
+  useEffect(() => {
+    if (topFoodsCache) return;
+    const fetchTopFoods = async () => {
+      try {
+        const res = await fetch(`${base}/api/daily-meals/top-foods`);
+        if (res.ok) {
+          const data: Record<string, string[]> = await res.json();
+          topFoodsCache = data;
+          setTopFoodsByPeriod(data);
+        }
+      } catch { /* ignore */ }
+    };
+    fetchTopFoods();
+  }, [base]);
+
   // Close dropdown on outside click
   useEffect(() => {
     if (dropdownPeriod === null) return;
@@ -208,6 +214,16 @@ function DailyTracker() {
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [dropdownPeriod]);
+
+  const handleChipClick = (period: Period, foodName: string) => {
+    const match = suggestions.find(s => s.name.toLowerCase() === foodName.toLowerCase());
+    if (match) {
+      handleSelect(period, match);
+    } else {
+      setInputs(prev => ({ ...prev, [period]: foodName }));
+      setDropdownPeriod(period);
+    }
+  };
 
   const getFiltered = (query: string) => {
     const q = query.trim().toLowerCase();
@@ -264,6 +280,13 @@ function DailyTracker() {
       if (res.ok) {
         const saved: DailyMealEntry = await res.json();
         setEntries(prev => [...prev, saved]);
+        topFoodsCache = null;
+        const topRes = await fetch(`${base}/api/daily-meals/top-foods`);
+        if (topRes.ok) {
+          const data: Record<string, string[]> = await topRes.json();
+          topFoodsCache = data;
+          setTopFoodsByPeriod(data);
+        }
       }
     } catch { /* ignore */ }
   };
@@ -361,8 +384,6 @@ function DailyTracker() {
       return { dateStr, name: DAY_NAMES[day.getDay()], num: day.getDate() };
     });
   })();
-
-  const historyDates = datesWithData.filter(d => d !== selectedDate).slice(0, 7);
 
   return (
     <S.Container>
@@ -550,6 +571,17 @@ function DailyTracker() {
               {pCal > 0 && <S.PeriodCalories>{Math.round(pCal)} kcal</S.PeriodCalories>}
             </S.PeriodHeader>
 
+            {/* Top foods chips */}
+            {(topFoodsByPeriod[period] ?? []).length > 0 && (
+              <S.TopFoodsRow>
+                {(topFoodsByPeriod[period] ?? []).map(food => (
+                  <S.TopFoodChip key={food} onMouseDown={() => handleChipClick(period, food)}>
+                    {food}
+                  </S.TopFoodChip>
+                ))}
+              </S.TopFoodsRow>
+            )}
+
             {/* Input with autocomplete */}
             <S.AutocompleteWrapper
               ref={(el: HTMLDivElement | null) => {
@@ -645,19 +677,6 @@ function DailyTracker() {
         );
       })}
 
-      {/* History — quick access to past days */}
-      {historyDates.length > 0 && (
-        <S.HistorySection>
-          <S.HistoryTitle>Dias anteriores</S.HistoryTitle>
-          <S.HistoryList>
-            {historyDates.map(d => (
-              <S.HistoryItem key={d} onClick={() => setSelectedDate(d)}>
-                {formatDateLabel(d)}
-              </S.HistoryItem>
-            ))}
-          </S.HistoryList>
-        </S.HistorySection>
-      )}
     </S.Container>
   );
 }
