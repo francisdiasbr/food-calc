@@ -216,7 +216,10 @@ function DailyTracker() {
   }, [dropdownPeriod]);
 
   const handleChipClick = (period: Period, foodName: string) => {
-    const match = suggestions.find(s => s.name.toLowerCase() === foodName.toLowerCase());
+    const q = foodName.toLowerCase();
+    const match = suggestions.find(s => s.name.toLowerCase() === q)
+      ?? suggestions.find(s => s.name.toLowerCase().startsWith(q))
+      ?? suggestions.find(s => s.name.toLowerCase().includes(q));
     if (match) {
       handleSelect(period, match);
     } else {
@@ -572,15 +575,16 @@ function DailyTracker() {
             </S.PeriodHeader>
 
             {/* Top foods chips */}
-            {(topFoodsByPeriod[period] ?? []).length > 0 && (
-              <S.TopFoodsRow>
-                {(topFoodsByPeriod[period] ?? []).map(food => (
-                  <S.TopFoodChip key={food} onMouseDown={() => handleChipClick(period, food)}>
-                    {food}
-                  </S.TopFoodChip>
-                ))}
-              </S.TopFoodsRow>
-            )}
+            <S.TopFoodsRow>
+              <S.TopFoodChip key="pantogar" onMouseDown={() => handleChipClick(period, 'Pantogar')}>
+                Pantogar
+              </S.TopFoodChip>
+              {(topFoodsByPeriod[period] ?? []).map(food => (
+                <S.TopFoodChip key={food} onMouseDown={() => handleChipClick(period, food)}>
+                  {food}
+                </S.TopFoodChip>
+              ))}
+            </S.TopFoodsRow>
 
             {/* Input with autocomplete */}
             <S.AutocompleteWrapper
