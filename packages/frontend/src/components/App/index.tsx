@@ -5,7 +5,6 @@ import HistoryChart from '../../pages/HistoryChart/index';
 import FavoritesList from '../../pages/FavoritesList/index';
 import MealForm from '../../pages/MealForm/index';
 import RecipeForm from '../../pages/RecipeForm/index';
-import TeaForm from '../../pages/TeaForm/index';
 import StockList from '../../pages/StockList/index';
 import Articles from '../../pages/Articles/index';
 import Purchases from '../../pages/Purchases/index';
@@ -95,7 +94,6 @@ function App() {
           <Route path="/diario"    element={<DailyTracker />} />
           <Route path="/historico" element={<HistoryChart />} />
           <Route path="/receitas"  element={<RecipeForm />} />
-          <Route path="/chas"      element={<TeaForm />} />
           <Route path="/refeicoes" element={<MealForm />} />
           <Route path="/artigos"        element={<Articles />} />
           <Route path="/artigos/:slug"  element={<Articles />} />

@@ -3,7 +3,7 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 
 const STOCK_CATEGORIES = [
-  'Chás', 'Especiarias', 'Grãos/Cereais', 'Proteínas',
+  'Especiarias', 'Grãos/Cereais', 'Proteínas',
   'Laticínios', 'Frutas', 'Legumes/Verduras', 'Bebidas',
   'Congelados', 'Enlatados', 'Outros',
 ];

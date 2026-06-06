@@ -1326,7 +1326,7 @@ const ARTICLES = [
     title: 'Decocção',
     subtitle: 'Raízes, cascas, sementes e cogumelos medicinais',
     description: 'Guia completo dos elementos usados em decocção: raízes, cascas, sementes, rizomas, frutos secos, madeiras e cogumelos medicinais — com tempo de preparo, benefícios e combinações clássicas.',
-    tags: ['Chás', 'Fitoterapia', 'Raízes', 'Adaptógenos'],
+    tags: ['Fitoterapia', 'Raízes', 'Adaptógenos'],
     readTime: '8 min',
   },
 ];
