@@ -144,9 +144,12 @@ function DailyTracker() {
     fetchEntries();
   }, [base, selectedDate]);
 
-  // Fetch suggestions once; cache in module scope so remounts don't refetch
+  // Fetch suggestions on mount; invalidate cache on unmount so new meals/recipes appear
   useEffect(() => {
-    if (suggestionsCache) return;
+    if (suggestionsCache) {
+      setSuggestions(suggestionsCache);
+      return () => { suggestionsCache = null; };
+    }
     const fetchSuggestions = async () => {
       const items: SuggestionItem[] = [];
       try {
@@ -186,6 +189,7 @@ function DailyTracker() {
       setSuggestions(items);
     };
     fetchSuggestions();
+    return () => { suggestionsCache = null; };
   }, [base]);
 
   // Fetch top 3 foods per period from history; cache in module scope
