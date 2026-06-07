@@ -58,6 +58,9 @@ router.post('/', async (req: Request, res: Response) => {
 router.patch('/:id', async (req: Request, res: Response) => {
   const { name, ingredients, totalCalories, totalNutrients } = req.body;
   try {
+    const existing = await Meal.findById(req.params.id);
+    if (!existing) { res.status(404).json({ error: 'Meal not found' }); return; }
+
     const update: Record<string, unknown> = {};
     if (name !== undefined) update.name = name;
     if (ingredients !== undefined) update.ingredients = ingredients;
@@ -68,14 +71,21 @@ router.patch('/:id', async (req: Request, res: Response) => {
     if (!meal) { res.status(404).json({ error: 'Meal not found' }); return; }
 
     if (totalNutrients !== undefined && totalNutrients.length > 0) {
-      const mealName = name ?? meal.name;
-      const ingsCount = (ingredients ?? meal.ingredients).length;
-      const foodKey = mealName.trim().toLowerCase().replace(/\s+/g, '_');
+      const mealName = name ?? existing.name;
+      const ingsCount = (ingredients ?? existing.ingredients).length;
+      const newFoodKey = mealName.trim().toLowerCase().replace(/\s+/g, '_');
       const quantity = `${ingsCount} ingrediente${ingsCount !== 1 ? 's' : ''}`;
       const quantityKey = quantity.toLowerCase().replace(/\s+/g, '_');
+
+      // Remove old favorite if name changed
+      if (name !== undefined && name !== existing.name) {
+        const oldFoodKey = existing.name.trim().toLowerCase().replace(/\s+/g, '_');
+        await FavoriteFood.deleteOne({ foodKey: oldFoodKey, category: 'Refeições' });
+      }
+
       await FavoriteFood.findOneAndUpdate(
-        { foodKey, category: 'Refeições' },
-        { foodKey, quantityKey, food: mealName, quantity, source: 'manual', category: 'Refeições', nutrients: totalNutrients },
+        { foodKey: newFoodKey, category: 'Refeições' },
+        { foodKey: newFoodKey, quantityKey, food: mealName, quantity, source: 'manual', category: 'Refeições', nutrients: totalNutrients },
         { upsert: true, new: true }
       );
     }
