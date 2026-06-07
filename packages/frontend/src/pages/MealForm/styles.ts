@@ -309,6 +309,20 @@ export const MealMeta = styled.span`
   font-size: 0.8rem;
 `;
 
+export const EditButton = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 2px 4px;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #C05470;
+  }
+`;
+
 export const DeleteButton = styled.button`
   background: none;
   border: none;
@@ -479,4 +493,26 @@ export const MealCalorieBadge = styled.span`
   font-weight: 600;
   padding: 3px 10px;
   white-space: nowrap;
+`;
+
+export const Toast = styled.div<{ $visible?: boolean }>`
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 14px;
+  top: 32px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 500;
+  left: 50%;
+  opacity: ${props => props.$visible ? 1 : 0};
+  padding: 13px 22px;
+  pointer-events: none;
+  position: fixed;
+  transform: ${props => props.$visible
+    ? 'translateX(-50%) translateY(0)'
+    : 'translateX(-50%) translateY(-10px)'};
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  white-space: nowrap;
+  z-index: 9999;
 `;

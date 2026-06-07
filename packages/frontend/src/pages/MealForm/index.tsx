@@ -56,6 +56,8 @@ function MealForm() {
   const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
+  const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
+  const [toastVisible, setToastVisible] = useState(false);
 
   const [name, setName] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -119,10 +121,23 @@ function MealForm() {
 
   const closeModal = () => {
     setShowModal(false);
+    setEditingMeal(null);
     setName('');
     setIngredients([]);
     setSearchQuery('');
     setEditingQtyIndex(null);
+  };
+
+  const openEditModal = (meal: Meal) => {
+    setEditingMeal(meal);
+    setName(meal.name);
+    setIngredients(meal.ingredients.map(ing => ({
+      food: ing.food,
+      quantity: ing.quantity,
+      calories: ing.calories ?? 0,
+      nutrients: ing.nutrients ?? [],
+    })));
+    setShowModal(true);
   };
 
   const getFilteredFavorites = () => {
@@ -183,28 +198,42 @@ function MealForm() {
     e.preventDefault();
     if (!name.trim() || ingredients.length === 0) return;
 
+    const payload = {
+      name: name.trim(),
+      ingredients: ingredients.map(ing => ({
+        food: ing.food,
+        quantity: ing.quantity,
+        calories: Math.round(ing.calories),
+        nutrients: ing.nutrients,
+      })),
+      totalCalories: Math.round(totalCalories),
+      totalNutrients,
+    };
+
     setSaving(true);
     try {
-      const res = await fetch(`${base}/api/meals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          ingredients: ingredients.map(ing => ({
-            food: ing.food,
-            quantity: ing.quantity,
-            calories: Math.round(ing.calories),
-            nutrients: ing.nutrients,
-          })),
-          totalCalories: Math.round(totalCalories),
-          totalNutrients,
-        }),
-      });
-
-      if (!res.ok) throw new Error('Failed to save');
-      const saved: Meal = await res.json();
-      setMeals(prev => [saved, ...prev]);
+      if (editingMeal) {
+        const res = await fetch(`${base}/api/meals/${editingMeal._id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        const saved: Meal = await res.json();
+        setMeals(prev => prev.map(m => m._id === saved._id ? saved : m));
+      } else {
+        const res = await fetch(`${base}/api/meals`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        const saved: Meal = await res.json();
+        setMeals(prev => [saved, ...prev]);
+      }
       closeModal();
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 2500);
     } catch {
       setError('Erro ao salvar refeição.');
     } finally {
@@ -239,7 +268,7 @@ function MealForm() {
     <S.ModalOverlay onClick={closeModal}>
       <S.ModalBox onClick={(e) => e.stopPropagation()}>
         <S.ModalHeader>
-          <S.ModalTitle>Nova Refeição</S.ModalTitle>
+          <S.ModalTitle>{editingMeal ? 'Editar Refeição' : 'Nova Refeição'}</S.ModalTitle>
           <S.ModalClose onClick={closeModal}>&times;</S.ModalClose>
         </S.ModalHeader>
 
@@ -330,7 +359,7 @@ function MealForm() {
           )}
 
           <S.SubmitButton type="submit" disabled={saving || ingredients.length === 0}>
-            {saving ? 'Salvando...' : 'Salvar Refeição'}
+            {saving ? 'Salvando...' : editingMeal ? 'Salvar Alterações' : 'Salvar Refeição'}
           </S.SubmitButton>
         </S.Form>
       </S.ModalBox>
@@ -361,6 +390,12 @@ function MealForm() {
                 {meal.totalCalories != null && meal.totalCalories > 0 && (
                   <S.MealCalorieBadge>{meal.totalCalories} kcal</S.MealCalorieBadge>
                 )}
+                <S.EditButton
+                  onClick={(e) => { e.stopPropagation(); openEditModal(meal); }}
+                  title="Editar refeição"
+                >
+                  ✎
+                </S.EditButton>
                 <S.DeleteButton
                   onClick={(e) => { e.stopPropagation(); handleDelete(meal._id); }}
                   title="Excluir refeição"
@@ -403,6 +438,10 @@ function MealForm() {
       )}
 
       {modal}
+      {createPortal(
+        <S.Toast $visible={toastVisible}>Refeição salva com sucesso!</S.Toast>,
+        document.body
+      )}
     </S.Container>
   );
 }

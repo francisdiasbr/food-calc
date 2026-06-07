@@ -55,6 +55,39 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
+router.patch('/:id', async (req: Request, res: Response) => {
+  const { name, ingredients, totalCalories, totalNutrients } = req.body;
+  try {
+    const update: Record<string, unknown> = {};
+    if (name !== undefined) update.name = name;
+    if (ingredients !== undefined) update.ingredients = ingredients;
+    if (totalCalories !== undefined) update.totalCalories = totalCalories;
+    if (totalNutrients !== undefined) update.totalNutrients = totalNutrients;
+
+    const meal = await Meal.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!meal) { res.status(404).json({ error: 'Meal not found' }); return; }
+
+    if (totalNutrients !== undefined && totalNutrients.length > 0) {
+      const mealName = name ?? meal.name;
+      const ingsCount = (ingredients ?? meal.ingredients).length;
+      const foodKey = mealName.trim().toLowerCase().replace(/\s+/g, '_');
+      const quantity = `${ingsCount} ingrediente${ingsCount !== 1 ? 's' : ''}`;
+      const quantityKey = quantity.toLowerCase().replace(/\s+/g, '_');
+      await FavoriteFood.findOneAndUpdate(
+        { foodKey, category: 'Refeições' },
+        { foodKey, quantityKey, food: mealName, quantity, source: 'manual', category: 'Refeições', nutrients: totalNutrients },
+        { upsert: true, new: true }
+      );
+    }
+
+    console.log(`[Meals] Updated: ${req.params.id}`);
+    res.json(meal);
+  } catch (error) {
+    console.error('[Meals] Error updating:', error);
+    res.status(500).json({ error: 'Failed to update meal' });
+  }
+});
+
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const meal = await Meal.findByIdAndDelete(req.params.id);
