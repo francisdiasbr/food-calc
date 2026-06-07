@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { Recipe } from '../models/Recipe.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
+import { DailyMeal } from '../models/DailyMeal.js';
 
 const router = Router();
 
@@ -79,7 +80,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
     const recipe = await Recipe.findByIdAndUpdate(req.params.id, update, { new: true });
     if (!recipe) { res.status(404).json({ error: 'Recipe not found' }); return; }
 
-    // Update favorite entry if nutritional data changed
+    // Update favorite entry and daily meal entries if nutritional data changed
     if (totalNutrients !== undefined && totalNutrients.length > 0) {
       const recipeName = name ?? recipe.name;
       const servingsNum = update.servings as number ?? recipe.servings;
@@ -94,6 +95,13 @@ router.patch('/:id', async (req: Request, res: Response) => {
         { foodKey, quantityKey: '1_porcao', food: recipeName, quantity: '1 porção', source: 'manual', category: 'Receitas', nutrients: perServingNutrients },
         { upsert: true, new: true }
       );
+      const dailyResult = await DailyMeal.updateMany(
+        { food: recipeName, source: 'receita' },
+        { $set: { nutrients: perServingNutrients } }
+      );
+      if (dailyResult.modifiedCount > 0) {
+        console.log(`[Recipes] Propagated nutrients to ${dailyResult.modifiedCount} daily meal entries`);
+      }
     }
 
     console.log(`[Recipes] Updated: ${req.params.id}`);
