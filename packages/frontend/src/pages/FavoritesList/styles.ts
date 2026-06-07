@@ -1085,11 +1085,78 @@ export const ToastClose = styled.button`
   }
 `;
 
-export const NutrientEditWrapper = styled.div`
-  border: 1px solid #1e293b;
-  border-radius: 4px;
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  padding: 16px;
+export const CalorieEditInput = styled.input`
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #D4C8E0;
+  color: #1e293b;
+  flex-shrink: 1;
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+  min-width: 60px;
+  text-align: right;
+  width: 150px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    display: none;
+  }
+`;
+
+export const NutrientInlineEdit = styled.div`
+  align-items: baseline;
+  display: flex;
+  gap: 3px;
+`;
+
+export const NutrientValueInput = styled.input`
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #D4C8E0;
+  font-family: inherit;
+  font-size: 0.85rem;
+  text-align: right;
+  width: 52px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    display: none;
+  }
+`;
+
+export const AddNutrientRow = styled.div`
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+
+  select {
+    border: 1px solid #D4C8E0;
+    border-radius: 4px;
+    color: #475569;
+    flex: 1;
+    font-family: inherit;
+    font-size: 0.75rem;
+    padding: 4px 6px;
+
+    &:focus {
+      border-color: #C05470;
+      outline: none;
+    }
+  }
 `;
 
 export const NutrientLabelTitleRow = styled.div`
@@ -1130,66 +1197,11 @@ export const NutrientPropagateBtn = styled.button<{ $loading?: boolean }>`
   }
 `;
 
-export const NutrientEditSectionTitle = styled.div`
-  border-top: 1px solid #cbd5e1;
-  color: #475569;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  margin: 10px 0 4px;
-  padding-top: 8px;
-  text-transform: uppercase;
-`;
-
-export const NutrientEditRow = styled.div`
-  align-items: center;
-  display: flex;
-  gap: 6px;
-  padding: 2px 0;
-`;
-
-export const NutrientEditLabel = styled.span`
-  color: #334155;
-  flex: 1;
-  font-size: 0.75rem;
-  min-width: 0;
-`;
-
-export const NutrientEditInput = styled.input`
-  border: 1px solid #D4C8E0;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 0.78rem;
-  padding: 3px 6px;
-  text-align: right;
-  width: 72px;
-
-  &:focus {
-    border-color: #C05470;
-    outline: none;
-  }
-
-  &::-webkit-inner-spin-button,
-  &::-webkit-outer-spin-button {
-    opacity: 0.4;
-  }
-`;
-
 export const NutrientEditUnit = styled.span`
   color: #94a3b8;
   font-size: 0.68rem;
   text-align: right;
   width: 26px;
-`;
-
-export const NutrientEditActions = styled.div`
-  align-items: center;
-  border-top: 1px solid #E0D8EC;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-top: 14px;
-  padding-top: 10px;
 `;
 
 export const NutrientEditCompositionGroup = styled.div`

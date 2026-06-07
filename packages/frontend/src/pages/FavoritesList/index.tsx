@@ -5,7 +5,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } 
 import { CSS } from '@dnd-kit/utilities';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { calculateScore } from '../../utils/nutriScore';
-import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import { SEARCH_PORTAL_ID } from '../../components/App/index';
 import ManualFoodForm from '../../components/ManualFoodForm';
 import NutrientTable from '../../components/NutrientTable/index';
@@ -116,6 +116,10 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition, onEd
   );
 }
 
+const boldKeys = new Set(['protein', 'carbs', 'fat', 'sodium']);
+const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
+const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
+
 function NutritionEditor({ fav, onSave, onCancel }: {
   fav: FavoriteEntry;
   onSave: (nutrients: Nutrient[], composition: string) => Promise<void>;
@@ -130,6 +134,23 @@ function NutritionEditor({ fav, onSave, onCancel }: {
   });
   const [composition, setComposition] = useState(fav.composition ?? '');
   const [saving, setSaving] = useState(false);
+  const [addKey, setAddKey] = useState('');
+
+  const shownKeys = new Set(
+    NUTRIENT_DEFS
+      .filter(d => d.key !== 'calories' && d.key !== 'water' && draft[d.key])
+      .map(d => d.key)
+  );
+
+  const availableToAdd = NUTRIENT_DEFS.filter(
+    d => d.key !== 'calories' && d.key !== 'water' && !shownKeys.has(d.key)
+  );
+
+  const handleAdd = () => {
+    if (!addKey) return;
+    setDraft(prev => ({ ...prev, [addKey]: '' }));
+    setAddKey('');
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -146,11 +167,14 @@ function NutritionEditor({ fav, onSave, onCancel }: {
     setSaving(false);
   };
 
+  const visibleNutrients = NUTRIENT_DEFS
+    .filter(d => d.key !== 'calories' && d.key !== 'water' && shownKeys.has(d.key))
+    .sort((a, b) => (NUTRIENT_ORDER.get(a.key) ?? 999) - (NUTRIENT_ORDER.get(b.key) ?? 999));
+
+  const calDef = NUTRIENT_DEFS.find(d => d.key === 'calories')!;
+
   return (
-    <S.NutrientEditWrapper>
-      <NL.ServingInfo style={{ marginBottom: 8 }}>
-        <strong>{fav.food} — {fav.quantity}</strong>
-      </NL.ServingInfo>
+    <>
       <S.NutrientEditCompositionGroup>
         <label htmlFor="edit-composition">Composição / Ingredientes</label>
         <textarea
@@ -161,36 +185,85 @@ function NutritionEditor({ fav, onSave, onCancel }: {
           rows={3}
         />
       </S.NutrientEditCompositionGroup>
-      {NUTRIENT_SECTIONS.map(section => (
-        <div key={section.title}>
-          <S.NutrientEditSectionTitle>{section.title}</S.NutrientEditSectionTitle>
-          {section.keys.map(key => {
-            const def = NUTRIENT_DEFS.find(d => d.key === key);
-            if (!def) return null;
-            return (
-              <S.NutrientEditRow key={key}>
-                <S.NutrientEditLabel>{def.label}</S.NutrientEditLabel>
-                <S.NutrientEditInput
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={draft[key] ?? ''}
-                  onChange={e => setDraft(prev => ({ ...prev, [key]: e.target.value }))}
-                  placeholder="0"
-                />
-                <S.NutrientEditUnit>{def.unit}</S.NutrientEditUnit>
-              </S.NutrientEditRow>
-            );
-          })}
-        </div>
-      ))}
-      <S.NutrientEditActions>
-        <S.AltQtyCancelBtn type="button" onClick={onCancel}>Cancelar</S.AltQtyCancelBtn>
-        <S.FoodNameEditBtn type="button" onClick={handleSave} disabled={saving}>
-          {saving ? '...' : 'OK'}
-        </S.FoodNameEditBtn>
-      </S.NutrientEditActions>
-    </S.NutrientEditWrapper>
+      <NL.Label style={{ padding: '4px 8px' }}>
+        <S.NutrientLabelTitleRow>
+          <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <S.AltQtyCancelBtn type="button" onClick={onCancel}>Cancelar</S.AltQtyCancelBtn>
+            <S.FoodNameEditBtn type="button" onClick={handleSave} disabled={saving}>
+              {saving ? '...' : 'OK'}
+            </S.FoodNameEditBtn>
+          </div>
+        </S.NutrientLabelTitleRow>
+        <NL.ThinDivider />
+        <NL.ServingInfo>
+          <strong>{fav.food} — {fav.quantity}</strong>
+        </NL.ServingInfo>
+        <NL.ThickDivider />
+
+        <NL.CalorieRow>
+          <div>
+            <NL.CalorieLabel>Total</NL.CalorieLabel>
+            <br />
+            <NL.CalorieAmount>Calorias</NL.CalorieAmount>
+          </div>
+          <S.CalorieEditInput
+            type="number"
+            min="0"
+            step="0.1"
+            value={draft[calDef.key] ?? ''}
+            onChange={e => setDraft(prev => ({ ...prev, [calDef.key]: e.target.value }))}
+            placeholder="0"
+          />
+        </NL.CalorieRow>
+        <NL.MediumDivider />
+
+        <NL.DvHeader>% Valor Diário*</NL.DvHeader>
+        <NL.ThinDivider />
+
+        {visibleNutrients.map(def => {
+          const isBold = boldKeys.has(def.key);
+          const isIndent = indentKeys.has(def.key);
+          const isFirstMicro = def.key === 'vitaminA';
+          return (
+            <div key={def.key}>
+              {isFirstMicro && <NL.ThickDivider />}
+              <NL.NutrientRow $indent={isIndent}>
+                <NL.NutrientLeft $bold={isBold}>{def.label}</NL.NutrientLeft>
+                <S.NutrientInlineEdit>
+                  <S.NutrientValueInput
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={draft[def.key] ?? ''}
+                    onChange={e => setDraft(prev => ({ ...prev, [def.key]: e.target.value }))}
+                    placeholder="0"
+                  />
+                  <S.NutrientEditUnit>{def.unit}</S.NutrientEditUnit>
+                </S.NutrientInlineEdit>
+              </NL.NutrientRow>
+            </div>
+          );
+        })}
+
+        {availableToAdd.length > 0 && (
+          <S.AddNutrientRow>
+            <select value={addKey} onChange={e => setAddKey(e.target.value)}>
+              <option value="">+ Adicionar nutriente</option>
+              {availableToAdd.map(d => (
+                <option key={d.key} value={d.key}>{d.label} ({d.unit})</option>
+              ))}
+            </select>
+            {addKey && (
+              <S.FoodNameEditBtn type="button" onClick={handleAdd}>+</S.FoodNameEditBtn>
+            )}
+          </S.AddNutrientRow>
+        )}
+
+        <NL.MediumDivider />
+        <NL.Footer>*Valores Diários baseados em uma dieta de 2.000 kcal.</NL.Footer>
+      </NL.Label>
+    </>
   );
 }
 
