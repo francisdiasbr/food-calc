@@ -13,6 +13,7 @@ import recipesRouter from './routes/recipes.js';
 import bodyMeasurementsRouter from './routes/bodyMeasurements.js';
 import parseNutritionLabelRouter from './routes/parseNutritionLabel.js';
 import receiptsRouter from './routes/receipts.js';
+import creditsRouter from './routes/credits.js';
 import shoppingListRouter from './routes/shoppingList.js';
 import stockRouter from './routes/stock.js';
 
@@ -41,6 +42,7 @@ app.use('/api/recipes', recipesRouter);
 app.use('/api/body', bodyMeasurementsRouter);
 app.use('/api/parse-nutrition-label', parseNutritionLabelRouter);
 app.use('/api/receipts', receiptsRouter);
+app.use('/api/credits', creditsRouter);
 app.use('/api/shopping-list', shoppingListRouter);
 app.use('/api/stock', stockRouter);
 

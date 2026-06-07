@@ -52,6 +52,26 @@ interface Receipt extends ParsedReceipt {
   _id: string;
   url: string;
   month: string;
+  paymentMethod: 'va' | 'pix' | '';
+}
+
+interface CreditEntry {
+  _id: string;
+  date: string;
+  amount: number;
+  description: string;
+  month: string;
+}
+
+interface CreditBalance {
+  creditId: string;
+  used: number;
+  remaining: number;
+}
+
+interface ManualItem {
+  name: string;
+  price: string;
 }
 
 const MONTH_NAMES: Record<string, string> = {
@@ -86,6 +106,32 @@ function formatBRL(value: number): string {
 function formatQty(quantity: number, unit: string): string {
   const n = unit === 'KG' ? quantity.toFixed(3) : String(quantity);
   return `${n} ${unit}`;
+}
+
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<string, CreditBalance> {
+  const sorted = [...credits].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const result = new Map<string, CreditBalance>();
+
+  sorted.forEach((credit, i) => {
+    const from = new Date(credit.date).getTime();
+    const to = i + 1 < sorted.length ? new Date(sorted[i + 1].date).getTime() : Infinity;
+
+    const used = receipts
+      .filter(r => {
+        const t = new Date(r.issuedAt).getTime();
+        return t >= from && t < to && r.paymentMethod === 'va';
+      })
+      .reduce((sum, r) => sum + r.total, 0);
+
+    result.set(credit._id, { creditId: credit._id, used, remaining: credit.amount - used });
+  });
+
+  return result;
 }
 
 function calcOptionDiff(r: CompareResult, opt: CompareOption): number | null {
@@ -200,6 +246,7 @@ function Purchases() {
   const [url, setUrl] = useState('');
   const [preview, setPreview] = useState<ParsedReceipt | null>(null);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [credits, setCredits] = useState<CreditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -211,15 +258,31 @@ function Purchases() {
   const [starredKeys, setStarredKeys] = useState<Set<string>>(new Set());
   const [starring, setStarring] = useState<string | null>(null);
 
+  const [showManual, setShowManual] = useState(false);
+  const [manualStore, setManualStore] = useState('COMPANHIA ZAFFARI COMERCIO E INDUSTRIA');
+  const [manualDate, setManualDate] = useState(todayISO());
+  const [manualItems, setManualItems] = useState<ManualItem[]>([{ name: '', price: '' }]);
+  const [savingManual, setSavingManual] = useState(false);
+
+  const [showCredit, setShowCredit] = useState(false);
+  const [creditDesc, setCreditDesc] = useState('Vale Alimentação');
+  const [creditDate, setCreditDate] = useState(todayISO());
+  const [creditAmount, setCreditAmount] = useState('682');
+  const [savingCredit, setSavingCredit] = useState(false);
+
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch(`${base}/api/receipts`);
-        if (!res.ok) throw new Error('Failed to load');
-        const data: Receipt[] = await res.json();
-        setReceipts(data);
+        const [rRes, cRes] = await Promise.all([
+          fetch(`${base}/api/receipts`),
+          fetch(`${base}/api/credits`),
+        ]);
+        if (!rRes.ok || !cRes.ok) throw new Error('Failed to load');
+        const [rData, cData] = await Promise.all([rRes.json(), cRes.json()]);
+        setReceipts(rData);
+        setCredits(cData);
       } catch {
-        setError('Erro ao carregar as notas.');
+        setError('Erro ao carregar os dados.');
       } finally {
         setLoading(false);
       }
@@ -330,16 +393,140 @@ function Purchases() {
     }
   }
 
-  // Group by month
-  const grouped = receipts.reduce<Record<string, Receipt[]>>((acc, r) => {
-    acc[r.month] = [...(acc[r.month] || []), r];
+  async function handleDeleteCredit(id: string) {
+    try {
+      await fetch(`${base}/api/credits/${id}`, { method: 'DELETE' });
+      setCredits(prev => prev.filter(c => c._id !== id));
+    } catch {
+      setError('Erro ao remover o crédito.');
+    }
+  }
+
+  async function handlePaymentMethod(id: string, method: 'va' | 'pix' | '') {
+    setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
+    try {
+      await fetch(`${base}/api/receipts/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentMethod: method }),
+      });
+    } catch { /* optimistic — ignore */ }
+  }
+
+  function updateManualItem(idx: number, field: keyof ManualItem, value: string) {
+    setManualItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+  }
+
+  function addManualItem() {
+    setManualItems(prev => [...prev, { name: '', price: '' }]);
+  }
+
+  function removeManualItem(idx: number) {
+    setManualItems(prev => prev.filter((_, i) => i !== idx));
+  }
+
+  const manualTotal = manualItems.reduce((sum, item) => {
+    const v = parseFloat(item.price.replace(',', '.'));
+    return sum + (isNaN(v) ? 0 : v);
+  }, 0);
+
+  async function handleSaveManual() {
+    const validItems = manualItems.filter(item => item.name.trim() && parseFloat(item.price.replace(',', '.')) > 0);
+    if (!validItems.length || !manualStore.trim() || !manualDate) return;
+
+    setSavingManual(true);
+    setError('');
+    try {
+      const issuedAt = new Date(manualDate + 'T12:00:00').toISOString();
+      const products = validItems.map(item => {
+        const price = parseFloat(item.price.replace(',', '.'));
+        return { name: item.name.trim().toUpperCase(), quantity: 1, unit: 'UN', unitPrice: price, total: price };
+      });
+      const total = products.reduce((s, p) => s + p.total, 0);
+
+      const res = await fetch(`${base}/api/receipts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: '',
+          store: { name: manualStore.trim().toUpperCase(), cnpj: '', address: '' },
+          issuedAt,
+          number: '',
+          series: '',
+          total,
+          discount: 0,
+          products,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      const saved: Receipt = await res.json();
+      setReceipts(prev => [saved, ...prev]);
+      setShowManual(false);
+      setManualItems([{ name: '', price: '' }]);
+      setManualDate(todayISO());
+    } catch {
+      setError('Erro ao salvar a compra.');
+    } finally {
+      setSavingManual(false);
+    }
+  }
+
+  async function handleSaveCredit() {
+    const amount = parseFloat(creditAmount.replace(',', '.'));
+    if (!amount || !creditDate) return;
+    setSavingCredit(true);
+    setError('');
+    try {
+      const res = await fetch(`${base}/api/credits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: new Date(creditDate + 'T00:00:00').toISOString(),
+          amount,
+          description: creditDesc.trim() || 'Vale Alimentação',
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      const saved: CreditEntry = await res.json();
+      setCredits(prev => [saved, ...prev]);
+      setShowCredit(false);
+      setCreditDate(todayISO());
+    } catch {
+      setError('Erro ao salvar o crédito.');
+    } finally {
+      setSavingCredit(false);
+    }
+  }
+
+  // Build unified timeline
+  const balanceMap = computeBalances(credits, receipts);
+
+  type TimelineEvent =
+    | { kind: 'receipt'; date: string; receipt: Receipt }
+    | { kind: 'credit'; date: string; credit: CreditEntry; balance: CreditBalance };
+
+  const allEvents: TimelineEvent[] = [
+    ...receipts.map(r => ({ kind: 'receipt' as const, date: r.issuedAt, receipt: r })),
+    ...credits.map(c => ({
+      kind: 'credit' as const,
+      date: c.date,
+      credit: c,
+      balance: balanceMap.get(c._id) ?? { creditId: c._id, used: 0, remaining: c.amount },
+    })),
+  ];
+
+  const eventsByMonth = allEvents.reduce<Record<string, TimelineEvent[]>>((acc, e) => {
+    const d = new Date(e.date);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    acc[month] = [...(acc[month] || []), e];
     return acc;
   }, {});
-  const months = Object.keys(grouped).sort().reverse();
+
+  const months = Object.keys(eventsByMonth).sort();
 
   return (
     <S.Container>
-<S.AddForm onSubmit={handleFetch}>
+      <S.AddForm onSubmit={handleFetch}>
         <S.UrlInput
           placeholder="Cole a URL da NF-e aqui (dfe-portal.svrs.rs.gov.br/...)"
           value={url}
@@ -350,6 +537,117 @@ function Purchases() {
           {fetching ? 'Buscando...' : 'Buscar NF-e'}
         </S.FetchButton>
       </S.AddForm>
+
+      <S.TogglesRow>
+        <S.ManualToggle type="button" onClick={() => { setShowManual(v => !v); setShowCredit(false); setError(''); }}>
+          {showManual ? '× Cancelar' : '+ Adicionar manualmente'}
+        </S.ManualToggle>
+        <S.CreditToggle type="button" onClick={() => { setShowCredit(v => !v); setShowManual(false); setError(''); }}>
+          {showCredit ? '× Cancelar' : '+ Registrar crédito'}
+        </S.CreditToggle>
+      </S.TogglesRow>
+
+      {showManual && (
+        <S.ManualForm>
+          <S.ManualRow>
+            <S.ManualLabel>Loja</S.ManualLabel>
+            <S.ManualInput
+              value={manualStore}
+              onChange={e => setManualStore(e.target.value)}
+              placeholder="Nome da loja"
+            />
+          </S.ManualRow>
+          <S.ManualRow>
+            <S.ManualLabel>Data</S.ManualLabel>
+            <S.ManualInput
+              type="date"
+              value={manualDate}
+              onChange={e => setManualDate(e.target.value)}
+            />
+          </S.ManualRow>
+
+          <S.ManualItemsHeader>
+            <span>Produto</span>
+            <span>Valor (R$)</span>
+          </S.ManualItemsHeader>
+
+          {manualItems.map((item, idx) => (
+            <S.ManualItemRow key={idx}>
+              <S.ManualItemName
+                placeholder="Nome do produto"
+                value={item.name}
+                onChange={e => updateManualItem(idx, 'name', e.target.value)}
+              />
+              <S.ManualItemPrice
+                placeholder="0,00"
+                value={item.price}
+                onChange={e => updateManualItem(idx, 'price', e.target.value)}
+                inputMode="decimal"
+              />
+              {manualItems.length > 1 && (
+                <S.ManualRemove type="button" onClick={() => removeManualItem(idx)}>×</S.ManualRemove>
+              )}
+            </S.ManualItemRow>
+          ))}
+
+          <S.ManualAddItem type="button" onClick={addManualItem}>+ Adicionar item</S.ManualAddItem>
+
+          {manualTotal > 0 && (
+            <S.ManualTotal>Total: {formatBRL(manualTotal)}</S.ManualTotal>
+          )}
+
+          <S.ManualActions>
+            <S.CancelButton type="button" onClick={() => setShowManual(false)}>Cancelar</S.CancelButton>
+            <S.SaveButton
+              type="button"
+              onClick={handleSaveManual}
+              disabled={savingManual || manualTotal === 0 || !manualStore.trim()}
+            >
+              {savingManual ? 'Salvando...' : 'Salvar compra'}
+            </S.SaveButton>
+          </S.ManualActions>
+        </S.ManualForm>
+      )}
+
+      {showCredit && (
+        <S.CreditForm>
+          <S.ManualRow>
+            <S.ManualLabel>Tipo</S.ManualLabel>
+            <S.ManualInput
+              value={creditDesc}
+              onChange={e => setCreditDesc(e.target.value)}
+              placeholder="Vale Alimentação"
+            />
+          </S.ManualRow>
+          <S.ManualRow>
+            <S.ManualLabel>Data</S.ManualLabel>
+            <S.ManualInput
+              type="date"
+              value={creditDate}
+              onChange={e => setCreditDate(e.target.value)}
+            />
+          </S.ManualRow>
+          <S.ManualRow>
+            <S.ManualLabel>Valor</S.ManualLabel>
+            <S.ManualInput
+              value={creditAmount}
+              onChange={e => setCreditAmount(e.target.value)}
+              placeholder="682,00"
+              inputMode="decimal"
+            />
+          </S.ManualRow>
+          <S.ManualActions>
+            <S.CancelButton type="button" onClick={() => setShowCredit(false)}>Cancelar</S.CancelButton>
+            <S.CreditSaveButton
+              type="button"
+              onClick={handleSaveCredit}
+              disabled={savingCredit || !creditAmount || !creditDate}
+            >
+              {savingCredit ? 'Salvando...' : 'Registrar crédito'}
+            </S.CreditSaveButton>
+          </S.ManualActions>
+        </S.CreditForm>
+      )}
 
       {error && <S.ErrorMsg>{error}</S.ErrorMsg>}
 
@@ -379,33 +677,72 @@ function Purchases() {
 
       {loading && <S.EmptyMsg>Carregando...</S.EmptyMsg>}
 
-      {!loading && receipts.length === 0 && !preview && (
+      {!loading && receipts.length === 0 && credits.length === 0 && !preview && (
         <S.EmptyMsg>Nenhuma nota salva. Cole a URL de uma NF-e acima para começar.</S.EmptyMsg>
       )}
 
       {months.map(month => {
-        const monthReceipts = grouped[month];
+        const monthEvents = eventsByMonth[month];
 
-        const byWeek = monthReceipts.reduce<Record<number, Receipt[]>>((acc, r) => {
-          const w = getWeekOfMonth(new Date(r.issuedAt));
-          acc[w] = [...(acc[w] || []), r];
+        const byWeek = monthEvents.reduce<Record<number, TimelineEvent[]>>((acc, e) => {
+          const w = getWeekOfMonth(new Date(e.date));
+          acc[w] = [...(acc[w] || []), e];
           return acc;
         }, {});
 
-        const weeksAsc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
-        const weeksDesc = [...weeksAsc].reverse();
+        const weeksDesc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
+
         return (
           <S.MonthGroup key={month}>
             <S.MonthLabel>{formatMonth(month)}</S.MonthLabel>
             {weeksDesc.map(week => {
-              const weekReceipts = [...byWeek[week]].sort(
-                (a, b) => new Date(a.issuedAt).getTime() - new Date(b.issuedAt).getTime()
+              const weekEvents = [...byWeek[week]].sort(
+                (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
               );
-              const weekTotal = weekReceipts.reduce((sum, r) => sum + r.total, 0);
+              const weekTotal = weekEvents
+                .filter(e => e.kind === 'receipt')
+                .reduce((sum, e) => sum + (e.kind === 'receipt' ? e.receipt.total : 0), 0);
+
               return (
                 <S.WeekGroup key={week}>
                   <S.WeekLabel>Semana {week}</S.WeekLabel>
-                  {weekReceipts.map(receipt => {
+
+                  {weekEvents.map(event => {
+                    if (event.kind === 'credit') {
+                      const pct = Math.min(100, (event.balance.used / event.credit.amount) * 100);
+                      const overdrawn = event.balance.remaining < 0;
+                      return (
+                        <S.ReceiptRow key={event.credit._id}>
+                          <S.DateChip>{formatDateShort(event.credit.date)}</S.DateChip>
+                          <S.CreditCard>
+                            <S.CreditHeader>
+                              <S.CreditIcon>💳</S.CreditIcon>
+                              <S.CreditInfo>
+                                <S.CreditDescription>{event.credit.description}</S.CreditDescription>
+                                <S.CreditBalanceText $overdrawn={overdrawn}>
+                                  {overdrawn
+                                    ? `Excedido ${formatBRL(Math.abs(event.balance.remaining))}`
+                                    : `Saldo ${formatBRL(event.balance.remaining)}`
+                                  }
+                                  {' · '}gasto {formatBRL(event.balance.used)}
+                                </S.CreditBalanceText>
+                              </S.CreditInfo>
+                              <S.CreditAmount>+{formatBRL(event.credit.amount)}</S.CreditAmount>
+                            </S.CreditHeader>
+                            <S.CreditBarTrack>
+                              <S.CreditBarFill $pct={pct} $overdrawn={overdrawn} />
+                            </S.CreditBarTrack>
+                            <S.CreditFooter>
+                              <S.DeleteButton onClick={() => handleDeleteCredit(event.credit._id)}>
+                                Remover ✕
+                              </S.DeleteButton>
+                            </S.CreditFooter>
+                          </S.CreditCard>
+                        </S.ReceiptRow>
+                      );
+                    }
+
+                    const receipt = event.receipt;
                     const isOpen = expandedId === receipt._id;
                     return (
                       <S.ReceiptRow key={receipt._id}>
@@ -422,6 +759,20 @@ function Purchases() {
                               <S.ReceiptChevron $open={isOpen}>▼</S.ReceiptChevron>
                             </S.ReceiptRight>
                           </S.ReceiptHeader>
+
+                          <S.PaymentRow onClick={e => e.stopPropagation()}>
+                            {(['va', 'pix'] as const).map(method => (
+                              <S.PaymentOption key={method} $active={receipt.paymentMethod === method}>
+                                <input
+                                  type="radio"
+                                  name={`pay-${receipt._id}`}
+                                  checked={receipt.paymentMethod === method}
+                                  onChange={() => handlePaymentMethod(receipt._id, receipt.paymentMethod === method ? '' : method)}
+                                />
+                                {method.toUpperCase()}
+                              </S.PaymentOption>
+                            ))}
+                          </S.PaymentRow>
 
                           {receipt.url && (
                             <S.NFeLink href={receipt.url} target="_blank" rel="noopener noreferrer">
@@ -531,10 +882,13 @@ function Purchases() {
                       </S.ReceiptRow>
                     );
                   })}
-                  <S.WeekTotalRow>
-                    <span>Total da semana</span>
-                    <S.WeekTotalAmount>{formatBRL(weekTotal)}</S.WeekTotalAmount>
-                  </S.WeekTotalRow>
+
+                  {weekTotal > 0 && (
+                    <S.WeekTotalRow>
+                      <span>Total da semana</span>
+                      <S.WeekTotalAmount>{formatBRL(weekTotal)}</S.WeekTotalAmount>
+                    </S.WeekTotalRow>
+                  )}
                 </S.WeekGroup>
               );
             })}

@@ -28,7 +28,7 @@ export interface IReceipt extends Document {
 
 const ReceiptSchema = new Schema<IReceipt>(
   {
-    url: { type: String, required: true },
+    url: { type: String, default: '' },
     store: {
       name: { type: String, required: true },
       cnpj: { type: String, default: '' },
@@ -49,6 +49,7 @@ const ReceiptSchema = new Schema<IReceipt>(
       },
     ],
     month: { type: String, required: true },
+    paymentMethod: { type: String, enum: ['va', 'pix', ''], default: '' },
   },
   { timestamps: true }
 );

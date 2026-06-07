@@ -89,35 +89,78 @@ export const SearchInput = styled.input`
   }
 `;
 
-export const StockGroup = styled.div`
+export const StockGroup = styled.div<{ $dragOver?: boolean }>`
+  border: 1.5px dashed ${({ $dragOver }) => ($dragOver ? '#22c55e' : 'transparent')};
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: ${({ $dragOver }) => ($dragOver ? '6px' : '0')};
+  transition: border-color 0.15s, padding 0.12s;
 `;
 
-export const StockGroupLabel = styled.h3`
-  border-left: 2px solid #22c55e;
-  color: #16a34a;
+export const StockGroupLabel = styled.h3<{ $dragOver?: boolean }>`
+  align-items: center;
+  border-left: 2px solid ${({ $dragOver }) => ($dragOver ? '#16a34a' : '#22c55e')};
+  border-radius: ${({ $dragOver }) => ($dragOver ? '0 6px 6px 0' : '0')};
+  background: ${({ $dragOver }) => ($dragOver ? '#f0fdf4' : 'transparent')};
+  color: ${({ $dragOver }) => ($dragOver ? '#15803d' : '#16a34a')};
+  cursor: pointer;
+  display: flex;
   font-size: 0.65rem;
   font-weight: 700;
+  gap: 4px;
   letter-spacing: 0.09em;
   margin: 0 0 4px;
-  padding: 0 0 0 8px;
+  padding: ${({ $dragOver }) => ($dragOver ? '4px 8px' : '0 0 0 8px')};
   text-transform: uppercase;
+  transition: background 0.15s, color 0.15s, padding 0.1s;
+  user-select: none;
+
+  &:hover {
+    color: #15803d;
+  }
 `;
 
-export const StockRow = styled.div`
+export const Chevron = styled.span<{ $collapsed: boolean }>`
+  display: inline-block;
+  font-size: 0.8rem;
+  line-height: 1;
+  transform: rotate(${p => p.$collapsed ? '0deg' : '90deg'});
+  transition: transform 0.18s ease;
+`;
+
+export const StockRow = styled.div<{ $dragging?: boolean }>`
   align-items: center;
   background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   display: flex;
   gap: 10px;
+  opacity: ${({ $dragging }) => ($dragging ? 0.35 : 1)};
   padding: 10px 14px;
-  transition: background 0.15s;
+  transition: background 0.15s, opacity 0.15s;
 
   &:hover {
     background: #FDFAF8;
+  }
+`;
+
+export const DragHandle = styled.span`
+  color: #d1c8e0;
+  cursor: grab;
+  flex-shrink: 0;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 2px;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:hover {
+    color: #94a3b8;
   }
 `;
 

@@ -39,6 +39,7 @@ function StockList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
   const [categoryDropdownId, setCategoryDropdownId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -55,12 +56,19 @@ function StockList() {
   const [editingField, setEditingField] = useState<EditingField>(null);
   const [editValue, setEditValue] = useState('');
 
+  // Drag state
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverCat, setDragOverCat] = useState<string | null>(null);
+
   const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
     fetch(`${base}/api/stock`)
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(setItems)
+      .then((data: StockItem[]) => {
+        setItems(data);
+        setCollapsedCats(new Set(data.map(i => i.category || 'Outros')));
+      })
       .catch(() => setError('Erro ao carregar estoque.'))
       .finally(() => setLoading(false));
   }, [base]);
@@ -156,9 +164,45 @@ function StockList() {
     setEditValue('');
   };
 
+  const toggleCat = (cat: string) => {
+    setCollapsedCats(prev => {
+      const next = new Set(prev);
+      next.has(cat) ? next.delete(cat) : next.add(cat);
+      return next;
+    });
+  };
+
   const handleCategoryChange = (id: string, category: string) => {
     patchItem(id, { category });
     setCategoryDropdownId(null);
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggingId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragEnd = () => {
+    setDraggingId(null);
+    setDragOverCat(null);
+  };
+
+  const handleDragOverCat = (e: React.DragEvent, cat: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverCat(cat);
+  };
+
+  const handleDropOnCat = (e: React.DragEvent, cat: string) => {
+    e.preventDefault();
+    if (!draggingId) return;
+    const item = items.find(i => i._id === draggingId);
+    if (item && item.category !== cat) {
+      patchItem(draggingId, { category: cat });
+      setCollapsedCats(prev => { const n = new Set(prev); n.delete(cat); return n; });
+    }
+    setDraggingId(null);
+    setDragOverCat(null);
   };
 
   const filtered = search.trim()
@@ -236,12 +280,33 @@ function StockList() {
         <S.EmptyText>{search ? 'Nenhum item encontrado.' : 'Estoque vazio. Adicione itens acima.'}</S.EmptyText>
       ) : (
         sortedCats.map(cat => (
-          <S.StockGroup key={cat}>
-            <S.StockGroupLabel>
+          <S.StockGroup
+            key={cat}
+            $dragOver={dragOverCat === cat}
+            onDragOver={e => handleDragOverCat(e, cat)}
+            onDragLeave={e => {
+              if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) return;
+              setDragOverCat(null);
+            }}
+            onDrop={e => handleDropOnCat(e, cat)}
+          >
+            <S.StockGroupLabel
+              onClick={() => toggleCat(cat)}
+              $dragOver={dragOverCat === cat}
+            >
+              <S.Chevron $collapsed={collapsedCats.has(cat)}>›</S.Chevron>
               {cat} <S.Count>({grouped.get(cat)!.length})</S.Count>
             </S.StockGroupLabel>
-            {grouped.get(cat)!.map(item => (
-              <S.StockRow key={item._id}>
+            {!collapsedCats.has(cat) && grouped.get(cat)!.map(item => (
+              <S.StockRow
+                key={item._id}
+                draggable
+                onDragStart={e => handleDragStart(e, item._id)}
+                onDragEnd={handleDragEnd}
+                $dragging={draggingId === item._id}
+              >
+                <S.DragHandle title="Arrastar para outra categoria">⠿</S.DragHandle>
+
                 {editingId === item._id && editingField === 'name' ? (
                   <S.NameInlineInput
                     autoFocus

@@ -63,6 +63,302 @@ export const FetchButton = styled.button`
   }
 `;
 
+/* ─── Manual entry ─── */
+
+export const TogglesRow = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+`;
+
+export const ManualToggle = styled.button`
+  background: none;
+  border: none;
+  color: #7c5cbf;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #5a3fa0;
+  }
+`;
+
+export const CreditToggle = styled.button`
+  background: none;
+  border: none;
+  color: #2e7d32;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #1b5e20;
+  }
+`;
+
+export const ManualForm = styled.div`
+  background: #FBF0F3;
+  border: 1.5px solid #EFBDCA;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+`;
+
+export const ManualRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 10px;
+`;
+
+export const ManualLabel = styled.label`
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-width: 40px;
+`;
+
+export const ManualInput = styled.input`
+  background: #fff;
+  border: 1.5px solid #DDD5EA;
+  border-radius: 8px;
+  color: #1a1a1a;
+  flex: 1;
+  font-size: 0.85rem;
+  outline: none;
+  padding: 8px 12px;
+  transition: border-color 0.2s;
+
+  &:focus {
+    border-color: #C05470;
+  }
+`;
+
+export const ManualItemsHeader = styled.div`
+  color: #94a3b8;
+  display: grid;
+  font-size: 0.7rem;
+  font-weight: 600;
+  gap: 8px;
+  grid-template-columns: 1fr 90px 24px;
+  letter-spacing: 0.04em;
+  margin-top: 4px;
+  padding: 0 0 2px;
+  text-transform: uppercase;
+`;
+
+export const ManualItemRow = styled.div`
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 90px 24px;
+`;
+
+export const ManualItemName = styled.input`
+  background: #fff;
+  border: 1.5px solid #DDD5EA;
+  border-radius: 8px;
+  color: #1a1a1a;
+  font-size: 0.85rem;
+  outline: none;
+  padding: 7px 10px;
+  transition: border-color 0.2s;
+
+  &:focus {
+    border-color: #C05470;
+  }
+
+  &::placeholder {
+    color: #bbb;
+  }
+`;
+
+export const ManualItemPrice = styled.input`
+  background: #fff;
+  border: 1.5px solid #DDD5EA;
+  border-radius: 8px;
+  color: #C05470;
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+  padding: 7px 10px;
+  text-align: right;
+  transition: border-color 0.2s;
+  width: 100%;
+
+  &:focus {
+    border-color: #C05470;
+  }
+
+  &::placeholder {
+    color: #ccc;
+    font-weight: 400;
+  }
+`;
+
+export const ManualRemove = styled.button`
+  background: none;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #c0192e;
+  }
+`;
+
+export const ManualAddItem = styled.button`
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: #7c5cbf;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #5a3fa0;
+  }
+`;
+
+export const ManualTotal = styled.div`
+  border-top: 1px solid #EFBDCA;
+  color: #C05470;
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding-top: 10px;
+  text-align: right;
+`;
+
+export const ManualActions = styled.div`
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+`;
+
+export const CreditForm = styled.div`
+  background: #f0fdf4;
+  border: 1.5px solid #a7f3d0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+`;
+
+export const CreditSaveButton = styled.button`
+  background: #2e7d32;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 18px;
+  transition: background 0.2s;
+
+  &:hover:not(:disabled) {
+    background: #1b5e20;
+  }
+
+  &:disabled {
+    background: #a5d6a7;
+    cursor: not-allowed;
+  }
+`;
+
+/* ─── Credit card in timeline ─── */
+
+export const CreditCard = styled.div`
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 14px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+`;
+
+export const CreditHeader = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 10px;
+`;
+
+export const CreditIcon = styled.div`
+  align-items: center;
+  background: #dcfce7;
+  border-radius: 10px;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+`;
+
+export const CreditInfo = styled.div`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+`;
+
+export const CreditDescription = styled.span`
+  color: #14532d;
+  font-size: 0.88rem;
+  font-weight: 600;
+`;
+
+export const CreditBalanceText = styled.span<{ $overdrawn?: boolean }>`
+  color: ${({ $overdrawn }) => ($overdrawn ? '#c05830' : '#166534')};
+  font-size: 0.75rem;
+`;
+
+export const CreditAmount = styled.span`
+  color: #16a34a;
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+`;
+
+export const CreditBarTrack = styled.div`
+  background: #dcfce7;
+  height: 4px;
+  margin: 0 16px 0;
+  border-radius: 2px;
+  overflow: hidden;
+`;
+
+export const CreditBarFill = styled.div<{ $pct: number; $overdrawn?: boolean }>`
+  background: ${({ $overdrawn }) => ($overdrawn ? '#dc2626' : '#16a34a')};
+  border-radius: 2px;
+  height: 100%;
+  transition: width 0.3s;
+  width: ${({ $pct }) => $pct}%;
+`;
+
+export const CreditFooter = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 16px 8px;
+`;
+
 /* ─── Error / empty ─── */
 
 export const ErrorMsg = styled.p`
@@ -312,6 +608,37 @@ export const ReceiptChevron = styled.span<{ $open: boolean }>`
   font-size: 0.75rem;
   transform: ${({ $open }) => ($open ? 'rotate(180deg)' : 'rotate(0deg)')};
   transition: transform 0.2s;
+`;
+
+export const PaymentRow = styled.div`
+  align-items: center;
+  border-top: 1px solid #F3EEF8;
+  display: flex;
+  gap: 12px;
+  padding: 6px 16px;
+`;
+
+export const PaymentOption = styled.label<{ $active: boolean }>`
+  align-items: center;
+  color: ${({ $active }) => ($active ? '#C05470' : '#94a3b8')};
+  cursor: pointer;
+  display: flex;
+  font-size: 0.72rem;
+  font-weight: 700;
+  gap: 4px;
+  letter-spacing: 0.05em;
+  transition: color 0.15s;
+
+  input[type='radio'] {
+    accent-color: #C05470;
+    cursor: pointer;
+    height: 13px;
+    width: 13px;
+  }
+
+  &:hover {
+    color: #C05470;
+  }
 `;
 
 export const NFeLink = styled.a`

@@ -591,8 +591,8 @@ router.get('/', async (_req: Request, res: Response) => {
 router.post('/', async (req: Request, res: Response) => {
   const { url, store, issuedAt, number, series, total, discount, products } = req.body;
 
-  if (!url || !store?.name || !issuedAt || !products || !Array.isArray(products)) {
-    res.status(400).json({ error: 'url, store.name, issuedAt and products are required' });
+  if (!store?.name || !issuedAt || !products || !Array.isArray(products)) {
+    res.status(400).json({ error: 'store.name, issuedAt and products are required' });
     return;
   }
 
@@ -617,6 +617,26 @@ router.post('/', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[Receipts] Error saving:', error);
     res.status(500).json({ error: 'Failed to save receipt' });
+  }
+});
+
+// PATCH /api/receipts/:id — update paymentMethod
+router.patch('/:id', async (req: Request, res: Response) => {
+  const { paymentMethod } = req.body;
+  if (!['va', 'pix', ''].includes(paymentMethod)) {
+    res.status(400).json({ error: 'paymentMethod must be "va", "pix", or ""' });
+    return;
+  }
+  try {
+    const receipt = await Receipt.findByIdAndUpdate(
+      req.params.id,
+      { paymentMethod },
+      { new: true }
+    );
+    if (!receipt) { res.status(404).json({ error: 'Not found' }); return; }
+    res.json(receipt);
+  } catch {
+    res.status(500).json({ error: 'Failed to update' });
   }
 });
 
