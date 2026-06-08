@@ -468,12 +468,29 @@ export const MonthGroup = styled.div`
 `;
 
 export const MonthLabel = styled.h2`
+  align-items: center;
   color: #666;
+  cursor: pointer;
+  display: flex;
   font-size: 0.78rem;
   font-weight: 600;
+  gap: 6px;
   letter-spacing: 0.08em;
   margin: 0;
   text-transform: uppercase;
+  user-select: none;
+
+  &:hover {
+    color: #444;
+  }
+`;
+
+export const MonthChevron = styled.span<{ $collapsed: boolean }>`
+  color: #aaa;
+  display: inline-block;
+  font-size: 0.65rem;
+  transform: ${({ $collapsed }) => ($collapsed ? 'rotate(-90deg)' : 'rotate(0deg)')};
+  transition: transform 0.2s ease;
 `;
 
 /* ─── Week groups ─── */

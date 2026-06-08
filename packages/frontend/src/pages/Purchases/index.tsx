@@ -270,6 +270,8 @@ function Purchases() {
   const [creditAmount, setCreditAmount] = useState('682');
   const [savingCredit, setSavingCredit] = useState(false);
 
+  const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set());
+
   useEffect(() => {
     async function load() {
       try {
@@ -289,6 +291,30 @@ function Purchases() {
     }
     load();
   }, []);
+
+  // Collapse past months after initial data load
+  useEffect(() => {
+    if (loading) return;
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const pastMonths = new Set<string>();
+    [...receipts, ...credits].forEach(item => {
+      const dateStr = 'issuedAt' in item ? item.issuedAt : item.date;
+      const d = new Date(dateStr);
+      const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      if (m < currentMonth) pastMonths.add(m);
+    });
+    setCollapsedMonths(pastMonths);
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function toggleMonth(month: string) {
+    setCollapsedMonths(prev => {
+      const next = new Set(prev);
+      if (next.has(month)) next.delete(month);
+      else next.add(month);
+      return next;
+    });
+  }
 
   async function handleFetch(e: React.FormEvent) {
     e.preventDefault();
@@ -692,10 +718,15 @@ function Purchases() {
 
         const weeksDesc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
 
+        const isCollapsed = collapsedMonths.has(month);
+
         return (
           <S.MonthGroup key={month}>
-            <S.MonthLabel>{formatMonth(month)}</S.MonthLabel>
-            {weeksDesc.map(week => {
+            <S.MonthLabel onClick={() => toggleMonth(month)}>
+              {formatMonth(month)}
+              <S.MonthChevron $collapsed={isCollapsed}>▼</S.MonthChevron>
+            </S.MonthLabel>
+            {!isCollapsed && weeksDesc.map(week => {
               const weekEvents = [...byWeek[week]].sort(
                 (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
               );
@@ -895,6 +926,7 @@ function Purchases() {
           </S.MonthGroup>
         );
       })}
+
     </S.Container>
   );
 }
