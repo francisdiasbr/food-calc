@@ -4,6 +4,7 @@ import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
 interface FavoriteEntry {
   _id: string;
@@ -65,7 +66,6 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
   const [error, setError] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   const toggleSection = (title: string) => {
     setExpandedSections(prev => {
@@ -100,7 +100,7 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
 
       const finalCategory = category || 'Não categorizado';
 
-      const saveRes = await fetch(`${base}/api/favorites`, {
+      const saveRes = await fetch(`${API_BASE}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

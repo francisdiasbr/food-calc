@@ -5,6 +5,7 @@ import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import QtySelect from '../../components/QtySelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
+import { API_BASE } from '../../utils/apiBase';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
@@ -69,12 +70,11 @@ function MealForm() {
   const [editQtyValue, setEditQtyValue] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
     const fetchMeals = async () => {
       try {
-        const res = await fetch(`${base}/api/meals`);
+        const res = await fetch(`${API_BASE}/api/meals`);
         if (!res.ok) throw new Error('Failed to fetch');
         const data: Meal[] = await res.json();
         setMeals(data.map(m => ({ ...m, totalNutrients: withCurrentDv(m.totalNutrients || [], DV_MAP) })));
@@ -85,19 +85,19 @@ function MealForm() {
       }
     };
     fetchMeals();
-  }, [base]);
+  }, [API_BASE]);
 
   useEffect(() => {
     const fetchFavorites = async () => {
       try {
-        const res = await fetch(`${base}/api/favorites`);
+        const res = await fetch(`${API_BASE}/api/favorites`);
         if (!res.ok) return;
         const data: Favorite[] = await res.json();
         setFavorites(data);
       } catch { /* ignore */ }
     };
     fetchFavorites();
-  }, [base]);
+  }, [API_BASE]);
 
   useEffect(() => {
     if (!showDropdown) return;
@@ -213,7 +213,7 @@ function MealForm() {
     setSaving(true);
     try {
       if (editingMeal) {
-        const res = await fetch(`${base}/api/meals/${editingMeal._id}`, {
+        const res = await fetch(`${API_BASE}/api/meals/${editingMeal._id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -222,7 +222,7 @@ function MealForm() {
         const saved: Meal = await res.json();
         setMeals(prev => prev.map(m => m._id === saved._id ? saved : m));
       } else {
-        const res = await fetch(`${base}/api/meals`, {
+        const res = await fetch(`${API_BASE}/api/meals`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -243,7 +243,7 @@ function MealForm() {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${base}/api/meals/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/api/meals/${id}`, { method: 'DELETE' });
       setMeals(prev => prev.filter(m => m._id !== id));
       setExpandedIds(prev => {
         const next = new Set(prev);

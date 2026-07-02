@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NutritionResult, Nutrient, getNutrient, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
+import { API_BASE } from '../../utils/apiBase';
 
 function NutritionLookup() {
   const [food, setFood] = useState('');
@@ -21,11 +22,10 @@ function NutritionLookup() {
     setEditingQuantity(false);
 
     try {
-      const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
       const body: Record<string, string> = { food: foodText };
       if (quantity) body.quantity = quantity;
 
-      const response = await fetch(`${base}/api/calories`, {
+      const response = await fetch(`${API_BASE}/api/calories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -73,9 +73,8 @@ function NutritionLookup() {
     setEditingFoodName(false);
 
     if (result.favorited) {
-      const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
       try {
-        await fetch(`${base}/api/favorites`, {
+        await fetch(`${API_BASE}/api/favorites`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -92,17 +91,16 @@ function NutritionLookup() {
     if (!result || favoriting) return;
     setFavoriting(true);
 
-    const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
     try {
       if (result.favorited) {
-        await fetch(`${base}/api/favorites`, {
+        await fetch(`${API_BASE}/api/favorites`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ foodKey: result.foodKey, quantityKey: result.quantityKey }),
         });
         setResult({ ...result, favorited: false });
       } else {
-        await fetch(`${base}/api/favorites`, {
+        await fetch(`${API_BASE}/api/favorites`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

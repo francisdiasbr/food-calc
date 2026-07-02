@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    host: true, // expõe na rede local (0.0.0.0) para acesso pelo celular
     historyApiFallback: true,
   },
   preview: {

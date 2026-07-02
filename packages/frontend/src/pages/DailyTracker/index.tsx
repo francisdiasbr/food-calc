@@ -5,6 +5,7 @@ import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
@@ -125,7 +126,6 @@ function DailyTracker() {
   const [editQtyValue, setEditQtyValue] = useState('');
   const dropdownRefs = useRef<Map<Period, HTMLDivElement>>(new Map());
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
   const today = getTodayDate();
   const isToday = selectedDate === today;
 
@@ -135,14 +135,14 @@ function DailyTracker() {
     setExpandedIds(new Set());
     const fetchEntries = async () => {
       try {
-        const res = await fetch(`${base}/api/daily-meals?date=${selectedDate}`);
+        const res = await fetch(`${API_BASE}/api/daily-meals?date=${selectedDate}`);
         if (res.ok) setEntries(await res.json());
         else setEntries([]);
       } catch { setEntries([]); }
       finally { setLoadingEntries(false); }
     };
     fetchEntries();
-  }, [base, selectedDate]);
+  }, [API_BASE, selectedDate]);
 
   // Fetch suggestions on mount; invalidate cache on unmount so new meals/recipes appear
   useEffect(() => {
@@ -154,9 +154,9 @@ function DailyTracker() {
       const items: SuggestionItem[] = [];
       try {
         const [favRes, mealRes, recipeRes] = await Promise.all([
-          fetch(`${base}/api/favorites`),
-          fetch(`${base}/api/meals`),
-          fetch(`${base}/api/recipes`),
+          fetch(`${API_BASE}/api/favorites`),
+          fetch(`${API_BASE}/api/meals`),
+          fetch(`${API_BASE}/api/recipes`),
         ]);
         if (favRes.ok) {
           const favs: Favorite[] = await favRes.json();
@@ -190,14 +190,14 @@ function DailyTracker() {
     };
     fetchSuggestions();
     return () => { suggestionsCache = null; };
-  }, [base]);
+  }, [API_BASE]);
 
   // Fetch top 3 foods per period from history; cache in module scope
   useEffect(() => {
     if (topFoodsCache) return;
     const fetchTopFoods = async () => {
       try {
-        const res = await fetch(`${base}/api/daily-meals/top-foods`);
+        const res = await fetch(`${API_BASE}/api/daily-meals/top-foods`);
         if (res.ok) {
           const data: Record<string, string[]> = await res.json();
           topFoodsCache = data;
@@ -206,7 +206,7 @@ function DailyTracker() {
       } catch { /* ignore */ }
     };
     fetchTopFoods();
-  }, [base]);
+  }, [API_BASE]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -272,7 +272,7 @@ function DailyTracker() {
     if (item.nutrients.length === 0) return;
 
     try {
-      const res = await fetch(`${base}/api/daily-meals`, {
+      const res = await fetch(`${API_BASE}/api/daily-meals`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -288,7 +288,7 @@ function DailyTracker() {
         const saved: DailyMealEntry = await res.json();
         setEntries(prev => [...prev, saved]);
         topFoodsCache = null;
-        const topRes = await fetch(`${base}/api/daily-meals/top-foods`);
+        const topRes = await fetch(`${API_BASE}/api/daily-meals/top-foods`);
         if (topRes.ok) {
           const data: Record<string, string[]> = await topRes.json();
           topFoodsCache = data;
@@ -300,7 +300,7 @@ function DailyTracker() {
 
   const handleRemove = async (id: string) => {
     try {
-      const res = await fetch(`${base}/api/daily-meals/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/api/daily-meals/${id}`, { method: 'DELETE' });
       if (res.ok) setEntries(prev => prev.filter(e => e._id !== id));
     } catch { /* ignore */ }
   };
@@ -330,7 +330,7 @@ function DailyTracker() {
       : entry.nutrients;
 
     try {
-      const res = await fetch(`${base}/api/daily-meals/${entry._id}`, {
+      const res = await fetch(`${API_BASE}/api/daily-meals/${entry._id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity: newQty, nutrients: newNutrients }),

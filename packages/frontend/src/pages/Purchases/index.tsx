@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as S from './styles';
+import { API_BASE } from '../../utils/apiBase';
 
-const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 interface ReceiptProduct {
   name: string;
@@ -276,8 +276,8 @@ function Purchases() {
     async function load() {
       try {
         const [rRes, cRes] = await Promise.all([
-          fetch(`${base}/api/receipts`),
-          fetch(`${base}/api/credits`),
+          fetch(`${API_BASE}/api/receipts`),
+          fetch(`${API_BASE}/api/credits`),
         ]);
         if (!rRes.ok || !cRes.ok) throw new Error('Failed to load');
         const [rData, cData] = await Promise.all([rRes.json(), cRes.json()]);
@@ -323,7 +323,7 @@ function Purchases() {
     setError('');
     setPreview(null);
     try {
-      const res = await fetch(`${base}/api/receipts/fetch`, {
+      const res = await fetch(`${API_BASE}/api/receipts/fetch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: url.trim() }),
@@ -345,7 +345,7 @@ function Purchases() {
     if (!preview) return;
     setSaving(true);
     try {
-      const res = await fetch(`${base}/api/receipts`, {
+      const res = await fetch(`${API_BASE}/api/receipts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...preview, url: url.trim() }),
@@ -367,7 +367,7 @@ function Purchases() {
     setComparing(key);
     setError('');
     try {
-      const res = await fetch(`${base}/api/receipts/compare`, {
+      const res = await fetch(`${API_BASE}/api/receipts/compare`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ products: receipt.products, store }),
@@ -393,7 +393,7 @@ function Purchases() {
     if (starredKeys.has(key) || starring === key) return;
     setStarring(key);
     try {
-      const res = await fetch(`${base}/api/favorites`, {
+      const res = await fetch(`${API_BASE}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -411,7 +411,7 @@ function Purchases() {
 
   async function handleDelete(id: string) {
     try {
-      await fetch(`${base}/api/receipts/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/api/receipts/${id}`, { method: 'DELETE' });
       setReceipts(prev => prev.filter(r => r._id !== id));
       if (expandedId === id) setExpandedId(null);
     } catch {
@@ -421,7 +421,7 @@ function Purchases() {
 
   async function handleDeleteCredit(id: string) {
     try {
-      await fetch(`${base}/api/credits/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/api/credits/${id}`, { method: 'DELETE' });
       setCredits(prev => prev.filter(c => c._id !== id));
     } catch {
       setError('Erro ao remover o crédito.');
@@ -431,7 +431,7 @@ function Purchases() {
   async function handlePaymentMethod(id: string, method: 'va' | 'pix' | '') {
     setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
     try {
-      await fetch(`${base}/api/receipts/${id}`, {
+      await fetch(`${API_BASE}/api/receipts/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paymentMethod: method }),
@@ -470,7 +470,7 @@ function Purchases() {
       });
       const total = products.reduce((s, p) => s + p.total, 0);
 
-      const res = await fetch(`${base}/api/receipts`, {
+      const res = await fetch(`${API_BASE}/api/receipts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -503,7 +503,7 @@ function Purchases() {
     setSavingCredit(true);
     setError('');
     try {
-      const res = await fetch(`${base}/api/credits`, {
+      const res = await fetch(`${API_BASE}/api/credits`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -47,7 +47,9 @@ app.use('/api/shopping-list', shoppingListRouter);
 app.use('/api/stock', stockRouter);
 
 connectDatabase().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  // Bind em 0.0.0.0 (todas as interfaces IPv4) para permitir acesso pelo
+  // celular na rede local. O default do Node (::) nem sempre aceita o IPv4 da LAN.
+  app.listen(Number(PORT), '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 });

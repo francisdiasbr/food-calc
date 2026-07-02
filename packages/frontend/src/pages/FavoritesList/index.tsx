@@ -12,6 +12,7 @@ import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
 const allGroupedCats = new Set(CATEGORY_GROUPS.flatMap(g => g.categories));
 
@@ -334,7 +335,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [searchFavoriting, setSearchFavoriting] = useState(false);
   const [showToast, setShowToast] = useState(false);
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
     if (!showToast) return;
@@ -385,7 +385,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       const body: Record<string, string> = { food: foodText };
       if (quantity) body.quantity = quantity;
 
-      const response = await fetch(`${base}/api/calories`, {
+      const response = await fetch(`${API_BASE}/api/calories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -437,7 +437,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     try {
       if (searchResult.favorited) {
         // Unfavorite: delete and remove from list
-        await fetch(`${base}/api/favorites`, {
+        await fetch(`${API_BASE}/api/favorites`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey }),
@@ -447,7 +447,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
           !(f.foodKey === searchResult.foodKey && f.quantityKey === searchResult.quantityKey)
         ));
       } else {
-        const saveRes = await fetch(`${base}/api/favorites`, {
+        const saveRes = await fetch(`${API_BASE}/api/favorites`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -496,7 +496,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setRemovingIds(prev => new Set(prev).add(key));
 
     try {
-      const response = await fetch(`${base}/api/favorites`, {
+      const response = await fetch(`${API_BASE}/api/favorites`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
@@ -534,7 +534,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      const response = await fetch(`${base}/api/favorites`, {
+      const response = await fetch(`${API_BASE}/api/favorites`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, food: newName }),
@@ -567,7 +567,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      const response = await fetch(`${base}/api/favorites`, {
+      const response = await fetch(`${API_BASE}/api/favorites`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, brand: newBrand || null }),
@@ -590,15 +590,15 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setEditQtyValue(fav.quantity);
   };
 
-  const parseQty = (s: string): { base: number; type: 'weight' | 'volume' | 'count' } | null => {
+  const parseQty = (s: string): { API_BASE: number; type: 'weight' | 'volume' | 'count' } | null => {
     const n = s.replace(',', '.').toLowerCase().trim();
-    const kg  = n.match(/(\d+(?:\.\d+)?)\s*kg/);        if (kg)  return { base: parseFloat(kg[1])  * 1000, type: 'weight' };
-    const g   = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/); if (g) return { base: parseFloat(g[1]),         type: 'weight' };
-    const mg  = n.match(/(\d+(?:\.\d+)?)\s*mg/);        if (mg)  return { base: parseFloat(mg[1])  / 1000, type: 'weight' };
-    const l   = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/); if (l) return { base: parseFloat(l[1]) * 1000, type: 'volume' };
-    const cl  = n.match(/(\d+(?:\.\d+)?)\s*cl/);        if (cl)  return { base: parseFloat(cl[1])  * 10,   type: 'volume' };
-    const ml  = n.match(/(\d+(?:\.\d+)?)\s*ml/);        if (ml)  return { base: parseFloat(ml[1]),          type: 'volume' };
-    const num = n.match(/(\d+(?:\.\d+)?)/);              if (num) return { base: parseFloat(num[1]),         type: 'count'  };
+    const kg  = n.match(/(\d+(?:\.\d+)?)\s*kg/);        if (kg)  return { API_BASE: parseFloat(kg[1])  * 1000, type: 'weight' };
+    const g   = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/); if (g) return { API_BASE: parseFloat(g[1]),         type: 'weight' };
+    const mg  = n.match(/(\d+(?:\.\d+)?)\s*mg/);        if (mg)  return { API_BASE: parseFloat(mg[1])  / 1000, type: 'weight' };
+    const l   = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/); if (l) return { API_BASE: parseFloat(l[1]) * 1000, type: 'volume' };
+    const cl  = n.match(/(\d+(?:\.\d+)?)\s*cl/);        if (cl)  return { API_BASE: parseFloat(cl[1])  * 10,   type: 'volume' };
+    const ml  = n.match(/(\d+(?:\.\d+)?)\s*ml/);        if (ml)  return { API_BASE: parseFloat(ml[1]),          type: 'volume' };
+    const num = n.match(/(\d+(?:\.\d+)?)/);              if (num) return { API_BASE: parseFloat(num[1]),         type: 'count'  };
     return null;
   };
 
@@ -607,8 +607,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     const next = parseQty(newQty);
     if (!old || !next) return null;
     if (old.type !== next.type) return 'incompatible';
-    if (old.base === 0) return null;
-    return next.base / old.base;
+    if (old.API_BASE === 0) return null;
+    return next.API_BASE / old.API_BASE;
   };
 
   const handleQuantitySubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
@@ -642,13 +642,13 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     const newQuantityKey = newQty.toLowerCase().replace(/\s+/g, '_');
 
     try {
-      await fetch(`${base}/api/favorites`, {
+      await fetch(`${API_BASE}/api/favorites`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
       });
 
-      await fetch(`${base}/api/favorites`, {
+      await fetch(`${API_BASE}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -682,7 +682,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setCategoryDropdownKey(null);
 
     try {
-      const response = await fetch(`${base}/api/favorites`, {
+      const response = await fetch(`${API_BASE}/api/favorites`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, category: newCategory }),
@@ -700,7 +700,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const handleNutrientSave = async (nutrients: Nutrient[], composition: string) => {
     const fav = favorites.find(f => composeKey(f) === selectedKey);
     if (!fav) return;
-    await fetch(`${base}/api/favorites`, {
+    await fetch(`${API_BASE}/api/favorites`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients, composition: composition || undefined }),
@@ -716,7 +716,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     if (!fav) return;
     setPropagating(true);
     try {
-      const res = await fetch(`${base}/api/favorites/propagate`, {
+      const res = await fetch(`${API_BASE}/api/favorites/propagate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
@@ -760,7 +760,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     setAltQtySaving(true);
     try {
-      const saveRes = await fetch(`${base}/api/favorites`, {
+      const saveRes = await fetch(`${API_BASE}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -815,7 +815,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         reader.readAsDataURL(file);
       });
 
-      const uploadRes = await fetch(`${base}/api/parse-nutrition-label`, {
+      const uploadRes = await fetch(`${API_BASE}/api/parse-nutrition-label`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: base64, mimeType: file.type }),
@@ -830,7 +830,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       const deadline = Date.now() + 300_000;
       const poll = async (): Promise<void> => {
         if (Date.now() > deadline) throw new Error('Tempo esgotado.');
-        const r = await fetch(`${base}/api/parse-nutrition-label/${id}/result`);
+        const r = await fetch(`${API_BASE}/api/parse-nutrition-label/${id}/result`);
         if (!r.ok) throw new Error('Erro ao buscar resultado.');
         const data = await r.json();
         if (data.status === 'pending') {
@@ -872,7 +872,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     });
 
     try {
-      await fetch(`${base}/api/favorites`, {
+      await fetch(`${API_BASE}/api/favorites`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 }),

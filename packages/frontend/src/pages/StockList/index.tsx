@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
+import { API_BASE } from '../../utils/apiBase';
 
 const STOCK_CATEGORIES = [
   'Especiarias', 'Grãos/Cereais', 'Proteínas',
@@ -60,10 +61,9 @@ function StockList() {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverCat, setDragOverCat] = useState<string | null>(null);
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
-    fetch(`${base}/api/stock`)
+    fetch(`${API_BASE}/api/stock`)
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((data: StockItem[]) => {
         setItems(data);
@@ -71,7 +71,7 @@ function StockList() {
       })
       .catch(() => setError('Erro ao carregar estoque.'))
       .finally(() => setLoading(false));
-  }, [base]);
+  }, [API_BASE]);
 
   useEffect(() => {
     if (!categoryDropdownId) return;
@@ -89,7 +89,7 @@ function StockList() {
     if (!addName.trim() || !addQty.trim()) return;
     setAdding(true);
     try {
-      const res = await fetch(`${base}/api/stock`, {
+      const res = await fetch(`${API_BASE}/api/stock`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -120,7 +120,7 @@ function StockList() {
 
   const patchItem = async (id: string, update: Partial<StockItem>) => {
     try {
-      const res = await fetch(`${base}/api/stock/${id}`, {
+      const res = await fetch(`${API_BASE}/api/stock/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(update),
@@ -138,7 +138,7 @@ function StockList() {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${base}/api/stock/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/api/stock/${id}`, { method: 'DELETE' });
       setItems(prev => prev.filter(i => i._id !== id));
     } catch {
       setError('Erro ao remover item.');

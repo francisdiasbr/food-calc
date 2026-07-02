@@ -13,11 +13,11 @@ import { FavoriteEntry, withCurrentDv } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import * as S from './styles';
 import { TABS } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
 const SEARCH_PORTAL_ID = 'topbar-search-portal';
 export { SEARCH_PORTAL_ID };
 
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function App() {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ function App() {
   const [favoritesError, setFavoritesError] = useState('');
 
   useEffect(() => {
-    fetch(`${BASE}/api/favorites`)
+    fetch(`${API_BASE}/api/favorites`)
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((data: FavoriteEntry[]) => {
         const dvMap = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));

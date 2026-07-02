@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
 import { VITAMIN_KEYS, MINERAL_KEYS } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
 const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {
   vitaminA:   [{ food: 'cenoura', qty: '½ média' }, { food: 'batata-doce', qty: '100g' }, { food: 'manga', qty: '100g' }],
@@ -65,17 +66,16 @@ function HistoryChart() {
   const [historyData, setHistoryData] = useState<{ date: string; nutrients: Record<string, number> }[]>([]);
   const [historyMode, setHistoryMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
 
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const res = await fetch(`${base}/api/daily-meals/summary?days=7`);
+        const res = await fetch(`${API_BASE}/api/daily-meals/summary?days=7`);
         if (res.ok) setHistoryData(await res.json());
       } catch { /* ignore */ }
     };
     fetchHistory();
-  }, [base]);
+  }, [API_BASE]);
 
   if (historyData.length <= 1) {
     return (

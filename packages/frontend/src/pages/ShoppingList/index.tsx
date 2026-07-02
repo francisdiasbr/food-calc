@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
+import { API_BASE } from '../../utils/apiBase';
 
-const base = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 interface ShoppingItem {
   _id: string;
@@ -48,12 +48,12 @@ export default function ShoppingList() {
   const qtyEditRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch(`${base}/api/shopping-list`)
+    fetch(`${API_BASE}/api/shopping-list`)
       .then(r => r.json())
       .then(setItems)
       .finally(() => setLoading(false));
 
-    fetch(`${base}/api/favorites`)
+    fetch(`${API_BASE}/api/favorites`)
       .then(r => r.json())
       .then((data: FavoriteEntry[]) => {
         const map = new Map<string, string>();
@@ -90,7 +90,7 @@ export default function ShoppingList() {
     if (!name.trim()) return;
     setAdding(true);
     try {
-      const res = await fetch(`${base}/api/shopping-list`, {
+      const res = await fetch(`${API_BASE}/api/shopping-list`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), quantity: quantity.trim(), category: category || 'Outros' }),
@@ -108,18 +108,18 @@ export default function ShoppingList() {
   }
 
   async function handleToggle(id: string) {
-    const res = await fetch(`${base}/api/shopping-list/${id}`, { method: 'PATCH' });
+    const res = await fetch(`${API_BASE}/api/shopping-list/${id}`, { method: 'PATCH' });
     const updated: ShoppingItem = await res.json();
     setItems(prev => prev.map(i => i._id === id ? updated : i));
   }
 
   async function handleDelete(id: string) {
-    await fetch(`${base}/api/shopping-list/${id}`, { method: 'DELETE' });
+    await fetch(`${API_BASE}/api/shopping-list/${id}`, { method: 'DELETE' });
     setItems(prev => prev.filter(i => i._id !== id));
   }
 
   async function handleClearChecked() {
-    await fetch(`${base}/api/shopping-list/checked`, { method: 'DELETE' });
+    await fetch(`${API_BASE}/api/shopping-list/checked`, { method: 'DELETE' });
     setItems(prev => prev.filter(i => !i.checked));
   }
 
@@ -132,7 +132,7 @@ export default function ShoppingList() {
     setEditingQtyId(null);
     const item = items.find(i => i._id === id);
     if (!item || editingQtyValue === item.quantity) return;
-    const res = await fetch(`${base}/api/shopping-list/${id}`, {
+    const res = await fetch(`${API_BASE}/api/shopping-list/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ quantity: editingQtyValue }),
