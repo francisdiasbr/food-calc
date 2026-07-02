@@ -180,13 +180,11 @@ function HistoryChart() {
                   }}
                   contentStyle={tooltipStyle}
                 />
-                <Legend
-                  payload={MACRO_KEYS.map(mk => ({ value: mk.label, type: 'line' as const, color: mk.color, id: mk.key }))}
-                  wrapperStyle={{ fontSize: '0.75rem' }}
-                />
+                <Legend wrapperStyle={{ fontSize: '0.75rem' }} />
                 {MACRO_KEYS.map(mk => (
                   <Line
                     key={mk.key}
+                    name={mk.label}
                     type="monotone"
                     dataKey={mk.key}
                     stroke={mk.color}

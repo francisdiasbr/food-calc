@@ -536,18 +536,11 @@ function DailyTracker() {
                       position={{ y: 0 }}
                       allowEscapeViewBox={{ x: false, y: true }}
                     />
-                    <Legend
-                      payload={nutrientKeys.map(nk => ({
-                        value: nk.label,
-                        type: 'line' as const,
-                        color: nk.color,
-                        id: nk.key,
-                      }))}
-                      wrapperStyle={{ fontSize: '0.75rem', fontWeight: 700 }}
-                    />
+                    <Legend wrapperStyle={{ fontSize: '0.75rem', fontWeight: 700 }} />
                     {nutrientKeys.map(nk => (
                       <Line
                         key={nk.key}
+                        name={nk.label}
                         type="monotone"
                         dataKey={nk.key}
                         stroke={nk.color}
