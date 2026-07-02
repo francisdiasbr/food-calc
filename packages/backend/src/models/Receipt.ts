@@ -22,6 +22,7 @@ export interface IReceipt extends Document {
   discount: number;
   products: ReceiptProduct[];
   month: string;
+  paymentMethod: 'va' | 'pix' | '';
   createdAt: Date;
   updatedAt: Date;
 }

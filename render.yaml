@@ -1,0 +1,25 @@
+# Render Blueprint — backend (API Express)
+# Deploy: https://dashboard.render.com/blueprints → conectar este repo.
+# As env vars marcadas com sync:false devem ser preenchidas no dashboard
+# (copiar de packages/backend/.env — nunca commitar valores reais).
+services:
+  - type: web
+    name: food-calc-backend
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    # --include=dev garante que typescript/tsx (devDeps) sejam instalados
+    # mesmo se o Render definir NODE_ENV=production no build.
+    buildCommand: npm install --include=dev && npm run build:backend
+    startCommand: npm run start -w @food-calc/backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URI
+        sync: false
+      - key: EDAMAM_APP_ID
+        sync: false
+      - key: EDAMAM_APP_KEY
+        sync: false

@@ -33,6 +33,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Health check (usado pelo Render e para "manter acordado" no free tier)
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+
 app.use('/api/calories', caloriesRouter);
 app.use('/api/favorites', favoritesRouter);
 app.use('/api/daily-meals', dailyMealsRouter);
