@@ -548,7 +548,7 @@ function Purchases() {
     return acc;
   }, {});
 
-  const months = Object.keys(eventsByMonth).sort();
+  const months = Object.keys(eventsByMonth).sort().reverse();
 
   return (
     <S.Container>
@@ -716,7 +716,7 @@ function Purchases() {
           return acc;
         }, {});
 
-        const weeksDesc = Object.keys(byWeek).map(Number).sort((a, b) => a - b);
+        const weeksDesc = Object.keys(byWeek).map(Number).sort((a, b) => b - a);
 
         const isCollapsed = collapsedMonths.has(month);
 
@@ -728,7 +728,7 @@ function Purchases() {
             </S.MonthLabel>
             {!isCollapsed && weeksDesc.map(week => {
               const weekEvents = [...byWeek[week]].sort(
-                (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+                (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
               );
               const weekTotal = weekEvents
                 .filter(e => e.kind === 'receipt')
