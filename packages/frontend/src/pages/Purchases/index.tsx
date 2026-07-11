@@ -39,6 +39,7 @@ const STORE_LABELS: Record<Store, string> = {
 };
 
 interface ParsedReceipt {
+  chave?: string;
   store: { name: string; cnpj: string; address: string };
   issuedAt: string;
   number: string;
@@ -554,7 +555,7 @@ function Purchases() {
     <S.Container>
       <S.AddForm onSubmit={handleFetch}>
         <S.UrlInput
-          placeholder="Cole a URL da NF-e aqui (dfe-portal.svrs.rs.gov.br/...)"
+          placeholder="Cole o link do QR code, o link da SEFAZ-RS, ou os 44 dígitos da chave"
           value={url}
           onChange={e => setUrl(e.target.value)}
           type="url"

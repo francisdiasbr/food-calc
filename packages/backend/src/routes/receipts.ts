@@ -1,8 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { parse } from 'node-html-parser';
 import { Receipt } from '../models/Receipt.js';
+import { ChaveInfo, extractChave, formatCnpj, parseChave } from '../utils/nfeKey.js';
 
 const router = Router();
+
+const SVRS_HOST = 'dfe-portal.svrs.rs.gov.br';
+const SEFAZ_RS_URL = 'https://www.sefaz.rs.gov.br/ASP/AAE_ROOT/NFE/SAT-WEB-NFE-NFC_2.asp';
 
 interface ReceiptProduct {
   name: string;
@@ -111,6 +115,75 @@ function parseNFeHtml(html: string): ParsedReceipt {
     issuedAt,
     number,
     series,
+    total,
+    discount,
+    products,
+  };
+}
+
+/**
+ * Parser do portal da SEFAZ-RS (SAT-WEB-NFE-NFC_2.asp). O HTML é outro: itens em
+ * <tr id="Item + N"> com 6 células (código, descrição, qtde, un, vl unit, vl total),
+ * cabeçalho em .NFCCabecalho_SubTitulo* e totais numa tabela rotulada.
+ * Devolve o mesmo shape do parseNFeHtml, para o resto do fluxo não mudar.
+ */
+function parseSefazHtml(html: string, info: ChaveInfo): ParsedReceipt {
+  const root = parse(html);
+  const fullText = root.text.replace(/\s+/g, ' ');
+
+  const storeName = root.querySelector('.NFCCabecalho_SubTitulo')?.text.trim() || '';
+
+  const subtitles = root.querySelectorAll('.NFCCabecalho_SubTitulo1')
+    .map(el => el.text.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  // O primeiro subtítulo traz CNPJ + Inscrição Estadual; o seguinte é o endereço
+  const address = subtitles.find(t => !/CNPJ/i.test(t) && t.length > 10) || '';
+
+  // Ancorar no rótulo: a página também traz "Data/Hora da Consulta", que não é a emissão
+  const dateMatch = fullText.match(/Data de Emiss[ãa]o:?\s*(\d{2}\/\d{2}\/\d{4})\D{0,4}(\d{2}:\d{2}:\d{2})/i);
+  let issuedAt = new Date().toISOString();
+  if (dateMatch) {
+    const [, datePart, timePart] = dateMatch;
+    const [day, month, year] = datePart.split('/');
+    issuedAt = new Date(`${year}-${month}-${day}T${timePart}`).toISOString();
+  }
+
+  const products: ReceiptProduct[] = [];
+  for (const row of root.querySelectorAll('tr')) {
+    const id = row.getAttribute('id') || '';
+    if (!id.startsWith('Item')) continue;
+
+    const cells = row.querySelectorAll('td').map(td => td.text.replace(/\s+/g, ' ').trim());
+    if (cells.length < 6) continue;
+
+    const [, name, qty, unit, unitPrice, total] = cells;
+    const product = {
+      name,
+      quantity: parseBRL(qty),
+      unit: (unit || 'UN').toUpperCase(),
+      unitPrice: parseBRL(unitPrice),
+      total: parseBRL(total),
+    };
+    if (product.name && product.quantity > 0 && product.total > 0) products.push(product);
+  }
+
+  const labelled = (label: RegExp): number => {
+    const match = fullText.match(label);
+    return match ? parseBRL(match[1]) : 0;
+  };
+  const grossTotal = labelled(/Valor total R\$\s*([\d.,]+)/i)
+    || products.reduce((sum, p) => sum + p.total, 0);
+  const discount = labelled(/Valor descontos? R\$\s*([\d.,]+)/i);
+
+  // `total` é o valor efetivamente pago (já descontado), como no parser do SVRS,
+  // que lê "Valor a pagar". A SEFAZ só publica o bruto e o desconto separados.
+  const total = parseFloat((grossTotal - discount).toFixed(2));
+
+  return {
+    store: { name: storeName, cnpj: formatCnpj(info.cnpj), address },
+    issuedAt,
+    number: info.numero,
+    series: info.serie,
     total,
     discount,
     products,
@@ -542,7 +615,34 @@ router.post('/compare', async (req: Request, res: Response) => {
   res.json(results);
 });
 
-// POST /api/receipts/fetch — fetch and parse NF-e without saving
+const FETCH_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (compatible; food-calc/1.0)',
+  'Accept': 'text/html,application/xhtml+xml',
+};
+
+// Portal do QR code: a página já vem pronta, e o hash faz parte da URL
+async function fetchFromSvrs(url: string): Promise<ParsedReceipt> {
+  const response = await fetch(url, { headers: FETCH_HEADERS });
+  if (!response.ok) throw new Error(`Portal SVRS retornou ${response.status}`);
+  return parseNFeHtml(await response.text());
+}
+
+// Portal da SEFAZ-RS: só a chave basta, mas exige POST no formulário.
+// O HTML vem em ISO-8859-1 — decodificar como UTF-8 corrompe os acentos.
+async function fetchFromSefaz(info: ChaveInfo): Promise<ParsedReceipt> {
+  const response = await fetch(SEFAZ_RS_URL, {
+    method: 'POST',
+    headers: { ...FETCH_HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ HML: 'false', chaveNFe: info.chave, Action: 'Avançar' }),
+  });
+  if (!response.ok) throw new Error(`Portal SEFAZ-RS retornou ${response.status}`);
+
+  const html = new TextDecoder('iso-8859-1').decode(await response.arrayBuffer());
+  return parseSefazHtml(html, info);
+}
+
+// POST /api/receipts/fetch — busca e parseia a NF-e sem salvar.
+// Aceita a URL do QR code, a URL do portal da SEFAZ, ou a chave de 44 dígitos.
 router.post('/fetch', async (req: Request, res: Response) => {
   const { url } = req.body;
 
@@ -551,28 +651,36 @@ router.post('/fetch', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    console.log(`[Receipts] Fetching NF-e: ${url}`);
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; food-calc/1.0)',
-        'Accept': 'text/html,application/xhtml+xml',
-      },
+  const chave = extractChave(url);
+  if (!chave) {
+    res.status(400).json({
+      error: 'Não reconheci uma chave de acesso válida. Cole a URL do QR code, a URL da SEFAZ-RS, ou os 44 dígitos da chave.',
     });
+    return;
+  }
+  const info = parseChave(chave);
 
-    if (!response.ok) {
-      res.status(502).json({ error: `Portal SVRS retornou ${response.status}` });
+  // Só a URL do QR code (que carrega o hash de autenticação) vai ao SVRS;
+  // qualquer outra entrada vira uma consulta por chave na SEFAZ. Isso também
+  // fecha o SSRF: nunca buscamos uma URL arbitrária vinda do cliente.
+  const isSvrsQr = url.includes(SVRS_HOST) && /[?&]p=/.test(url);
+
+  try {
+    console.log(`[Receipts] Fetching NF-e ${chave} via ${isSvrsQr ? 'SVRS' : 'SEFAZ-RS'}`);
+    const parsed = isSvrsQr ? await fetchFromSvrs(url) : await fetchFromSefaz(info);
+
+    if (parsed.products.length === 0) {
+      res.status(422).json({
+        error: 'A nota foi encontrada, mas nenhum item foi lido. O layout do portal pode ter mudado.',
+      });
       return;
     }
 
-    const html = await response.text();
-    const parsed = parseNFeHtml(html);
-
     console.log(`[Receipts] Parsed: "${parsed.store.name}" — ${parsed.products.length} products — R$ ${parsed.total}`);
-    res.json(parsed);
+    res.json({ ...parsed, chave });
   } catch (error) {
     console.error('[Receipts] Error fetching NF-e:', error);
-    res.status(500).json({ error: 'Falha ao buscar a NF-e. Verifique a URL e tente novamente.' });
+    res.status(502).json({ error: 'Falha ao consultar a nota no portal. Tente novamente.' });
   }
 });
 
@@ -589,7 +697,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
 // POST /api/receipts — save a receipt
 router.post('/', async (req: Request, res: Response) => {
-  const { url, store, issuedAt, number, series, total, discount, products } = req.body;
+  const { url, chave, store, issuedAt, number, series, total, discount, products } = req.body;
 
   if (!store?.name || !issuedAt || !products || !Array.isArray(products)) {
     res.status(400).json({ error: 'store.name, issuedAt and products are required' });
@@ -597,11 +705,22 @@ router.post('/', async (req: Request, res: Response) => {
   }
 
   try {
+    // A mesma nota pode ser colada duas vezes — devolve a existente em vez de duplicar
+    if (chave) {
+      const existing = await Receipt.findOne({ chave });
+      if (existing) {
+        console.log(`[Receipts] Já salva: ${chave}`);
+        res.status(200).json(existing);
+        return;
+      }
+    }
+
     const date = new Date(issuedAt);
     const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
     const receipt = await Receipt.create({
       url,
+      chave: chave || undefined,
       store,
       issuedAt: date,
       number: number || '',

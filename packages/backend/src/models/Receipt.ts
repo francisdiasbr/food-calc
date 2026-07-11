@@ -10,6 +10,7 @@ interface ReceiptProduct {
 
 export interface IReceipt extends Document {
   url: string;
+  chave?: string;
   store: {
     name: string;
     cnpj: string;
@@ -30,6 +31,8 @@ export interface IReceipt extends Document {
 const ReceiptSchema = new Schema<IReceipt>(
   {
     url: { type: String, default: '' },
+    // Chave de acesso da NF-e (44 dígitos) — identidade única da nota
+    chave: { type: String, index: { unique: true, sparse: true } },
     store: {
       name: { type: String, required: true },
       cnpj: { type: String, default: '' },
