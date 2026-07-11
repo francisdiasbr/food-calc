@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { calculateScore } from '../../utils/nutriScore';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
-import { SEARCH_PORTAL_ID } from '../../components/App/index';
 import ManualFoodForm from '../../components/ManualFoodForm';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
@@ -888,8 +886,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   // Render: Search section
   // =============================================
 
-  const portalTarget = document.getElementById(SEARCH_PORTAL_ID);
-
   const searchForm = (
     <NL.SearchForm onSubmit={handleSearchSubmit}>
       <NL.FormGroup>
@@ -1047,10 +1043,11 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   // =============================================
 
   if (error) return (
-    <>
-      {portalTarget && createPortal(searchForm, portalTarget)}
-      <S.Container>{searchResults}<S.ErrorText>{error}</S.ErrorText></S.Container>
-    </>
+    <S.Container>
+      <S.SearchBar>{searchForm}</S.SearchBar>
+      {searchResults}
+      <S.ErrorText>{error}</S.ErrorText>
+    </S.Container>
   );
 
   // Group by category
@@ -1171,7 +1168,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
   return (
     <>
-      {portalTarget && createPortal(searchForm, portalTarget)}
       {showToast && (
         <S.Toast>
           ✓ Adicionado aos favoritos
@@ -1184,6 +1180,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         </S.Toast>
       )}
     <S.Container>
+      <S.SearchBar>{searchForm}</S.SearchBar>
       {searchResults}
       {photoError && <NL.Error>{photoError}</NL.Error>}
       {showManualForm && (

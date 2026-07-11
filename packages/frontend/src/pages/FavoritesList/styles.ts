@@ -45,6 +45,11 @@ export const Container = styled.div`
   width: 100%;
 `;
 
+export const SearchBar = styled.div`
+  display: flex;
+  width: 100%;
+`;
+
 export const Sidebar = styled.nav<{ $collapsed?: boolean }>`
   background: #E8E1F4;
   border-radius: 20px;

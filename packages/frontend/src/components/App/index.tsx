@@ -15,10 +15,6 @@ import * as S from './styles';
 import { TABS } from './constants';
 import { API_BASE } from '../../utils/apiBase';
 
-const SEARCH_PORTAL_ID = 'topbar-search-portal';
-export { SEARCH_PORTAL_ID };
-
-
 function App() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -63,7 +59,6 @@ function App() {
               <span />
             </S.HamburgerButton>
           </S.TitleRow>
-          <S.SearchPortal id={SEARCH_PORTAL_ID} />
           <S.TabBar>
             {TABS.map(({ path, label }) => (
               <S.Tab key={path} $active={activeTab === path} onClick={() => handleNav(path)}>

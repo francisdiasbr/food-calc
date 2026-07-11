@@ -154,17 +154,6 @@ export const MobileTab = styled.button<{ $active?: boolean }>`
   }
 `;
 
-export const SearchPortal = styled.div`
-  align-items: center;
-  display: flex;
-  flex: 1;
-  justify-content: center;
-
-  ${up(bp.lg)} {
-    padding: 0 16px 2px;
-  }
-`;
-
 export const ContentArea = styled.main`
   padding: 16px 16px 32px;
 
