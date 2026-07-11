@@ -190,7 +190,7 @@ function Profile() {
           <S.HelpText>
             {section.title === 'Macronutrientes'
               ? 'Calorias, proteína, carboidratos, gordura e fibra vêm dos seus dados acima. Editar aqui sobrescreve o cálculo.'
-              : 'Valores de referência padrão. Edite para usar os seus.'}
+              : 'Recomendação (RDA/AI) para o seu sexo e idade. Sódio e colesterol são limites, não metas. Editar aqui sobrescreve.'}
           </S.HelpText>
           <S.NutrientGrid>
             {section.keys.map(key => {

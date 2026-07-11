@@ -83,17 +83,61 @@ export function macroTargets(profile: Profile) {
   };
 }
 
-// Alvos efetivos: padrão -> calculado pelo perfil -> override manual
+/**
+ * RDA/AI de micronutrientes por sexo e idade (adultos).
+ *
+ * Os valores em NUTRIENT_DEFS são os Daily Values da FDA: uma régua única e
+ * unissex que adota o maior valor entre os sexos, e por isso superestima a
+ * necessidade de mulheres em vários nutrientes (vitamina A, zinco, magnésio...).
+ * Com o perfil sabemos sexo e idade, então usamos a recomendação real.
+ *
+ * Sódio e colesterol ficam de fora de propósito — são limites, não metas.
+ */
+export function microTargets(sex: Sex, age: number): Record<string, number> {
+  const isMale = sex === 'M';
+  const over50 = age > 50;
+
+  return {
+    vitaminA: isMale ? 900 : 700,
+    vitaminB1: isMale ? 1.2 : 1.1,
+    vitaminB2: isMale ? 1.3 : 1.1,
+    vitaminB3: isMale ? 16 : 14,
+    vitaminB5: 5,
+    vitaminB6: over50 ? (isMale ? 1.7 : 1.5) : 1.3,
+    vitaminB7: 30,
+    vitaminB8: isMale ? 550 : 425,
+    vitaminB9: 400,
+    vitaminB12: 2.4,
+    vitaminC: isMale ? 90 : 75,
+    vitaminD: age > 70 ? 800 : 600, // UI
+    vitaminE: 15,
+    vitaminK: isMale ? 120 : 90,
+    calcium: (isMale ? age > 70 : over50) ? 1200 : 1000,
+    iron: !isMale && !over50 ? 18 : 8, // mulher em idade fértil perde ferro na menstruação
+    magnesium: isMale ? (age > 30 ? 420 : 400) : (age > 30 ? 320 : 310),
+    phosphorus: 700,
+    potassium: isMale ? 3400 : 2600,
+    zinc: isMale ? 11 : 8,
+    copper: 0.9,
+    manganese: isMale ? 2.3 : 1.8,
+    selenium: 55,
+  };
+}
+
+// Alvos efetivos: padrão -> RDA por sexo/idade -> calculado pelo perfil -> override manual
 export function computeDvMap(profile: Profile | null): Record<string, number> {
   const dvMap = { ...DEFAULT_DV_MAP };
 
   if (profile) {
+    Object.assign(dvMap, microTargets(profile.sex, ageFrom(profile.birthDate)));
+
     const targets = macroTargets(profile);
     dvMap.calories = targets.calories;
     dvMap.protein = targets.protein;
     dvMap.carbs = targets.carbs;
     dvMap.fat = targets.fat;
     dvMap.fiber = targets.fiber;
+
     for (const [key, value] of Object.entries(profile.overrides ?? {})) {
       if (value > 0) dvMap[key] = value;
     }
