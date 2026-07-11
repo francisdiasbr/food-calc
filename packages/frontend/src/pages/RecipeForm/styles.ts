@@ -40,7 +40,7 @@ export const ModalOverlay = styled.div`
 `;
 
 export const ModalBox = styled.div`
-  background: #FDFAF8;
+  background: #ffffff;
   border-radius: 20px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
   display: flex;
@@ -110,7 +110,7 @@ export const FormGroup = styled.div`
   }
 
   input, textarea {
-    background: #FDFAF8;
+    background: #ffffff;
     border: 1px solid #D4C8E0;
     border-radius: 12px;
     font-family: inherit;
@@ -234,6 +234,111 @@ export const SubmitButton = styled.button`
 
 /* --- Category Grid --- */
 
+export const CategoryToolbar = styled.div`
+  display: flex;
+`;
+
+export const AddCategoryButton = styled.button`
+  background: none;
+  border: 1px dashed #C05470;
+  border-radius: 20px;
+  color: #C05470;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 16px;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #FBF0F3;
+  }
+`;
+
+export const NewCategoryForm = styled.form`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+export const NewCategoryInput = styled.input`
+  background: #fff;
+  border: 1px solid #D4C8E0;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 7px 14px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+`;
+
+export const NewCategorySelect = styled.select`
+  background: #fff;
+  border: 1px solid #D4C8E0;
+  border-radius: 20px;
+  color: #5a5750;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 7px 12px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+`;
+
+export const NewCategoryButton = styled.button`
+  background: #C05470;
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 18px;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
+
+export const CancelButton = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  padding: 8px 6px;
+
+  &:hover {
+    color: #C05470;
+  }
+`;
+
+export const CategoryDelete = styled.button`
+  background: none;
+  border: none;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 2px 6px;
+  position: absolute;
+  right: 8px;
+  top: 8px;
+
+  &:hover {
+    color: #ef4444;
+  }
+`;
+
 export const CategoryGroup = styled.div`
   display: flex;
   flex-direction: column;
@@ -269,6 +374,7 @@ export const CategoryCard = styled.button`
   font-family: inherit;
   gap: 6px;
   padding: 18px;
+  position: relative;
   text-align: left;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 
@@ -564,7 +670,7 @@ export const AutocompleteWrapper = styled.div`
 `;
 
 export const Dropdown = styled.ul`
-  background: #FDFAF8;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -632,7 +738,7 @@ export const CategoryBadge = styled.span<{ $hasCategory?: boolean }>`
 `;
 
 export const CategoryDropdown = styled.div`
-  background: #FDFAF8;
+  background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);

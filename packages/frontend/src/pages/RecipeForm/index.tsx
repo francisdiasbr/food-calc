@@ -7,7 +7,8 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import CategoryGrid from './CategoryGrid';
-import { RECIPE_CATEGORIES, UNCATEGORIZED } from './constants';
+import { UNCATEGORIZED } from './constants';
+import { useRecipeCategories } from './useRecipeCategories';
 import { Favorite, Ingredient, Recipe } from './types';
 import { API_BASE } from '../../utils/apiBase';
 
@@ -33,6 +34,7 @@ function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>)
 
 function RecipeForm() {
   const dvMap = useDvMap();
+  const { sections, allCategories, addCategory, deleteCategory } = useRecipeCategories();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -322,17 +324,6 @@ function RecipeForm() {
 
         <S.Form onSubmit={handleSubmit}>
           <S.FormGroup>
-            <label htmlFor="recipe-url">Link</label>
-            <input
-              id="recipe-url"
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://youtube.com/watch?v=..."
-            />
-          </S.FormGroup>
-
-          <S.FormGroup>
             <label htmlFor="recipe-name">Nome da receita</label>
             <input
               id="recipe-name"
@@ -351,7 +342,7 @@ function RecipeForm() {
               value={category}
               onChange={setCategory}
               placeholder="Sem categoria"
-              options={RECIPE_CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+              options={allCategories.map(cat => ({ value: cat, label: cat }))}
             />
           </S.FormGroup>
 
@@ -435,6 +426,17 @@ function RecipeForm() {
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Descreva o passo a passo..."
+            />
+          </S.FormGroup>
+
+          <S.FormGroup>
+            <label htmlFor="recipe-url">Link</label>
+            <input
+              id="recipe-url"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://youtube.com/watch?v=..."
             />
           </S.FormGroup>
 
@@ -582,7 +584,13 @@ function RecipeForm() {
       {loading ? (
         <S.EmptyText>Carregando receitas...</S.EmptyText>
       ) : !selectedCategory ? (
-        <CategoryGrid recipes={recipes} onSelect={setSelectedCategory} />
+        <CategoryGrid
+          recipes={recipes}
+          sections={sections}
+          onSelect={setSelectedCategory}
+          onAdd={addCategory}
+          onDelete={deleteCategory}
+        />
       ) : categoryRecipes.length === 0 ? (
         <S.EmptyText>Nenhuma receita nesta categoria.</S.EmptyText>
       ) : (
@@ -592,7 +600,7 @@ function RecipeForm() {
       {modal}
       {categoryDropdown && createPortal(
         <S.CategoryDropdown style={{ top: categoryDropdown.top, left: categoryDropdown.left }}>
-          {RECIPE_CATEGORIES.map(cat => (
+          {allCategories.map(cat => (
             <S.CategoryOption
               key={cat}
               $active={recipes.find(r => r._id === categoryDropdown.id)?.category === cat}

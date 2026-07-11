@@ -16,6 +16,7 @@ import creditsRouter from './routes/credits.js';
 import shoppingListRouter from './routes/shoppingList.js';
 import stockRouter from './routes/stock.js';
 import profileRouter from './routes/profile.js';
+import recipeCategoriesRouter from './routes/recipeCategories.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -50,6 +51,7 @@ app.use('/api/credits', creditsRouter);
 app.use('/api/shopping-list', shoppingListRouter);
 app.use('/api/stock', stockRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/recipe-categories', recipeCategoriesRouter);
 
 connectDatabase().then(() => {
   // Bind em 0.0.0.0 (todas as interfaces IPv4) para permitir acesso pelo
