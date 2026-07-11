@@ -12,6 +12,7 @@ export interface FavoriteEntry {
   composition?: string;
   nutriScore?: number;
   nutriScoreGrade?: string | null;
+  createdAt?: string;
   nutrients: Nutrient[];
 }
 

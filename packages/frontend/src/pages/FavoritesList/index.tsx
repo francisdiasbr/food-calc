@@ -1087,13 +1087,19 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         .filter(s => s.items.length > 0)
     : sections;
 
+  // Sem categoria escolhida, a lista abre nos últimos alimentos inseridos — antes
+  // caía na maior categoria (Industrializado), que não mostra nada de novo.
   const effectiveCategory = selectedCategory && grouped.has(selectedCategory)
     ? selectedCategory
-    : sections[0]?.category ?? null;
+    : null;
+
+  const recentItems = [...favorites].sort((a, b) =>
+    (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+  );
 
   const displayItems = filterTerm
     ? filteredSections.flatMap(s => s.items)
-    : effectiveCategory ? (grouped.get(effectiveCategory) ?? []) : [];
+    : effectiveCategory ? (grouped.get(effectiveCategory) ?? []) : recentItems;
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -1116,6 +1122,18 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
   function renderSidebarContent() {
     const result: React.ReactNode[] = [];
+
+    result.push(
+      <S.SidebarItem
+        key="recentes"
+        $active={!filterTerm && effectiveCategory === null}
+        $category="Recentes"
+        onClick={() => { setSelectedCategory(null); setTableFilter(''); }}
+      >
+        <S.SidebarLabel>Recentes</S.SidebarLabel>
+        {!loading && <S.SidebarCount>{favorites.length}</S.SidebarCount>}
+      </S.SidebarItem>
+    );
 
     for (const group of CATEGORY_GROUPS) {
       const groupItems = sidebarItems.filter(s => group.categories.includes(s.category));
@@ -1225,11 +1243,17 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
               {!filterTerm && (
                 <S.MobileCategoryWrapper ref={mobileCatRef}>
                   <S.MobileCategoryButton $open={mobileCatOpen} onClick={() => setMobileCatOpen(o => !o)}>
-                    <span>{effectiveCategory ?? sections[0]?.category ?? 'Categoria'}</span>
+                    <span>{effectiveCategory ?? 'Recentes'}</span>
                     <S.MobileCategoryChevron $open={mobileCatOpen}>▼</S.MobileCategoryChevron>
                   </S.MobileCategoryButton>
                   {mobileCatOpen && (
                     <S.MobileCategoryDropdown>
+                      <S.MobileCategoryOption
+                        $active={effectiveCategory === null}
+                        onClick={() => { setSelectedCategory(null); setTableFilter(''); setMobileCatOpen(false); }}
+                      >
+                        Recentes ({favorites.length})
+                      </S.MobileCategoryOption>
                       {sections.map(({ category, items }) => (
                         <S.MobileCategoryOption
                           key={category}

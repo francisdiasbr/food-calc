@@ -11,6 +11,7 @@ const PROJECTION = {
   food: 1, quantity: 1, nutrients: 1, source: 1, category: 1,
   foodImage: 1, foodEN: 1, brand: 1, composition: 1,
   foodKey: 1, quantityKey: 1, nutriScore: 1, nutriScoreGrade: 1,
+  createdAt: 1, // ordena a visão "Recentes" na aba Alimentos
 };
 
 let cache: unknown[] | null = null;
