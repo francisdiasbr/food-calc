@@ -6,6 +6,7 @@ import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
 import { API_BASE } from '../../utils/apiBase';
+import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
@@ -18,38 +19,6 @@ interface DailyMealEntry {
   quantity: string;
   source?: string;
   nutrients: Nutrient[];
-}
-
-interface SuggestionItem {
-  id: string;
-  name: string;
-  quantity: string;
-  type: 'alimento' | 'refeição' | 'receita';
-  nutrients: Nutrient[];
-}
-
-interface Favorite {
-  _id: string;
-  food: string;
-  quantity: string;
-  nutrients: Nutrient[];
-}
-
-interface SavedMeal {
-  _id: string;
-  name: string;
-  ingredients: { food: string; quantity: string; calories?: number; nutrients?: Nutrient[] }[];
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-}
-
-interface SavedRecipe {
-  _id: string;
-  name: string;
-  ingredients: { food: string; quantity: string; calories?: number; nutrients?: Nutrient[] }[];
-  servings?: number;
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
 }
 
 const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
@@ -150,45 +119,10 @@ function DailyTracker() {
       setSuggestions(suggestionsCache);
       return () => { suggestionsCache = null; };
     }
-    const fetchSuggestions = async () => {
-      const items: SuggestionItem[] = [];
-      try {
-        const [favRes, mealRes, recipeRes] = await Promise.all([
-          fetch(`${API_BASE}/api/favorites`),
-          fetch(`${API_BASE}/api/meals`),
-          fetch(`${API_BASE}/api/recipes`),
-        ]);
-        if (favRes.ok) {
-          const favs: Favorite[] = await favRes.json();
-          for (const f of favs) {
-            items.push({ id: `fav-${f._id}`, name: f.food, quantity: f.quantity, type: 'alimento', nutrients: f.nutrients });
-          }
-        }
-        if (mealRes.ok) {
-          const meals: SavedMeal[] = await mealRes.json();
-          for (const m of meals) {
-            const qty = `${m.ingredients.length} alimento${m.ingredients.length !== 1 ? 's' : ''}`;
-            items.push({ id: `meal-${m._id}`, name: m.name, quantity: qty, type: 'refeição', nutrients: m.totalNutrients || [] });
-          }
-        }
-        if (recipeRes.ok) {
-          const recipes: SavedRecipe[] = await recipeRes.json();
-          for (const r of recipes) {
-            const servings = r.servings && r.servings > 1 ? r.servings : 1;
-            const qty = `${r.ingredients.length} ingrediente${r.ingredients.length !== 1 ? 's' : ''}`;
-            const perServingNutrients = (r.totalNutrients || []).map(n => ({
-              ...n,
-              value: parseFloat((n.value / servings).toFixed(2)),
-              percent: n.percent > 0 ? Math.round(n.percent / servings) : 0,
-            }));
-            items.push({ id: `recipe-${r._id}`, name: r.name, quantity: qty, type: 'receita', nutrients: perServingNutrients });
-          }
-        }
-      } catch { /* ignore */ }
+    fetchFoodSuggestions().then(items => {
       suggestionsCache = items;
       setSuggestions(items);
-    };
-    fetchSuggestions();
+    });
     return () => { suggestionsCache = null; };
   }, [API_BASE]);
 

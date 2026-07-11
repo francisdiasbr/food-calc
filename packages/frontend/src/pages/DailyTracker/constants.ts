@@ -9,6 +9,14 @@ export const PERIOD_LABELS: Record<Period, string> = {
   noite: 'Noite',
 };
 
+// Classifica o período pelo horário da inserção (usado no lançamento rápido da Home)
+export function periodForHour(hour: number): Period {
+  if (hour < 11) return 'manha';
+  if (hour < 15) return 'almoco';
+  if (hour < 18) return 'tarde';
+  return 'noite';
+}
+
 export const MACRO_KEYS = [
   { key: 'protein', label: 'Proteína',     color: '#ef4444' },
   { key: 'carbs',   label: 'Carboidratos', color: '#f59e0b' },

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import Home from '../../pages/Home/index';
 import DailyTracker from '../../pages/DailyTracker/index';
 import HistoryChart from '../../pages/HistoryChart/index';
 import FavoritesList from '../../pages/FavoritesList/index';
@@ -41,15 +42,15 @@ function App() {
     setMobileMenuOpen(false);
   };
 
-  const activeTab = TABS.find(t => pathname.startsWith(t.path))?.path ?? '/receitas';
+  const activeTab = TABS.find(t => pathname.startsWith(t.path))?.path ?? null;
 
   return (
     <S.AppContainer>
       <S.TopBar>
         <S.TopBarInner>
           <S.TitleRow>
-            <S.Title onClick={() => handleNav('/receitas')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
-            <S.TitleEmoji onClick={() => handleNav('/receitas')}>🥗</S.TitleEmoji>
+            <S.Title onClick={() => handleNav('/')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
+            <S.TitleEmoji onClick={() => handleNav('/')}>🥗</S.TitleEmoji>
             <S.HamburgerButton
               onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -77,7 +78,7 @@ function App() {
       </S.TopBar>
       <S.ContentArea>
         <Routes>
-          <Route path="/" element={<Navigate to="/receitas" replace />} />
+          <Route path="/" element={<Home />} />
           <Route path="/alimentos" element={
             <FavoritesList
               favorites={favorites}
@@ -95,7 +96,7 @@ function App() {
           <Route path="/compras"   element={<Purchases />} />
           <Route path="/lista"     element={<ShoppingList />} />
           <Route path="/estoque"   element={<StockList />} />
-          <Route path="*"          element={<Navigate to="/receitas" replace />} />
+          <Route path="*"          element={<Navigate to="/" replace />} />
         </Routes>
       </S.ContentArea>
     </S.AppContainer>
