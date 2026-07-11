@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { NutritionResult, Nutrient, getNutrient, withCurrentDv } from '../../types';
-import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
 import { API_BASE } from '../../utils/apiBase';
 
 function NutritionLookup() {
+  const dvMap = useDvMap();
   const [food, setFood] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +41,6 @@ function NutritionLookup() {
       }
       const data: NutritionResult = await response.json();
       console.log('[NutritionLookup]', data);
-      const dvMap = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
       setResult({ ...data, nutrients: withCurrentDv(data.nutrients, dvMap) });
       setCustomQuantity(data.quantity);
       setCustomFoodName(data.food);

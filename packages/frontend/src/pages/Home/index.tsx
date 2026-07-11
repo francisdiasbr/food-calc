@@ -4,6 +4,7 @@ import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { Nutrient } from '../../types';
 import { API_BASE } from '../../utils/apiBase';
 import { SuggestionItem } from '../../utils/foodSuggestions';
+import { useDvMap } from '../../dv/DvContext';
 import { PERIOD_LABELS, Period, periodForHour } from '../DailyTracker/constants';
 import NutrientRing from './NutrientRing';
 import QuickAdd from './QuickAdd';
@@ -50,6 +51,7 @@ const daysAgoISO = (n: number) => {
 const formatBR = (iso: string) => iso.split('-').reverse().join('/');
 
 function Home() {
+  const dvMap = useDvMap();
   const [summary, setSummary] = useState<DaySummary[]>([]);
   const [entries, setEntries] = useState<DailyMealEntry[]>([]);
   const [from, setFrom] = useState(() => daysAgoISO(SUMMARY_DAYS));
@@ -143,8 +145,9 @@ function Home() {
   const avgPercents = (keys: string[]): NutrientPercent[] =>
     keys
       .map(key => NUTRIENT_DEFS.find(def => def.key === key))
-      .filter((def): def is NonNullable<typeof def> => !!def && def.dv > 0)
+      .filter((def): def is NonNullable<typeof def> => !!def && (dvMap[def.key] ?? 0) > 0)
       .map(def => {
+        const dv = dvMap[def.key];
         const total = summary.reduce((sum, day) => sum + (day.nutrients[def.key] || 0), 0);
         const avgValue = total / days;
         return {
@@ -153,7 +156,7 @@ function Home() {
           shortLabel: shortenLabel(def.label),
           unit: def.unit,
           avgValue: parseFloat(avgValue.toFixed(2)),
-          percent: Math.round((avgValue / def.dv) * 100),
+          percent: Math.round((avgValue / dv) * 100),
         };
       });
 
@@ -166,7 +169,7 @@ function Home() {
     const [, month, dayOfMonth] = day.date.split('-');
     const row: Record<string, string | number> = { name: `${dayOfMonth}/${month}` };
     for (const macro of MACRO_KEYS) {
-      const dv = NUTRIENT_DEFS.find(def => def.key === macro.key)!.dv;
+      const dv = dvMap[macro.key] || 1;
       row[macro.key] = Math.round(((day.nutrients[macro.key] || 0) / dv) * 100);
     }
     return row;

@@ -1,0 +1,235 @@
+import { useState, useEffect } from 'react';
+import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import { useProfile } from '../../dv/DvContext';
+import {
+  ACTIVITY_LABELS,
+  ActivityLevel,
+  DEFAULT_MACRO_SPLIT,
+  GOAL_LABELS,
+  Goal,
+  Profile as ProfileData,
+  Sex,
+  ageFrom,
+  basalMetabolicRate,
+  computeDvMap,
+  macroTargets,
+} from '../../utils/dvTargets';
+import * as S from './styles';
+
+const EMPTY_PROFILE: ProfileData = {
+  sex: 'M',
+  birthDate: '1990-01-01',
+  heightCm: 175,
+  weightKg: 75,
+  activityLevel: 'moderado',
+  goal: 'manter',
+  macroSplit: DEFAULT_MACRO_SPLIT,
+  overrides: {},
+};
+
+// Nutrientes cujo alvo é derivado do perfil — o input mostra o calculado, não o padrão
+const COMPUTED_KEYS = new Set(['calories', 'protein', 'carbs', 'fat', 'fiber']);
+
+function Profile() {
+  const { profile, saveProfile } = useProfile();
+  const [form, setForm] = useState<ProfileData>(profile ?? EMPTY_PROFILE);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (profile) setForm(profile);
+  }, [profile]);
+
+  const set = <K extends keyof ProfileData>(key: K, value: ProfileData[K]) => {
+    setForm(prev => ({ ...prev, [key]: value }));
+    setSaved(false);
+  };
+
+  const targets = macroTargets(form);
+  const dvMap = computeDvMap(form);
+  const splitSum = form.macroSplit.protein + form.macroSplit.carbs + form.macroSplit.fat;
+
+  const setOverride = (key: string, raw: string) => {
+    const value = parseFloat(raw);
+    setForm(prev => {
+      const overrides = { ...prev.overrides };
+      if (!raw.trim() || isNaN(value) || value <= 0) delete overrides[key];
+      else overrides[key] = value;
+      return { ...prev, overrides };
+    });
+    setSaved(false);
+  };
+
+  const clearOverride = (key: string) => {
+    setForm(prev => {
+      const overrides = { ...prev.overrides };
+      delete overrides[key];
+      return { ...prev, overrides };
+    });
+    setSaved(false);
+  };
+
+  const handleSave = async () => {
+    if (Math.round(splitSum) !== 100) {
+      setError('A divisão de macros precisa somar 100%.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await saveProfile(form);
+      setSaved(true);
+    } catch {
+      setError('Erro ao salvar o perfil.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <S.Container>
+      <S.Title>Perfil</S.Title>
+      {error && <S.ErrorText>{error}</S.ErrorText>}
+
+      <S.Section>
+        <S.SectionTitle>Seus dados</S.SectionTitle>
+        <S.FieldGrid>
+          <S.Field>
+            <span>Sexo</span>
+            <select value={form.sex} onChange={(e) => set('sex', e.target.value as Sex)}>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </S.Field>
+          <S.Field>
+            <span>Data de nascimento</span>
+            <input type="date" value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
+          </S.Field>
+          <S.Field>
+            <span>Altura (cm)</span>
+            <input type="number" value={form.heightCm} onChange={(e) => set('heightCm', Number(e.target.value))} />
+          </S.Field>
+          <S.Field>
+            <span>Peso (kg)</span>
+            <input type="number" value={form.weightKg} onChange={(e) => set('weightKg', Number(e.target.value))} />
+          </S.Field>
+          <S.Field>
+            <span>Nível de atividade</span>
+            <select value={form.activityLevel} onChange={(e) => set('activityLevel', e.target.value as ActivityLevel)}>
+              {Object.entries(ACTIVITY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </S.Field>
+          <S.Field>
+            <span>Objetivo</span>
+            <select value={form.goal} onChange={(e) => set('goal', e.target.value as Goal)}>
+              {Object.entries(GOAL_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </S.Field>
+        </S.FieldGrid>
+
+        <S.SectionTitle>Divisão de macros (% das calorias)</S.SectionTitle>
+        <S.FieldGrid>
+          {(['protein', 'carbs', 'fat'] as const).map(macro => (
+            <S.Field key={macro}>
+              <span>{macro === 'protein' ? 'Proteína' : macro === 'carbs' ? 'Carboidratos' : 'Gordura'} (%)</span>
+              <input
+                type="number"
+                value={form.macroSplit[macro]}
+                onChange={(e) => set('macroSplit', { ...form.macroSplit, [macro]: Number(e.target.value) })}
+              />
+            </S.Field>
+          ))}
+        </S.FieldGrid>
+        {Math.round(splitSum) !== 100 && (
+          <S.HelpText>A soma dos três é {splitSum}% — precisa dar 100% para salvar.</S.HelpText>
+        )}
+
+        <S.Computed>
+          <S.ComputedItem>
+            <S.ComputedLabel>Idade</S.ComputedLabel>
+            <S.ComputedValue>{ageFrom(form.birthDate)} anos</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Metabolismo basal</S.ComputedLabel>
+            <S.ComputedValue>{Math.round(basalMetabolicRate(form))} kcal</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Meta calórica</S.ComputedLabel>
+            <S.ComputedValue>{targets.calories} kcal/dia</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Proteína</S.ComputedLabel>
+            <S.ComputedValue>{targets.protein} g</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Carboidratos</S.ComputedLabel>
+            <S.ComputedValue>{targets.carbs} g</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Gordura</S.ComputedLabel>
+            <S.ComputedValue>{targets.fat} g</S.ComputedValue>
+          </S.ComputedItem>
+          <S.ComputedItem>
+            <S.ComputedLabel>Fibra</S.ComputedLabel>
+            <S.ComputedValue>{targets.fiber} g</S.ComputedValue>
+          </S.ComputedItem>
+        </S.Computed>
+        <S.HelpText>
+          Calorias por Mifflin-St Jeor × fator de atividade, ajustadas pelo objetivo. Fibra a 14 g por 1000 kcal.
+        </S.HelpText>
+      </S.Section>
+
+      {NUTRIENT_SECTIONS.map(section => (
+        <S.Section key={section.title}>
+          <S.SectionTitle>{section.title}</S.SectionTitle>
+          <S.HelpText>
+            {section.title === 'Macronutrientes'
+              ? 'Calorias, proteína, carboidratos, gordura e fibra vêm dos seus dados acima. Editar aqui sobrescreve o cálculo.'
+              : 'Valores de referência padrão. Edite para usar os seus.'}
+          </S.HelpText>
+          <S.NutrientGrid>
+            {section.keys.map(key => {
+              const def = NUTRIENT_DEFS.find(d => d.key === key);
+              if (!def || def.dv === 0) return null;
+              const overridden = form.overrides[key] != null;
+              const value = overridden ? form.overrides[key] : dvMap[key];
+              return (
+                <S.NutrientRow key={key} $overridden={overridden}>
+                  <S.NutrientLabel title={def.label}>{def.label}</S.NutrientLabel>
+                  <S.NutrientInput
+                    type="number"
+                    value={value}
+                    onChange={(e) => setOverride(key, e.target.value)}
+                  />
+                  <S.NutrientUnit>{def.unit}</S.NutrientUnit>
+                  {overridden && (
+                    <S.ResetButton
+                      onClick={() => clearOverride(key)}
+                      title={COMPUTED_KEYS.has(key) ? 'Voltar ao calculado' : 'Voltar ao padrão'}
+                    >
+                      ↺
+                    </S.ResetButton>
+                  )}
+                </S.NutrientRow>
+              );
+            })}
+          </S.NutrientGrid>
+        </S.Section>
+      ))}
+
+      <S.SaveBar>
+        <S.SaveButton onClick={handleSave} disabled={saving}>
+          {saving ? 'Salvando...' : 'Salvar perfil'}
+        </S.SaveButton>
+        {saved && <S.SavedNote>✓ Perfil salvo — os percentuais do app já usam seus valores.</S.SavedNote>}
+      </S.SaveBar>
+    </S.Container>
+  );
+}
+
+export default Profile;

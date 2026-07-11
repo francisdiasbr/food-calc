@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
-import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import { useDvMap } from '../../dv/DvContext';
 import QtySelect from '../../components/QtySelect/index.js';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
@@ -11,14 +11,13 @@ import { RECIPE_CATEGORIES, UNCATEGORIZED } from './constants';
 import { Favorite, Ingredient, Recipe } from './types';
 import { API_BASE } from '../../utils/apiBase';
 
-const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
-function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
+function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of allNutrients) {
     for (const n of nutrients) {
       const existing = map.get(n.key);
-      const dv = DV_MAP[n.key] ?? 0;
+      const dv = dvMap[n.key] ?? 0;
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
         const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
@@ -33,6 +32,7 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
 }
 
 function RecipeForm() {
+  const dvMap = useDvMap();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -67,7 +67,7 @@ function RecipeForm() {
         const res = await fetch(`${API_BASE}/api/recipes`);
         if (!res.ok) throw new Error('Failed to fetch');
         const data = await res.json();
-        setRecipes(data.map((r: any) => ({ ...r, totalNutrients: withCurrentDv(r.totalNutrients || [], DV_MAP) })));
+        setRecipes(data.map((r: any) => ({ ...r, totalNutrients: withCurrentDv(r.totalNutrients || [], dvMap) })));
       } catch {
         setError('Erro ao carregar receitas.');
       } finally {
@@ -138,7 +138,7 @@ function RecipeForm() {
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
-          const dv = DV_MAP[n.key] ?? 0;
+          const dv = dvMap[n.key] ?? 0;
           const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
           return { ...n, value, dv, percent };
         }),
@@ -205,7 +205,7 @@ function RecipeForm() {
 
   const totalCalories = ingredients.reduce((sum, ing) => sum + ing.calories, 0);
   const totalNutrients = ingredients.length > 0
-    ? sumNutrients(ingredients.map(ing => ing.nutrients))
+    ? sumNutrients(ingredients.map(ing => ing.nutrients), dvMap)
     : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -456,7 +456,7 @@ function RecipeForm() {
           const displayNutrients = isPerServing
             ? (recipe.totalNutrients ?? []).map(n => {
                 const value = parseFloat((n.value / recipe.servings).toFixed(2));
-                const dv = DV_MAP[n.key] ?? 0;
+                const dv = dvMap[n.key] ?? 0;
                 return { ...n, value, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
               })
             : (recipe.totalNutrients ?? []);

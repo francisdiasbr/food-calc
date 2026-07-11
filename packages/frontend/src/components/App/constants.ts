@@ -5,4 +5,5 @@ export const TABS = [
   { path: '/lista',     label: 'Lista' },
   { path: '/despensa',  label: 'Despensa' },
   { path: '/compras',   label: 'NFs' },
+  { path: '/perfil',    label: 'Perfil' },
 ];

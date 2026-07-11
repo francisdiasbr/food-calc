@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Nutrient, withCurrentDv } from '../../types';
-import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import { useDvMap } from '../../dv/DvContext';
 import QtySelect from '../../components/QtySelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { API_BASE } from '../../utils/apiBase';
 
-const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 
 interface Ingredient {
   food: string;
@@ -32,12 +31,12 @@ interface Meal {
   createdAt: string;
 }
 
-function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
+function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of allNutrients) {
     for (const n of nutrients) {
       const existing = map.get(n.key);
-      const dv = DV_MAP[n.key] ?? 0;
+      const dv = dvMap[n.key] ?? 0;
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
         const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
@@ -52,6 +51,7 @@ function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
 }
 
 function MealForm() {
+  const dvMap = useDvMap();
   const [meals, setMeals] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -77,7 +77,7 @@ function MealForm() {
         const res = await fetch(`${API_BASE}/api/meals`);
         if (!res.ok) throw new Error('Failed to fetch');
         const data: Meal[] = await res.json();
-        setMeals(data.map(m => ({ ...m, totalNutrients: withCurrentDv(m.totalNutrients || [], DV_MAP) })));
+        setMeals(data.map(m => ({ ...m, totalNutrients: withCurrentDv(m.totalNutrients || [], dvMap) })));
       } catch {
         setError('Erro ao carregar refeições.');
       } finally {
@@ -180,7 +180,7 @@ function MealForm() {
         calories: item.calories * ratio,
         nutrients: item.nutrients.map(n => {
           const value = parseFloat((n.value * ratio).toFixed(2));
-          const dv = DV_MAP[n.key] ?? 0;
+          const dv = dvMap[n.key] ?? 0;
           const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
           return { ...n, value, dv, percent };
         }),
@@ -191,7 +191,7 @@ function MealForm() {
 
   const totalCalories = ingredients.reduce((sum, ing) => sum + ing.calories, 0);
   const totalNutrients = ingredients.length > 0
-    ? sumNutrients(ingredients.map(ing => ing.nutrients))
+    ? sumNutrients(ingredients.map(ing => ing.nutrients), dvMap)
     : [];
 
   const handleSubmit = async (e: React.FormEvent) => {

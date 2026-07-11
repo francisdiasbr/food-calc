@@ -3,6 +3,7 @@ import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, Re
 import * as S from './styles';
 import { VITAMIN_KEYS, MINERAL_KEYS } from './constants';
 import { API_BASE } from '../../utils/apiBase';
+import { useDvMap } from '../../dv/DvContext';
 
 const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {
   vitaminA:   [{ food: 'cenoura', qty: '½ média' }, { food: 'batata-doce', qty: '100g' }, { food: 'manga', qty: '100g' }],
@@ -28,13 +29,6 @@ const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {
   copper:     [{ food: 'castanha-do-pará', qty: '2 und' }, { food: 'amêndoas', qty: '30g' }, { food: 'cogumelo', qty: '100g' }],
   manganese:  [{ food: 'aveia', qty: '40g' }, { food: 'arroz integral', qty: '100g' }, { food: 'abacaxi', qty: '100g' }],
   selenium:   [{ food: 'castanha-do-pará', qty: '1 und' }, { food: 'atum', qty: '100g' }, { food: 'ovos', qty: '2 und' }],
-};
-
-const DV: Record<string, number> = {
-  vitaminA: 900, vitaminB1: 1.2, vitaminB2: 1.3, vitaminB3: 16, vitaminB5: 5, vitaminB6: 1.7, vitaminB7: 30, vitaminB8: 550,
-  vitaminB12: 2.4, vitaminC: 90, vitaminD: 20, vitaminE: 15, vitaminK: 120, vitaminB9: 400,
-  sodium: 2300, calcium: 1000, iron: 18, magnesium: 400, phosphorus: 1250, potassium: 3500,
-  zinc: 11, copper: 0.9, manganese: 2.3, selenium: 55,
 };
 
 function DeficiencySuggestions({ defs }: { defs: { key: string; label: string; altName?: string; pct: number }[] }) {
@@ -63,6 +57,7 @@ function DeficiencySuggestions({ defs }: { defs: { key: string; label: string; a
 }
 
 function HistoryChart() {
+  const dvMap = useDvMap();
   const [historyData, setHistoryData] = useState<{ date: string; nutrients: Record<string, number> }[]>([]);
   const [historyMode, setHistoryMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
 
@@ -92,7 +87,7 @@ function HistoryChart() {
     defs.map(d => {
       const total = historyData.reduce((s, day) => s + (day.nutrients[d.key] || 0), 0);
       const avgValue = total / n;
-      const dv = DV[d.key] || 1;
+      const dv = dvMap[d.key] || 1;
       const pct = Math.round((avgValue / dv) * 100);
       return { ...d, pct };
     });
@@ -150,7 +145,6 @@ function HistoryChart() {
         </S.ChartHeader>
 
         {historyMode === 'macros' && (() => {
-          const MACRO_DV: Record<string, number> = { protein: 50, carbs: 300, fat: 65, fiber: 25 };
           const MACRO_KEYS = [
             { key: 'protein', label: 'Proteína',     color: '#ef4444' },
             { key: 'carbs',   label: 'Carboidratos', color: '#f59e0b' },
@@ -161,7 +155,7 @@ function HistoryChart() {
             const [, m, day] = d.date.split('-');
             const row: Record<string, string | number> = { name: `${day}/${m}` };
             for (const mk of MACRO_KEYS) {
-              row[mk.key] = Math.round(((d.nutrients[mk.key] || 0) / MACRO_DV[mk.key]) * 100);
+              row[mk.key] = Math.round(((d.nutrients[mk.key] || 0) / (dvMap[mk.key] || 1)) * 100);
             }
             return row;
           });

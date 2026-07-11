@@ -2,13 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import { useDvMap } from '../../dv/DvContext';
 import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
 import { API_BASE } from '../../utils/apiBase';
 import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
 
-const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
 const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
 
 interface DailyMealEntry {
@@ -32,18 +32,18 @@ const formatValue = (n: Nutrient) => {
   return `${Math.round(n.value)} ${n.unit}`;
 };
 
-function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
+function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of allNutrients) {
     for (const n of nutrients) {
       const existing = map.get(n.key);
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
-        const dv = DV_MAP[n.key] ?? 0;
+        const dv = dvMap[n.key] ?? 0;
         const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
         map.set(n.key, { ...existing, value, dv, percent });
       } else {
-        const dv = DV_MAP[n.key] ?? 0;
+        const dv = dvMap[n.key] ?? 0;
         const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
         map.set(n.key, { ...n, dv, percent });
       }
@@ -79,6 +79,7 @@ let suggestionsCache: SuggestionItem[] | null = null;
 let topFoodsCache: Record<string, string[]> | null = null;
 
 function DailyTracker() {
+  const dvMap = useDvMap();
   const [entries, setEntries] = useState<DailyMealEntry[]>([]);
   const [loadingEntries, setLoadingEntries] = useState(true);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -288,7 +289,7 @@ function DailyTracker() {
 
   // Compute totals
   const allNutrients = entries.filter(e => e.nutrients.length > 0).map(e => e.nutrients);
-  const dayTotals = allNutrients.length > 0 ? sumNutrients(allNutrients) : [];
+  const dayTotals = allNutrients.length > 0 ? sumNutrients(allNutrients, dvMap) : [];
   const dayCalories = dayTotals.find(n => n.key === 'calories')?.value ?? 0;
 
   const entriesByPeriod = (period: Period) => entries.filter(e => e.period === period);
@@ -296,7 +297,7 @@ function DailyTracker() {
   const periodCalories = (period: Period) => {
     const periodEntries = entriesByPeriod(period);
     if (periodEntries.length === 0) return 0;
-    const merged = sumNutrients(periodEntries.map(e => e.nutrients));
+    const merged = sumNutrients(periodEntries.map(e => e.nutrients), dvMap);
     return merged.find(n => n.key === 'calories')?.value ?? 0;
   };
 
