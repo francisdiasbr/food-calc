@@ -4,6 +4,10 @@ import { bp, up } from '../../styles/breakpoints';
 const PRIMARY = '#C05470';
 const PRIMARY_DARK = '#A84560';
 
+// Em telas largas o conteúdo para de esticar e centraliza — linhas muito longas
+// (tabelas, listas, gráficos) ficam ilegíveis quando ocupam 2000px de largura.
+const CONTENT_MAX_WIDTH = '1440px';
+
 export const AppContainer = styled.div`
   background: #F0ECF8;
   display: flex;
@@ -23,7 +27,10 @@ export const TopBarInner = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin: 0 auto;
+  max-width: ${CONTENT_MAX_WIDTH};
   padding: 10px 16px;
+  width: 100%;
 
   ${up(bp.lg)} {
     align-items: center;
@@ -155,7 +162,10 @@ export const MobileTab = styled.button<{ $active?: boolean }>`
 `;
 
 export const ContentArea = styled.main`
+  margin: 0 auto;
+  max-width: ${CONTENT_MAX_WIDTH};
   padding: 16px 16px 32px;
+  width: 100%;
 
   ${up(bp.lg)} {
     padding: 24px 20px 40px;
