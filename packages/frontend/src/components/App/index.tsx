@@ -56,8 +56,6 @@ function App() {
       <S.TopBar>
         <S.TopBarInner>
           <S.TitleRow>
-            <S.Title onClick={() => handleNav('/')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
-            <S.TitleEmoji onClick={() => handleNav('/')}>🥗</S.TitleEmoji>
             <S.HamburgerButton
               onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -85,7 +83,8 @@ function App() {
       </S.TopBar>
       <S.ContentArea>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
           <Route path="/alimentos" element={
             <FavoritesList
               favorites={favoritesWithDv}
@@ -105,7 +104,7 @@ function App() {
           <Route path="/despensa"  element={<StockList />} />
           <Route path="/perfil"    element={<Profile />} />
           <Route path="/estoque"   element={<Navigate to="/despensa" replace />} />
-          <Route path="*"          element={<Navigate to="/" replace />} />
+          <Route path="*"          element={<Navigate to="/home" replace />} />
         </Routes>
       </S.ContentArea>
     </S.AppContainer>
