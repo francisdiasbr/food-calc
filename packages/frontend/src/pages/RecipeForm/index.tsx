@@ -6,37 +6,12 @@ import QtySelect from '../../components/QtySelect/index.js';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
-import { RECIPE_CATEGORIES } from './constants';
+import CategoryGrid from './CategoryGrid';
+import { RECIPE_CATEGORIES, UNCATEGORIZED } from './constants';
+import { Favorite, Ingredient, Recipe } from './types';
 import { API_BASE } from '../../utils/apiBase';
 
 const DV_MAP = Object.fromEntries(NUTRIENT_DEFS.map(d => [d.key, d.dv]));
-
-interface Ingredient {
-  food: string;
-  quantity: string;
-  calories: number;
-  nutrients: Nutrient[];
-}
-
-interface Favorite {
-  _id: string;
-  food: string;
-  quantity: string;
-  nutrients: Nutrient[];
-}
-
-interface Recipe {
-  _id: string;
-  name: string;
-  category?: string;
-  ingredients: Ingredient[];
-  instructions: string;
-  url?: string;
-  servings: number;
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-  createdAt: string;
-}
 
 function sumNutrients(allNutrients: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
@@ -65,6 +40,7 @@ function RecipeForm() {
   const [perServingIds, setPerServingIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -74,7 +50,7 @@ function RecipeForm() {
   const [servings, setServings] = useState(1);
   const [saving, setSaving] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
-  const [categoryDropdownId, setCategoryDropdownId] = useState<string | null>(null);
+  const [categoryDropdown, setCategoryDropdown] = useState<{ id: string; top: number; left: number } | null>(null);
 
   const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
@@ -123,6 +99,19 @@ function RecipeForm() {
   }, [showDropdown]);
 
   useEffect(() => {
+    if (!categoryDropdown) return;
+    const close = () => setCategoryDropdown(null);
+    document.addEventListener('mousedown', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [categoryDropdown]);
+
+  useEffect(() => {
     if (showModal) {
       document.body.style.overflow = 'hidden';
     } else {
@@ -169,6 +158,11 @@ function RecipeForm() {
     setServings(1);
     setSearchQuery('');
     setEditingQtyIndex(null);
+  };
+
+  const openNewModal = () => {
+    if (selectedCategory && selectedCategory !== UNCATEGORIZED) setCategory(selectedCategory);
+    setShowModal(true);
   };
 
   const openEditModal = (recipe: Recipe) => {
@@ -279,9 +273,18 @@ function RecipeForm() {
     }
   };
 
+  const toggleCategoryDropdown = (id: string, anchor: HTMLElement) => {
+    if (categoryDropdown?.id === id) {
+      setCategoryDropdown(null);
+      return;
+    }
+    const rect = anchor.getBoundingClientRect();
+    setCategoryDropdown({ id, top: rect.bottom + 4, left: rect.left });
+  };
+
   const handleCategoryChange = async (id: string, newCategory: string) => {
     setRecipes(prev => prev.map(r => r._id === id ? { ...r, category: newCategory } : r));
-    setCategoryDropdownId(null);
+    setCategoryDropdown(null);
     try {
       await fetch(`${API_BASE}/api/recipes/${id}`, {
         method: 'PATCH',
@@ -444,22 +447,10 @@ function RecipeForm() {
     document.body
   ) : null;
 
-  function renderGroupedRecipes() {
-    const grouped = new Map<string, typeof recipes>();
-    for (const recipe of recipes) {
-      const cat = recipe.category || 'Sem categoria';
-      if (!grouped.has(cat)) grouped.set(cat, []);
-      grouped.get(cat)!.push(recipe);
-    }
-    const sortedCats = [...grouped.keys()].sort((a, b) => {
-      if (a === 'Sem categoria') return 1;
-      if (b === 'Sem categoria') return -1;
-      return a.localeCompare(b, 'pt-BR');
-    });
-    return sortedCats.map(cat => (
-      <S.RecipeGroup key={cat}>
-        <S.RecipeGroupLabel>{cat}</S.RecipeGroupLabel>
-        {grouped.get(cat)!.map(recipe => {
+  function renderRecipeList(list: Recipe[]) {
+    return (
+      <S.RecipeList>
+        {list.map(recipe => {
           const expanded = expandedIds.has(recipe._id);
           const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
           const displayNutrients = isPerServing
@@ -480,23 +471,13 @@ function RecipeForm() {
                   {recipe.ingredients.length} ingrediente{recipe.ingredients.length !== 1 ? 's' : ''}
                   {recipe.servings > 1 && ` · ${recipe.servings} porções`}
                 </S.RecipeMeta>
-                <S.CategoryBadgeWrapper onClick={(e) => { e.stopPropagation(); setCategoryDropdownId(categoryDropdownId === recipe._id ? null : recipe._id); }}>
+                <S.CategoryBadgeWrapper
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); toggleCategoryDropdown(recipe._id, e.currentTarget); }}
+                >
                   <S.CategoryBadge $hasCategory={!!recipe.category}>
                     {recipe.category || 'Categoria'}
                   </S.CategoryBadge>
-                  {categoryDropdownId === recipe._id && (
-                    <S.CategoryDropdown>
-                      {RECIPE_CATEGORIES.map(cat => (
-                        <S.CategoryOption
-                          key={cat}
-                          $active={recipe.category === cat}
-                          onMouseDown={(e) => { e.stopPropagation(); handleCategoryChange(recipe._id, cat); }}
-                        >
-                          {cat}
-                        </S.CategoryOption>
-                      ))}
-                    </S.CategoryDropdown>
-                  )}
                 </S.CategoryBadgeWrapper>
                 {recipe.totalCalories != null && recipe.totalCalories > 0 && (
                   <S.RecipeCalorieBadge>{recipe.totalCalories} kcal</S.RecipeCalorieBadge>
@@ -575,27 +556,54 @@ function RecipeForm() {
             </S.RecipeCard>
           );
         })}
-      </S.RecipeGroup>
-    ));
+      </S.RecipeList>
+    );
   }
+
+  const categoryRecipes = selectedCategory
+    ? recipes.filter(r => (r.category || UNCATEGORIZED) === selectedCategory)
+    : [];
 
   return (
     <S.Container>
       {error && <S.ErrorText>{error}</S.ErrorText>}
 
-      <S.NewRecipeButton onClick={() => setShowModal(true)}>
+      {selectedCategory && (
+        <S.CategoryHeader>
+          <S.BackButton onClick={() => setSelectedCategory(null)}>← Voltar</S.BackButton>
+          <S.CategoryTitle>{selectedCategory}</S.CategoryTitle>
+        </S.CategoryHeader>
+      )}
+
+      <S.NewRecipeButton onClick={openNewModal}>
         + Nova Receita
       </S.NewRecipeButton>
 
       {loading ? (
         <S.EmptyText>Carregando receitas...</S.EmptyText>
-      ) : recipes.length === 0 ? (
-        <S.EmptyText>Nenhuma receita salva.</S.EmptyText>
+      ) : !selectedCategory ? (
+        <CategoryGrid recipes={recipes} onSelect={setSelectedCategory} />
+      ) : categoryRecipes.length === 0 ? (
+        <S.EmptyText>Nenhuma receita nesta categoria.</S.EmptyText>
       ) : (
-        renderGroupedRecipes()
+        renderRecipeList(categoryRecipes)
       )}
 
       {modal}
+      {categoryDropdown && createPortal(
+        <S.CategoryDropdown style={{ top: categoryDropdown.top, left: categoryDropdown.left }}>
+          {RECIPE_CATEGORIES.map(cat => (
+            <S.CategoryOption
+              key={cat}
+              $active={recipes.find(r => r._id === categoryDropdown.id)?.category === cat}
+              onMouseDown={(e) => { e.stopPropagation(); handleCategoryChange(categoryDropdown.id, cat); }}
+            >
+              {cat}
+            </S.CategoryOption>
+          ))}
+        </S.CategoryDropdown>,
+        document.body
+      )}
       {createPortal(
         <S.Toast $visible={toastVisible}>Receita salva com sucesso!</S.Toast>,
         document.body

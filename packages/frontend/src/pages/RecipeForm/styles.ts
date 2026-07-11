@@ -232,21 +232,83 @@ export const SubmitButton = styled.button`
   }
 `;
 
-export const RecipeGroup = styled.div`
+/* --- Category Grid --- */
+
+export const CategoryGrid = styled.div`
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+`;
+
+export const CategoryCard = styled.button`
+  align-items: flex-start;
+  background: #ffffff;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+  gap: 6px;
+  padding: 18px;
+  text-align: left;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+
+  &:hover {
+    border-color: #EFBDCA;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+  }
+`;
+
+export const CategoryCardName = styled.span`
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 600;
+`;
+
+export const CategoryCardCount = styled.span`
+  color: #64748b;
+  font-size: 0.8rem;
+`;
+
+/* --- Category Detail Header --- */
+
+export const CategoryHeader = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 12px;
+`;
+
+export const BackButton = styled.button`
+  background: none;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  color: #5a5750;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover {
+    background: #EDE7F5;
+    color: #C05470;
+  }
+`;
+
+export const CategoryTitle = styled.h2`
+  color: #1e293b;
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const RecipeList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-`;
-
-export const RecipeGroupLabel = styled.h3`
-  border-left: 2px solid #22c55e;
-  color: #16a34a;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  margin: 0;
-  padding: 0 0 0 8px;
-  text-transform: uppercase;
 `;
 
 export const RecipeCard = styled.div`
@@ -557,14 +619,12 @@ export const CategoryDropdown = styled.div`
   border: 1px solid #E0D8EC;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  left: 0;
   max-height: 220px;
+  min-width: 140px;
   overflow-y: auto;
   padding: 4px 0;
-  position: absolute;
-  top: calc(100% + 4px);
-  z-index: 50;
-  min-width: 140px;
+  position: fixed;
+  z-index: 300;
 `;
 
 export const CategoryOption = styled.div<{ $active?: boolean }>`
