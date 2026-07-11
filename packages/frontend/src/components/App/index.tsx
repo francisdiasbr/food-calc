@@ -95,7 +95,8 @@ function App() {
           <Route path="/artigos/:slug"  element={<Articles />} />
           <Route path="/compras"   element={<Purchases />} />
           <Route path="/lista"     element={<ShoppingList />} />
-          <Route path="/estoque"   element={<StockList />} />
+          <Route path="/despensa"  element={<StockList />} />
+          <Route path="/estoque"   element={<Navigate to="/despensa" replace />} />
           <Route path="*"          element={<Navigate to="/" replace />} />
         </Routes>
       </S.ContentArea>

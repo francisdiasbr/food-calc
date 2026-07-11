@@ -57,6 +57,52 @@ export const LegendItem = styled.span<{ $color: string }>`
   font-weight: 600;
 `;
 
+/* --- Filtro de período --- */
+
+export const RangeBar = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+export const PresetButton = styled.button<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#C05470' : '#fff'};
+  border: 1px solid ${props => props.$active ? '#C05470' : '#E0D8EC'};
+  border-radius: 20px;
+  color: ${props => props.$active ? '#fff' : '#5a5750'};
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+
+  &:hover {
+    border-color: #C05470;
+  }
+`;
+
+export const DateInput = styled.input`
+  background: #fff;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  color: #5a5750;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 5px 12px;
+
+  &:focus {
+    border-color: #C05470;
+    outline: none;
+  }
+`;
+
+export const RangeSeparator = styled.span`
+  color: #94a3b8;
+  font-size: 0.8rem;
+`;
+
 /* --- Lançamento rápido --- */
 
 export const QuickAddWrapper = styled.div`

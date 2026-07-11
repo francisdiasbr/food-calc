@@ -8,7 +8,7 @@ import { PERIOD_LABELS, Period, periodForHour } from '../DailyTracker/constants'
 import NutrientRing from './NutrientRing';
 import QuickAdd from './QuickAdd';
 import * as S from './styles';
-import { ADEQUACY_LEVELS, MACRO_KEYS, SUMMARY_DAYS } from './constants';
+import { ADEQUACY_LEVELS, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
 
 interface DaySummary {
   date: string;
@@ -40,38 +40,63 @@ const todayISO = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+// Data de N dias atrás, incluindo hoje (N=7 -> hoje e os 6 anteriores)
+const daysAgoISO = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - (n - 1));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const formatBR = (iso: string) => iso.split('-').reverse().join('/');
+
 function Home() {
   const [summary, setSummary] = useState<DaySummary[]>([]);
   const [entries, setEntries] = useState<DailyMealEntry[]>([]);
+  const [from, setFrom] = useState(() => daysAgoISO(SUMMARY_DAYS));
+  const [to, setTo] = useState(todayISO);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const fetchSummary = useCallback(async () => {
+    if (from > to) {
+      setError('A data inicial não pode ser depois da final.');
+      setSummary([]);
+      return;
+    }
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals/summary?days=${SUMMARY_DAYS}`);
+      const res = await fetch(`${API_BASE}/api/daily-meals/summary?from=${from}&to=${to}`);
       if (!res.ok) throw new Error('Failed to fetch');
       setSummary(await res.json());
+      setError('');
     } catch {
       setError('Erro ao carregar o resumo nutricional.');
     }
-  }, []);
+  }, [from, to]);
 
   useEffect(() => {
-    const load = async () => {
-      await Promise.all([
-        fetchSummary(),
-        (async () => {
-          try {
-            const res = await fetch(`${API_BASE}/api/daily-meals?date=${todayISO()}`);
-            if (res.ok) setEntries(await res.json());
-          } catch { /* ignore */ }
-        })(),
-      ]);
-      setLoading(false);
-    };
-    load();
+    fetchSummary();
   }, [fetchSummary]);
+
+  useEffect(() => {
+    const loadToday = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/daily-meals?date=${todayISO()}`);
+        if (res.ok) setEntries(await res.json());
+      } catch { /* ignore */ } finally {
+        setLoading(false);
+      }
+    };
+    loadToday();
+  }, []);
+
+  const applyPreset = (days: number) => {
+    setFrom(daysAgoISO(days));
+    setTo(todayISO());
+  };
+
+  // Presets são "os últimos N dias até hoje" — só ficam ativos se o intervalo bater exatamente
+  const activePreset = RANGE_PRESETS.find(p => from === daysAgoISO(p.days) && to === todayISO())?.days;
 
   const handleAdd = async (item: SuggestionItem) => {
     if (item.nutrients.length === 0) return;
@@ -151,7 +176,12 @@ function Home() {
     <ResponsiveContainer width="100%" height={280}>
       <LineChart data={macroPerDay} margin={{ top: 8, right: 24, bottom: 4, left: -12 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-        <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} interval={0} height={30} />
+        <XAxis
+          dataKey="name"
+          tick={{ fontSize: 11, fill: '#64748b' }}
+          interval={days > 12 ? Math.ceil(days / 12) - 1 : 0}
+          height={30}
+        />
         <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v: number) => `${v}%`} />
         <ReferenceLine y={50} stroke="#ef4444" strokeDasharray="6 3" label={{ value: '50%', fill: '#ef4444', fontSize: 11, position: 'right' }} />
         <ReferenceLine y={100} stroke="#22c55e" strokeDasharray="6 3" label={{ value: '100%', fill: '#22c55e', fontSize: 11, position: 'right' }} />
@@ -212,23 +242,48 @@ function Home() {
 
   if (loading) return <S.Container><S.EmptyText>Carregando...</S.EmptyText></S.Container>;
 
+  const renderRangeBar = () => (
+    <S.RangeBar>
+      {RANGE_PRESETS.map(preset => (
+        <S.PresetButton
+          key={preset.days}
+          $active={activePreset === preset.days}
+          onClick={() => applyPreset(preset.days)}
+        >
+          {preset.label}
+        </S.PresetButton>
+      ))}
+      <S.DateInput type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+      <S.RangeSeparator>até</S.RangeSeparator>
+      <S.DateInput type="date" value={to} min={from} max={todayISO()} onChange={(e) => setTo(e.target.value)} />
+    </S.RangeBar>
+  );
+
   const renderCharts = () => {
+    const header = (
+      <S.Header>
+        <S.Title>Resumo nutricional</S.Title>
+        {renderRangeBar()}
+      </S.Header>
+    );
+
     if (days === 0) {
       return (
-        <S.EmptyText>
-          Sem refeições registradas nos últimos {SUMMARY_DAYS} dias. Adicione o que você comeu acima para ver seu resumo nutricional.
-        </S.EmptyText>
+        <>
+          {header}
+          <S.EmptyText>
+            Nenhuma refeição registrada entre {formatBR(from)} e {formatBR(to)}.
+          </S.EmptyText>
+        </>
       );
     }
 
     return (
       <>
-        <S.Header>
-          <S.Title>Resumo nutricional</S.Title>
-          <S.AvgLabel>
-            Média dos últimos {days} dia{days !== 1 ? 's' : ''} · {avgCalories} kcal/dia
-          </S.AvgLabel>
-        </S.Header>
+        {header}
+        <S.AvgLabel>
+          {formatBR(from)} a {formatBR(to)} · {days} dia{days !== 1 ? 's' : ''} com registro · média de {avgCalories} kcal/dia
+        </S.AvgLabel>
         {renderSections()}
       </>
     );

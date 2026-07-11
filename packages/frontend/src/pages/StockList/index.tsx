@@ -69,7 +69,7 @@ function StockList() {
         setItems(data);
         setCollapsedCats(new Set(data.map(i => i.category || 'Outros')));
       })
-      .catch(() => setError('Erro ao carregar estoque.'))
+      .catch(() => setError('Erro ao carregar a despensa.'))
       .finally(() => setLoading(false));
   }, [API_BASE]);
 
@@ -271,13 +271,13 @@ function StockList() {
         type="text"
         value={search}
         onChange={e => setSearch(e.target.value)}
-        placeholder="Buscar no estoque..."
+        placeholder="Buscar na despensa..."
       />
 
       {loading ? (
-        <S.EmptyText>Carregando estoque...</S.EmptyText>
+        <S.EmptyText>Carregando despensa...</S.EmptyText>
       ) : filtered.length === 0 ? (
-        <S.EmptyText>{search ? 'Nenhum item encontrado.' : 'Estoque vazio. Adicione itens acima.'}</S.EmptyText>
+        <S.EmptyText>{search ? 'Nenhum item encontrado.' : 'Despensa vazia. Adicione itens acima.'}</S.EmptyText>
       ) : (
         sortedCats.map(cat => (
           <S.StockGroup

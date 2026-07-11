@@ -3,17 +3,39 @@ import { DailyMeal } from '../models/DailyMeal.js';
 
 const router = Router();
 
-router.get('/summary', async (req: Request, res: Response) => {
-  const days = Math.min(Number(req.query.days) || 7, 90);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const toISO = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  // Build date range
+router.get('/summary', async (req: Request, res: Response) => {
+  const { from, to } = req.query;
+  const hasRange = typeof from === 'string' && DATE_RE.test(from) && typeof to === 'string' && DATE_RE.test(to);
+
+  if ((from || to) && !hasRange) {
+    res.status(400).json({ error: 'from and to must both be provided as YYYY-MM-DD' });
+    return;
+  }
+
+  // Build date range: intervalo explícito (from..to) ou os últimos N dias
   const dates: string[] = [];
-  const now = new Date();
-  for (let i = 0; i < days; i++) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    dates.push(str);
+  if (hasRange) {
+    const start = new Date(`${from}T00:00:00`);
+    const end = new Date(`${to}T00:00:00`);
+    if (start > end) {
+      res.status(400).json({ error: 'from must not be after to' });
+      return;
+    }
+    for (const d = new Date(start); d <= end && dates.length < 366; d.setDate(d.getDate() + 1)) {
+      dates.push(toISO(d));
+    }
+  } else {
+    const days = Math.min(Number(req.query.days) || 7, 90);
+    const now = new Date();
+    for (let i = 0; i < days; i++) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      dates.push(toISO(d));
+    }
   }
 
   try {
@@ -33,8 +55,8 @@ router.get('/summary', async (req: Request, res: Response) => {
     }
 
     // Return oldest-first, only dates that have data
-    const result = dates
-      .reverse()
+    const result = [...dates]
+      .sort((a, b) => a.localeCompare(b))
       .filter(d => {
         const e = byDate.get(d)!;
         return (e.calories || 0) > 0;
