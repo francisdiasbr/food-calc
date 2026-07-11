@@ -234,6 +234,23 @@ export const SubmitButton = styled.button`
 
 /* --- Category Grid --- */
 
+export const CategoryGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+export const CategoryGroupLabel = styled.h3`
+  border-left: 2px solid #C05470;
+  color: #8A3048;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  margin: 0;
+  padding: 0 0 0 8px;
+  text-transform: uppercase;
+`;
+
 export const CategoryGrid = styled.div`
   display: grid;
   gap: 16px;

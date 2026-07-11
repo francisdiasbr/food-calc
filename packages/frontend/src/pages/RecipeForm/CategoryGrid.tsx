@@ -1,5 +1,5 @@
 import * as S from './styles';
-import { RECIPE_CATEGORIES, UNCATEGORIZED } from './constants';
+import { CATEGORY_GROUPS, UNCATEGORIZED } from './constants';
 import { Recipe } from './types';
 
 interface CategoryGridProps {
@@ -14,23 +14,34 @@ function CategoryGrid({ onSelect, recipes }: CategoryGridProps) {
     counts.set(cat, (counts.get(cat) ?? 0) + 1);
   }
 
-  const categories: string[] = [...RECIPE_CATEGORIES];
-  if (counts.has(UNCATEGORIZED)) categories.push(UNCATEGORIZED);
+  const groups = CATEGORY_GROUPS.map(group => ({
+    ...group,
+    categories: group.title === 'Outras' && counts.has(UNCATEGORIZED)
+      ? [...group.categories, UNCATEGORIZED]
+      : group.categories,
+  }));
 
   return (
-    <S.CategoryGrid>
-      {categories.map(cat => {
-        const count = counts.get(cat) ?? 0;
-        return (
-          <S.CategoryCard key={cat} onClick={() => onSelect(cat)}>
-            <S.CategoryCardName>{cat}</S.CategoryCardName>
-            <S.CategoryCardCount>
-              {count} receita{count !== 1 ? 's' : ''}
-            </S.CategoryCardCount>
-          </S.CategoryCard>
-        );
-      })}
-    </S.CategoryGrid>
+    <>
+      {groups.map(group => (
+        <S.CategoryGroup key={group.title}>
+          <S.CategoryGroupLabel>{group.title}</S.CategoryGroupLabel>
+          <S.CategoryGrid>
+            {group.categories.map(cat => {
+              const count = counts.get(cat) ?? 0;
+              return (
+                <S.CategoryCard key={cat} onClick={() => onSelect(cat)}>
+                  <S.CategoryCardName>{cat}</S.CategoryCardName>
+                  <S.CategoryCardCount>
+                    {count} receita{count !== 1 ? 's' : ''}
+                  </S.CategoryCardCount>
+                </S.CategoryCard>
+              );
+            })}
+          </S.CategoryGrid>
+        </S.CategoryGroup>
+      ))}
+    </>
   );
 }
 
