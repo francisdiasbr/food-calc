@@ -45,15 +45,15 @@ function App() {
     setMobileMenuOpen(false);
   };
 
-  const activeTab = TABS.find(t => pathname.startsWith(t.path))?.path ?? '/alimentos';
+  const activeTab = TABS.find(t => pathname.startsWith(t.path))?.path ?? '/receitas';
 
   return (
     <S.AppContainer>
       <S.TopBar>
         <S.TopBarInner>
           <S.TitleRow>
-            <S.Title onClick={() => handleNav('/alimentos')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
-            <S.TitleEmoji onClick={() => handleNav('/alimentos')}>🥗</S.TitleEmoji>
+            <S.Title onClick={() => handleNav('/receitas')} style={{ cursor: 'pointer' }}>food-calc</S.Title>
+            <S.TitleEmoji onClick={() => handleNav('/receitas')}>🥗</S.TitleEmoji>
             <S.HamburgerButton
               onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -82,7 +82,7 @@ function App() {
       </S.TopBar>
       <S.ContentArea>
         <Routes>
-          <Route path="/" element={<Navigate to="/alimentos" replace />} />
+          <Route path="/" element={<Navigate to="/receitas" replace />} />
           <Route path="/alimentos" element={
             <FavoritesList
               favorites={favorites}
@@ -100,7 +100,7 @@ function App() {
           <Route path="/compras"   element={<Purchases />} />
           <Route path="/lista"     element={<ShoppingList />} />
           <Route path="/estoque"   element={<StockList />} />
-          <Route path="*"          element={<Navigate to="/alimentos" replace />} />
+          <Route path="*"          element={<Navigate to="/receitas" replace />} />
         </Routes>
       </S.ContentArea>
     </S.AppContainer>
