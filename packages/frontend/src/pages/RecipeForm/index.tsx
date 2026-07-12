@@ -11,6 +11,7 @@ import { UNCATEGORIZED } from './constants';
 import { useRecipeCategories } from './useRecipeCategories';
 import { Favorite, Ingredient, Recipe } from './types';
 import { API_BASE } from '../../utils/apiBase';
+import { compressImage } from '../../utils/compressImage';
 
 
 function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
@@ -49,6 +50,7 @@ function RecipeForm() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [instructions, setInstructions] = useState('');
   const [url, setUrl] = useState('');
+  const [image, setImage] = useState<string | null>(null);
   const [servings, setServings] = useState(1);
   const [saving, setSaving] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
@@ -61,6 +63,7 @@ function RecipeForm() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
 
   useEffect(() => {
@@ -157,6 +160,7 @@ function RecipeForm() {
     setIngredients([]);
     setInstructions('');
     setUrl('');
+    setImage(null);
     setServings(1);
     setSearchQuery('');
     setEditingQtyIndex(null);
@@ -179,8 +183,20 @@ function RecipeForm() {
     })));
     setInstructions(recipe.instructions || '');
     setUrl(recipe.url || '');
+    setImage(recipe.image || null);
     setServings(recipe.servings || 1);
     setShowModal(true);
+  };
+
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setImage(await compressImage(file));
+    } catch {
+      setError('Erro ao carregar imagem.');
+    }
   };
 
   const getFilteredFavorites = () => {
@@ -225,6 +241,7 @@ function RecipeForm() {
       })),
       instructions: instructions.trim(),
       url: url.trim() || undefined,
+      image,
       servings,
       totalCalories: Math.round(totalCalories),
       totalNutrients,
@@ -440,6 +457,29 @@ function RecipeForm() {
             />
           </S.FormGroup>
 
+          <S.FormGroup>
+            <label>Foto</label>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageSelect}
+              style={{ display: 'none' }}
+            />
+            {image ? (
+              <S.ImagePreview>
+                <S.ImagePreviewImage src={image} alt={name || 'Foto da receita'} />
+                <S.ImagePreviewRemoveButton type="button" onClick={() => setImage(null)} title="Remover foto">
+                  &times;
+                </S.ImagePreviewRemoveButton>
+              </S.ImagePreview>
+            ) : (
+              <S.ImagePickerButton type="button" onClick={() => imageInputRef.current?.click()}>
+                + Adicionar foto
+              </S.ImagePickerButton>
+            )}
+          </S.FormGroup>
+
           <S.SubmitButton type="submit" disabled={saving || ingredients.length === 0}>
             {saving ? 'Salvando...' : editingRecipe ? 'Salvar Alterações' : 'Salvar Receita'}
           </S.SubmitButton>
@@ -468,6 +508,11 @@ function RecipeForm() {
           return (
             <S.RecipeCard key={recipe._id}>
               <S.RecipeHeader onClick={() => toggleExpand(recipe._id)}>
+                {recipe.image ? (
+                  <S.RecipeThumb src={recipe.image} alt={recipe.name} />
+                ) : (
+                  <S.RecipeThumbPlaceholder>🍽</S.RecipeThumbPlaceholder>
+                )}
                 <S.RecipeName>{recipe.name}</S.RecipeName>
                 <S.RecipeMeta>
                   {recipe.ingredients.length} ingrediente{recipe.ingredients.length !== 1 ? 's' : ''}
@@ -500,6 +545,7 @@ function RecipeForm() {
               </S.RecipeHeader>
               <S.ExpandedContent $expanded={expanded}>
                 <S.RecipeDetails>
+                  {recipe.image && <S.RecipeImage src={recipe.image} alt={recipe.name} />}
                   {recipe.totalNutrients && recipe.totalNutrients.length > 0 && (
                     <S.NutritionCard $highlight>
                       <S.NutritionCardHeader>

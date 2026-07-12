@@ -16,7 +16,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request, res: Response) => {
-  const { name, category, ingredients, instructions, url, servings, totalCalories, totalNutrients } = req.body;
+  const { name, category, ingredients, instructions, url, image, servings, totalCalories, totalNutrients } = req.body;
 
   if (!name || !ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
     res.status(400).json({ error: 'name and at least one ingredient are required' });
@@ -26,7 +26,7 @@ router.post('/', async (req: Request, res: Response) => {
   const servingsNum = Math.max(1, Math.round(servings || 1));
 
   try {
-    const recipe = await Recipe.create({ name, category, ingredients, instructions, url, servings: servingsNum, totalCalories, totalNutrients });
+    const recipe = await Recipe.create({ name, category, ingredients, instructions, url, image, servings: servingsNum, totalCalories, totalNutrients });
     console.log(`[Recipes] Created: "${name}" with ${ingredients.length} ingredients, ${servingsNum} servings`);
 
     // Also save as favorite under "Receitas" category (per-serving nutrients)
@@ -65,7 +65,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 router.patch('/:id', async (req: Request, res: Response) => {
-  const { category, name, ingredients, instructions, url, servings, totalCalories, totalNutrients } = req.body;
+  const { category, name, ingredients, instructions, url, image, servings, totalCalories, totalNutrients } = req.body;
   try {
     const update: Record<string, unknown> = {};
     if (category !== undefined) update.category = category;
@@ -73,6 +73,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
     if (ingredients !== undefined) update.ingredients = ingredients;
     if (instructions !== undefined) update.instructions = instructions;
     if (url !== undefined) update.url = url;
+    if (image !== undefined) update.image = image;
     if (servings !== undefined) update.servings = Math.max(1, Math.round(servings || 1));
     if (totalCalories !== undefined) update.totalCalories = totalCalories;
     if (totalNutrients !== undefined) update.totalNutrients = totalNutrients;

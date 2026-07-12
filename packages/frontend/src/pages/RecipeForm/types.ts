@@ -21,6 +21,7 @@ export interface Recipe {
   ingredients: Ingredient[];
   instructions: string;
   url?: string;
+  image?: string | null;
   servings: number;
   totalCalories?: number;
   totalNutrients?: Nutrient[];

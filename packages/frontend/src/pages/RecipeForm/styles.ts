@@ -130,6 +130,60 @@ export const FormGroup = styled.div`
   }
 `;
 
+/* --- Recipe Image (form) --- */
+
+export const ImagePickerButton = styled.button`
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px dashed #D4C8E0;
+  border-radius: 12px;
+  color: #5a5750;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 10px 18px;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:hover {
+    border-color: #C05470;
+    color: #C05470;
+  }
+`;
+
+export const ImagePreview = styled.div`
+  align-self: flex-start;
+  position: relative;
+`;
+
+export const ImagePreviewImage = styled.img`
+  border: 1px solid #E0D8EC;
+  border-radius: 12px;
+  display: block;
+  height: 140px;
+  object-fit: cover;
+  width: 200px;
+`;
+
+export const ImagePreviewRemoveButton = styled.button`
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #fecaca;
+  border-radius: 50%;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 1rem;
+  height: 26px;
+  line-height: 1;
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  transition: background 0.2s;
+  width: 26px;
+
+  &:hover {
+    background: #fef2f2;
+  }
+`;
+
 /* --- Selected Ingredients --- */
 
 export const SelectedItem = styled.div`
@@ -455,6 +509,29 @@ export const RecipeHeader = styled.div`
   }
 `;
 
+export const RecipeThumb = styled.img`
+  border: 1px solid #E0D8EC;
+  border-radius: 10px;
+  flex-shrink: 0;
+  height: 40px;
+  object-fit: cover;
+  width: 40px;
+`;
+
+export const RecipeThumbPlaceholder = styled.span`
+  align-items: center;
+  background: #EDE8DF;
+  border: 1px solid #E0D8EC;
+  border-radius: 10px;
+  color: #A89F92;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1rem;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+`;
+
 export const RecipeName = styled.span`
   color: #1e293b;
   flex: 1;
@@ -516,6 +593,15 @@ export const RecipeDetails = styled.div`
   flex-direction: column;
   gap: 16px;
   padding: 18px;
+`;
+
+export const RecipeImage = styled.img`
+  border: 1px solid #E0D8EC;
+  border-radius: 16px;
+  display: block;
+  max-height: 320px;
+  object-fit: cover;
+  width: 100%;
 `;
 
 export const SectionTitle = styled.h4`
