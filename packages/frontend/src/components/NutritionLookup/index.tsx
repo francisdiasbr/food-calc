@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NutritionResult, Nutrient, getNutrient, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 
 function NutritionLookup() {
   const dvMap = useDvMap();
@@ -26,20 +26,9 @@ function NutritionLookup() {
       const body: Record<string, string> = { food: foodText };
       if (quantity) body.quantity = quantity;
 
-      const response = await fetch(`${API_BASE}/api/calories`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          const data = await response.json();
-          throw new Error(data.error || 'Alimento não encontrado.');
-        }
-        throw new Error('Failed to fetch');
-      }
-      const data: NutritionResult = await response.json();
+      // O ApiError já carrega a mensagem do backend (404 de não encontrado,
+      // 429 de rate limit da Edamam), então o catch abaixo a exibe direto.
+      const data = await api.post<NutritionResult>('/api/calories', body);
       console.log('[NutritionLookup]', data);
       setResult({ ...data, nutrients: withCurrentDv(data.nutrients, dvMap) });
       setCustomQuantity(data.quantity);
@@ -74,14 +63,10 @@ function NutritionLookup() {
 
     if (result.favorited) {
       try {
-        await fetch(`${API_BASE}/api/favorites`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            foodKey: result.foodKey,
-            quantityKey: result.quantityKey,
-            food: newName,
-          }),
+        await api.patch('/api/favorites', {
+          foodKey: result.foodKey,
+          quantityKey: result.quantityKey,
+          food: newName,
         });
       } catch (err) { console.warn('[NutritionLookup] Falha ao sincronizar nome do favorito:', err); }
     }
@@ -93,25 +78,17 @@ function NutritionLookup() {
 
     try {
       if (result.favorited) {
-        await fetch(`${API_BASE}/api/favorites`, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ foodKey: result.foodKey, quantityKey: result.quantityKey }),
-        });
+        await api.delete('/api/favorites', { foodKey: result.foodKey, quantityKey: result.quantityKey });
         setResult({ ...result, favorited: false });
       } else {
-        await fetch(`${API_BASE}/api/favorites`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            food: result.food,
-            quantity: result.quantity,
-            source: result.source,
-            category: 'Não categorizado',
-            nutrients: result.nutrients,
-            foodKey: result.foodKey,
-            quantityKey: result.quantityKey,
-          }),
+        await api.post('/api/favorites', {
+          food: result.food,
+          quantity: result.quantity,
+          source: result.source,
+          category: 'Não categorizado',
+          nutrients: result.nutrients,
+          foodKey: result.foodKey,
+          quantityKey: result.quantityKey,
         });
         setResult({ ...result, favorited: true });
       }

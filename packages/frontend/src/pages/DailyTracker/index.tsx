@@ -8,7 +8,7 @@ import { sumNutrients } from '../../utils/nutrients';
 import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
 
 const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
@@ -88,14 +88,12 @@ function DailyTracker() {
     setExpandedIds(new Set());
     const fetchEntries = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/daily-meals?date=${selectedDate}`);
-        if (res.ok) setEntries(await res.json());
-        else setEntries([]);
+        setEntries(await api.get(`/api/daily-meals?date=${selectedDate}`));
       } catch { setEntries([]); }
       finally { setLoadingEntries(false); }
     };
     fetchEntries();
-  }, [API_BASE, selectedDate]);
+  }, [selectedDate]);
 
   // Fetch suggestions on mount; invalidate cache on unmount so new meals/recipes appear
   useEffect(() => {
@@ -108,23 +106,20 @@ function DailyTracker() {
       setSuggestions(items);
     });
     return () => { suggestionsCache = null; };
-  }, [API_BASE]);
+  }, []);
 
   // Fetch top 3 foods per period from history; cache in module scope
   useEffect(() => {
     if (topFoodsCache) return;
     const fetchTopFoods = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/daily-meals/top-foods`);
-        if (res.ok) {
-          const data: Record<string, string[]> = await res.json();
-          topFoodsCache = data;
-          setTopFoodsByPeriod(data);
-        }
+        const data = await api.get<Record<string, string[]>>('/api/daily-meals/top-foods');
+        topFoodsCache = data;
+        setTopFoodsByPeriod(data);
       } catch { /* ignore */ }
     };
     fetchTopFoods();
-  }, [API_BASE]);
+  }, []);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -190,36 +185,26 @@ function DailyTracker() {
     if (item.nutrients.length === 0) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          date: selectedDate,
-          period,
-          food: item.name,
-          quantity: item.quantity,
-          source: item.type,
-          nutrients: item.nutrients,
-        }),
+      const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
+        date: selectedDate,
+        period,
+        food: item.name,
+        quantity: item.quantity,
+        source: item.type,
+        nutrients: item.nutrients,
       });
-      if (res.ok) {
-        const saved: DailyMealEntry = await res.json();
-        setEntries(prev => [...prev, saved]);
-        topFoodsCache = null;
-        const topRes = await fetch(`${API_BASE}/api/daily-meals/top-foods`);
-        if (topRes.ok) {
-          const data: Record<string, string[]> = await topRes.json();
-          topFoodsCache = data;
-          setTopFoodsByPeriod(data);
-        }
-      }
+      setEntries(prev => [...prev, saved]);
+      topFoodsCache = null;
+      const top = await api.get<Record<string, string[]>>('/api/daily-meals/top-foods');
+      topFoodsCache = top;
+      setTopFoodsByPeriod(top);
     } catch { /* ignore */ }
   };
 
   const handleRemove = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals/${id}`, { method: 'DELETE' });
-      if (res.ok) setEntries(prev => prev.filter(e => e._id !== id));
+      await api.delete(`/api/daily-meals/${id}`);
+      setEntries(prev => prev.filter(e => e._id !== id));
     } catch { /* ignore */ }
   };
 
@@ -240,15 +225,10 @@ function DailyTracker() {
     const newNutrients = ratio ? scaleNutrients(entry.nutrients, ratio) : entry.nutrients;
 
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals/${entry._id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quantity: newQty, nutrients: newNutrients }),
+      const updated = await api.patch<DailyMealEntry>(`/api/daily-meals/${entry._id}`, {
+        quantity: newQty, nutrients: newNutrients,
       });
-      if (res.ok) {
-        const updated: DailyMealEntry = await res.json();
-        setEntries(prev => prev.map(e => e._id === entry._id ? updated : e));
-      }
+      setEntries(prev => prev.map(e => e._id === entry._id ? updated : e));
     } catch { /* ignore */ }
     finally { setEditingQtyId(null); }
   };

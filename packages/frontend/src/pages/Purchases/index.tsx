@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as S from './styles';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 
 
 interface ReceiptProduct {
@@ -276,12 +276,10 @@ function Purchases() {
   useEffect(() => {
     async function load() {
       try {
-        const [rRes, cRes] = await Promise.all([
-          fetch(`${API_BASE}/api/receipts`),
-          fetch(`${API_BASE}/api/credits`),
+        const [rData, cData] = await Promise.all([
+          api.get<Receipt[]>('/api/receipts'),
+          api.get<CreditEntry[]>('/api/credits'),
         ]);
-        if (!rRes.ok || !cRes.ok) throw new Error('Failed to load');
-        const [rData, cData] = await Promise.all([rRes.json(), cRes.json()]);
         setReceipts(rData);
         setCredits(cData);
       } catch {
@@ -324,17 +322,7 @@ function Purchases() {
     setError('');
     setPreview(null);
     try {
-      const res = await fetch(`${API_BASE}/api/receipts/fetch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: url.trim() }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Falha ao buscar a NF-e.');
-      }
-      const data: ParsedReceipt = await res.json();
-      setPreview(data);
+      setPreview(await api.post<ParsedReceipt>('/api/receipts/fetch', { url: url.trim() }));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Erro ao buscar a NF-e.');
     } finally {
@@ -346,13 +334,7 @@ function Purchases() {
     if (!preview) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/receipts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...preview, url: url.trim() }),
-      });
-      if (!res.ok) throw new Error('Failed to save');
-      const saved: Receipt = await res.json();
+      const saved = await api.post<Receipt>('/api/receipts', { ...preview, url: url.trim() });
       setReceipts(prev => [saved, ...prev]);
       setPreview(null);
       setUrl('');
@@ -368,13 +350,7 @@ function Purchases() {
     setComparing(key);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/api/receipts/compare`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ products: receipt.products, store }),
-      });
-      if (!res.ok) throw new Error('Failed');
-      const data: CompareResult[] = await res.json();
+      const data = await api.post<CompareResult[]>('/api/receipts/compare', { products: receipt.products, store });
       setCompareData(prev => ({ ...prev, [key]: data }));
       setCompareSelections(prev => ({ ...prev, [key]: data.map(() => 0) }));
     } catch {
@@ -394,17 +370,13 @@ function Purchases() {
     if (starredKeys.has(key) || starring === key) return;
     setStarring(key);
     try {
-      const res = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          food: product.name,
-          quantity: formatQty(product.quantity, product.unit),
-          source: 'manual',
-          nutrients: [],
-        }),
+      await api.post('/api/favorites', {
+        food: product.name,
+        quantity: formatQty(product.quantity, product.unit),
+        source: 'manual',
+        nutrients: [],
       });
-      if (res.ok) setStarredKeys(prev => new Set([...prev, key]));
+      setStarredKeys(prev => new Set([...prev, key]));
     } catch { /* ignore */ } finally {
       setStarring(null);
     }
@@ -412,7 +384,7 @@ function Purchases() {
 
   async function handleDelete(id: string) {
     try {
-      await fetch(`${API_BASE}/api/receipts/${id}`, { method: 'DELETE' });
+      await api.delete(`/api/receipts/${id}`);
       setReceipts(prev => prev.filter(r => r._id !== id));
       if (expandedId === id) setExpandedId(null);
     } catch {
@@ -422,7 +394,7 @@ function Purchases() {
 
   async function handleDeleteCredit(id: string) {
     try {
-      await fetch(`${API_BASE}/api/credits/${id}`, { method: 'DELETE' });
+      await api.delete(`/api/credits/${id}`);
       setCredits(prev => prev.filter(c => c._id !== id));
     } catch {
       setError('Erro ao remover o crédito.');
@@ -432,11 +404,7 @@ function Purchases() {
   async function handlePaymentMethod(id: string, method: 'va' | 'pix' | '') {
     setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
     try {
-      await fetch(`${API_BASE}/api/receipts/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentMethod: method }),
-      });
+      await api.patch(`/api/receipts/${id}`, { paymentMethod: method });
     } catch { /* optimistic — ignore */ }
   }
 
@@ -471,22 +439,16 @@ function Purchases() {
       });
       const total = products.reduce((s, p) => s + p.total, 0);
 
-      const res = await fetch(`${API_BASE}/api/receipts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: '',
-          store: { name: manualStore.trim().toUpperCase(), cnpj: '', address: '' },
-          issuedAt,
-          number: '',
-          series: '',
-          total,
-          discount: 0,
-          products,
-        }),
+      const saved = await api.post<Receipt>('/api/receipts', {
+        url: '',
+        store: { name: manualStore.trim().toUpperCase(), cnpj: '', address: '' },
+        issuedAt,
+        number: '',
+        series: '',
+        total,
+        discount: 0,
+        products,
       });
-      if (!res.ok) throw new Error('Failed to save');
-      const saved: Receipt = await res.json();
       setReceipts(prev => [saved, ...prev]);
       setShowManual(false);
       setManualItems([{ name: '', price: '' }]);
@@ -504,17 +466,11 @@ function Purchases() {
     setSavingCredit(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/api/credits`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          date: new Date(creditDate + 'T00:00:00').toISOString(),
-          amount,
-          description: creditDesc.trim() || 'Vale Alimentação',
-        }),
+      const saved = await api.post<CreditEntry>('/api/credits', {
+        date: new Date(creditDate + 'T00:00:00').toISOString(),
+        amount,
+        description: creditDesc.trim() || 'Vale Alimentação',
       });
-      if (!res.ok) throw new Error('Failed to save');
-      const saved: CreditEntry = await res.json();
       setCredits(prev => [saved, ...prev]);
       setShowCredit(false);
       setCreditDate(todayISO());

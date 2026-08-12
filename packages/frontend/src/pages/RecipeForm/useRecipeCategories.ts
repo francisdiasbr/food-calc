@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { RECIPE_CATEGORIES, WORLD_CATEGORIES } from './constants';
 
 export type CategoryGroup = 'mundo' | 'outras';
@@ -25,28 +25,19 @@ export function useRecipeCategories() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/recipe-categories`);
-      if (res.ok) setCustom(await res.json());
+      setCustom(await api.get<CustomCategory[]>('/api/recipe-categories'));
     } catch { /* segue só com as padrão */ }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
   const addCategory = async (name: string, group: CategoryGroup) => {
-    const res = await fetch(`${API_BASE}/api/recipe-categories`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, group }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erro ao criar a categoria.');
-    setCustom(prev => [...prev, data]);
+    const created = await api.post<CustomCategory>('/api/recipe-categories', { name, group });
+    setCustom(prev => [...prev, created]);
   };
 
   const deleteCategory = async (id: string) => {
-    const res = await fetch(`${API_BASE}/api/recipe-categories/${id}`, { method: 'DELETE' });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erro ao excluir a categoria.');
+    await api.delete(`/api/recipe-categories/${id}`);
     setCustom(prev => prev.filter(c => c._id !== id));
   };
 

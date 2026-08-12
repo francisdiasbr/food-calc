@@ -15,7 +15,7 @@ import { FavoriteEntry, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
 import { TABS } from './constants';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 
 function App() {
   const navigate = useNavigate();
@@ -27,9 +27,8 @@ function App() {
   const [favoritesError, setFavoritesError] = useState('');
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/favorites`)
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((data: FavoriteEntry[]) => {
+    api.get<FavoriteEntry[]>('/api/favorites')
+      .then((data) => {
         const sorted = [...data].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
         setFavorites(sorted);
       })

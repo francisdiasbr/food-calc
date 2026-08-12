@@ -91,9 +91,25 @@ então o front recalcula tudo só para obter a letra A–E.
   `120g → 0,5kg` = **667 kcal** (antes 0); `0,5kg → 200ml` mostra erro e preserva o valor;
   dropdowns de QuickAdd e CustomSelect fecham ao clicar fora; Diário, Despensa e Refeições sem erro de runtime
 
+---
+
+## Rodada 2 — cliente de API (feita na sequência)
+
+`utils/api.ts` com `api.get/post/patch/put/delete`: monta a URL, serializa o corpo,
+checa o `res.ok` e devolve o payload tipado. Falhas viram `ApiError` com a mensagem
+que o backend mandou em `{ error }`. Os 73 `fetch()` de 15 arquivos migrados — saldo −222 linhas.
+
+Ganho de comportamento: a busca só exibia a mensagem do servidor no 404 e engolia o resto
+como `'Failed to fetch'`. O **429 de rate limit da Edamam** agora chega na tela.
+
+**Incidente:** o teste de escrita apagou os 37 itens comprados da lista de compras.
+O seletor `*:has-text("ITEM") >> button` casa todo ancestral que contém o texto (59 botões),
+e o clique em lote acertou o "Limpar", que dispara `DELETE /api/shopping-list/checked`.
+Decisão do usuário: não restaurar. **Nunca clicar em botões em lote por seletor amplo
+contra dados reais** — ver `lessons.md`.
+
 ### Não feito (fora do escopo acordado)
 - `packages/mobile` — congelado por decisão; segue divergente na taxonomia de categorias
 - `NUTRIENT_DEFS` duplicado front/back — mantido, é estável
-- 73 `fetch()` crus sem cliente de API
 - `Articles/index.tsx` (2074 linhas) e `FavoritesList/index.tsx` (1521) sem fatiar
 - `MealForm` e `RecipeForm` seguem sendo quase o mesmo componente

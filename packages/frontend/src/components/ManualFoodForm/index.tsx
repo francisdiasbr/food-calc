@@ -4,7 +4,7 @@ import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
@@ -87,26 +87,18 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
 
       const finalCategory = category || 'Não categorizado';
 
-      const saveRes = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          food: food.trim(),
-          quantity: quantity.trim(),
-          source: 'manual',
-          category: finalCategory,
-          brand: brand.trim() || undefined,
-          composition: composition.trim() || undefined,
-          foodImage: initialValues?.foodImage || undefined,
-          nutrients,
-          foodKey,
-          quantityKey,
-        }),
+      const saved = await api.post<FavoriteEntry>('/api/favorites', {
+        food: food.trim(),
+        quantity: quantity.trim(),
+        source: 'manual',
+        category: finalCategory,
+        brand: brand.trim() || undefined,
+        composition: composition.trim() || undefined,
+        foodImage: initialValues?.foodImage || undefined,
+        nutrients,
+        foodKey,
+        quantityKey,
       });
-
-      if (!saveRes.ok) throw new Error('Erro ao salvar alimento.');
-
-      const saved: FavoriteEntry = await saveRes.json();
 
       setToastVisible(true);
       setTimeout(() => {

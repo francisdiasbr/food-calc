@@ -13,7 +13,7 @@ import CategoryGrid from './CategoryGrid';
 import { UNCATEGORIZED } from './constants';
 import { useRecipeCategories } from './useRecipeCategories';
 import { Recipe } from './types';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { compressImage } from '../../utils/compressImage';
 
 
@@ -54,10 +54,8 @@ function RecipeForm() {
   useEffect(() => {
     const fetchRecipes = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/recipes`);
-        if (!res.ok) throw new Error('Failed to fetch');
-        const data = await res.json();
-        setRecipes(data.map((r: any) => ({ ...r, totalNutrients: withCurrentDv(r.totalNutrients || [], dvMap) })));
+        const data = await api.get<Recipe[]>('/api/recipes');
+        setRecipes(data.map(r => ({ ...r, totalNutrients: withCurrentDv(r.totalNutrients || [], dvMap) })));
       } catch {
         setError('Erro ao carregar receitas.');
       } finally {
@@ -65,17 +63,16 @@ function RecipeForm() {
       }
     };
     fetchRecipes();
-  }, [API_BASE]);
+  }, []);
 
   useEffect(() => {
     const fetchFavorites = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/favorites`);
-        if (res.ok) setFavorites(await res.json());
+        setFavorites(await api.get<FavoriteEntry[]>('/api/favorites'));
       } catch { /* ignore */ }
     };
     fetchFavorites();
-  }, [API_BASE]);
+  }, []);
 
   useClickOutside(dropdownRef, () => setShowDropdown(false), showDropdown);
 
@@ -222,22 +219,10 @@ function RecipeForm() {
     setSaving(true);
     try {
       if (editingRecipe) {
-        const res = await fetch(`${API_BASE}/api/recipes/${editingRecipe._id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('Failed to save');
-        const saved: Recipe = await res.json();
+        const saved = await api.patch<Recipe>(`/api/recipes/${editingRecipe._id}`, payload);
         setRecipes(prev => prev.map(r => r._id === saved._id ? saved : r));
       } else {
-        const res = await fetch(`${API_BASE}/api/recipes`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('Failed to save');
-        const saved: Recipe = await res.json();
+        const saved = await api.post<Recipe>('/api/recipes', payload);
         setRecipes(prev => [saved, ...prev]);
       }
       closeModal();
@@ -252,7 +237,7 @@ function RecipeForm() {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${API_BASE}/api/recipes/${id}`, { method: 'DELETE' });
+      await api.delete(`/api/recipes/${id}`);
       setRecipes(prev => prev.filter(r => r._id !== id));
       setExpandedIds(prev => {
         const next = new Set(prev);
@@ -277,11 +262,7 @@ function RecipeForm() {
     setRecipes(prev => prev.map(r => r._id === id ? { ...r, category: newCategory } : r));
     setCategoryDropdown(null);
     try {
-      await fetch(`${API_BASE}/api/recipes/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category: newCategory }),
-      });
+      await api.patch(`/api/recipes/${id}`, { category: newCategory });
     } catch { /* silently fail */ }
   };
 

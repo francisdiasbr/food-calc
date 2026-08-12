@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { useClickOutside } from '../../hooks/useClickOutside';
 
 const STOCK_CATEGORIES = [
@@ -64,15 +64,14 @@ function StockList() {
 
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/stock`)
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((data: StockItem[]) => {
+    api.get<StockItem[]>('/api/stock')
+      .then((data) => {
         setItems(data);
         setCollapsedCats(new Set(data.map(i => i.category || 'Outros')));
       })
       .catch(() => setError('Erro ao carregar a despensa.'))
       .finally(() => setLoading(false));
-  }, [API_BASE]);
+  }, []);
 
   useClickOutside(dropdownRef, () => setCategoryDropdownId(null), categoryDropdownId !== null);
 
@@ -81,19 +80,13 @@ function StockList() {
     if (!addName.trim() || !addQty.trim()) return;
     setAdding(true);
     try {
-      const res = await fetch(`${API_BASE}/api/stock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: addName.trim(),
-          quantity: addQty.trim(),
-          category: addCategory || undefined,
-          purchaseDate: addPurchaseDate || undefined,
-          expiryDate: addExpiryDate || undefined,
-        }),
+      const saved = await api.post<StockItem>('/api/stock', {
+        name: addName.trim(),
+        quantity: addQty.trim(),
+        category: addCategory || undefined,
+        purchaseDate: addPurchaseDate || undefined,
+        expiryDate: addExpiryDate || undefined,
       });
-      if (!res.ok) throw new Error();
-      const saved: StockItem = await res.json();
       setItems(prev => [...prev, saved].sort((a, b) => {
         const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
         return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
@@ -112,13 +105,7 @@ function StockList() {
 
   const patchItem = async (id: string, update: Partial<StockItem>) => {
     try {
-      const res = await fetch(`${API_BASE}/api/stock/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(update),
-      });
-      if (!res.ok) throw new Error();
-      const saved: StockItem = await res.json();
+      const saved = await api.patch<StockItem>(`/api/stock/${id}`, update);
       setItems(prev => prev.map(i => i._id === id ? saved : i).sort((a, b) => {
         const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
         return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
@@ -130,7 +117,7 @@ function StockList() {
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`${API_BASE}/api/stock/${id}`, { method: 'DELETE' });
+      await api.delete(`/api/stock/${id}`);
       setItems(prev => prev.filter(i => i._id !== id));
     } catch {
       setError('Erro ao remover item.');

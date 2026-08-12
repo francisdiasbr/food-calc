@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, Legend, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { Nutrient } from '../../types';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { SuggestionItem } from '../../utils/foodSuggestions';
 import { useDvMap } from '../../dv/DvContext';
 import { PERIOD_LABELS, Period, periodForHour } from '../DailyTracker/constants';
@@ -67,9 +67,7 @@ function Home() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals/summary?from=${from}&to=${to}`);
-      if (!res.ok) throw new Error('Failed to fetch');
-      setSummary(await res.json());
+      setSummary(await api.get(`/api/daily-meals/summary?from=${from}&to=${to}`));
       setError('');
     } catch {
       setError('Erro ao carregar o resumo nutricional.');
@@ -83,8 +81,7 @@ function Home() {
   useEffect(() => {
     const loadToday = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/daily-meals?date=${todayISO()}`);
-        if (res.ok) setEntries(await res.json());
+        setEntries(await api.get(`/api/daily-meals?date=${todayISO()}`));
       } catch { /* ignore */ } finally {
         setLoading(false);
       }
@@ -104,23 +101,16 @@ function Home() {
     if (item.nutrients.length === 0) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          date: todayISO(),
-          period: periodForHour(new Date().getHours()),
-          food: item.name,
-          quantity: item.quantity,
-          source: item.type,
-          nutrients: item.nutrients,
-        }),
+      const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
+        date: todayISO(),
+        period: periodForHour(new Date().getHours()),
+        food: item.name,
+        quantity: item.quantity,
+        source: item.type,
+        nutrients: item.nutrients,
       });
-      if (res.ok) {
-        const saved: DailyMealEntry = await res.json();
-        setEntries(prev => [...prev, saved]);
-        await fetchSummary();
-      }
+      setEntries(prev => [...prev, saved]);
+      await fetchSummary();
     } catch { /* ignore */ } finally {
       setSaving(false);
     }
@@ -128,11 +118,9 @@ function Home() {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/daily-meals/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setEntries(prev => prev.filter(e => e._id !== id));
-        await fetchSummary();
-      }
+      await api.delete(`/api/daily-meals/${id}`);
+      setEntries(prev => prev.filter(e => e._id !== id));
+      await fetchSummary();
     } catch { /* ignore */ }
   };
 

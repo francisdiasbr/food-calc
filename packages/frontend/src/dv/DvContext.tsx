@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { API_BASE } from '../utils/apiBase';
+import { api } from '../utils/api';
 import { Profile, computeDvMap, DEFAULT_DV_MAP } from '../utils/dvTargets';
 
 interface DvContextValue {
@@ -18,20 +18,13 @@ export function DvProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/profile`)
-      .then(res => (res.ok ? res.json() : null))
+    api.get<Profile | null>('/api/profile')
       .then(data => { if (data) setProfile(data); })
       .catch(() => { /* sem perfil, segue nos valores padrão */ });
   }, []);
 
   const saveProfile = useCallback(async (next: Profile) => {
-    const res = await fetch(`${API_BASE}/api/profile`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(next),
-    });
-    if (!res.ok) throw new Error('Failed to save profile');
-    setProfile(await res.json());
+    setProfile(await api.put<Profile>('/api/profile', next));
   }, []);
 
   return (

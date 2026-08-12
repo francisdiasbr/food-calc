@@ -35,6 +35,30 @@ mal nomeado `API_BASE`.
 **Regra:** ao terminar uma extração, contar as ocorrências do padrão antigo no repo inteiro
 e exigir zero. A origem da extração é o call site mais fácil de esquecer.
 
+## Nunca clicar em botões em lote por seletor amplo contra dados reais
+
+**Custo:** apaguei 37 itens da lista de compras do usuário (ago/2026).
+
+Para remover um item de teste que eu tinha criado, escrevi:
+
+```python
+botoes = page.locator(f'*:has-text("{ITEM}") >> button').all()
+for b in reversed(botoes):
+    b.click()   # até o item sumir
+```
+
+`*:has-text(...)` casa **todo elemento ancestral** que contém aquele texto — o container
+da lista, o main, o body. Resultado: 59 botões, não 1. O loop clicou em vários até acertar
+o **"Limpar"**, que dispara `DELETE /api/shopping-list/checked` e apagou todos os comprados.
+
+**Regras:**
+1. Restringir o seletor à linha do item (`li:has-text(...)` — a tag concreta, nunca `*`),
+   e conferir quantos elementos casaram antes de clicar.
+2. Nunca iterar clicando em botões desconhecidos "até dar certo". Se o seletor não é preciso,
+   o teste está errado — não insistir com força bruta.
+3. Testes de escrita contra o banco de produção: preferir criar E remover via API, onde o alvo
+   é um `_id` específico, em vez de dirigir a UI.
+
 ## Verificar na UI, não só no typecheck
 
 O bug do `QtySelect` (`onMenuClose` disparando antes de `onChange`, fazendo todo cancelamento

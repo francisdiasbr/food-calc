@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
 import { VITAMIN_KEYS, MINERAL_KEYS } from './constants';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 
 const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {
@@ -65,12 +65,11 @@ function HistoryChart() {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/daily-meals/summary?days=7`);
-        if (res.ok) setHistoryData(await res.json());
+        setHistoryData(await api.get('/api/daily-meals/summary?days=7'));
       } catch { /* ignore */ }
     };
     fetchHistory();
-  }, [API_BASE]);
+  }, []);
 
   if (historyData.length <= 1) {
     return (

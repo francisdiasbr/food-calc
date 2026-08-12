@@ -9,7 +9,7 @@ import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
-import { API_BASE } from '../../utils/apiBase';
+import { api } from '../../utils/api';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
 
@@ -374,20 +374,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       const body: Record<string, string> = { food: foodText };
       if (quantity) body.quantity = quantity;
 
-      const response = await fetch(`${API_BASE}/api/calories`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          const data = await response.json();
-          throw new Error(data.error || 'Alimento não encontrado.');
-        }
-        throw new Error('Failed to fetch');
-      }
-      const data: NutritionResult = await response.json();
+      // O ApiError já carrega a mensagem do backend (404 de não encontrado,
+      // 429 de rate limit da Edamam), exibida pelo catch abaixo.
+      const data = await api.post<NutritionResult>('/api/calories', body);
       setSearchResult(data);
       setSearchCustomQty(data.quantity);
       setSearchCustomName(data.food);
@@ -426,40 +415,28 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     try {
       if (searchResult.favorited) {
         // Unfavorite: delete and remove from list
-        await fetch(`${API_BASE}/api/favorites`, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey }),
-        });
+        await api.delete('/api/favorites', { foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey });
         setSearchResult({ ...searchResult, favorited: false });
         setFavorites(prev => prev.filter(f =>
           !(f.foodKey === searchResult.foodKey && f.quantityKey === searchResult.quantityKey)
         ));
       } else {
-        const saveRes = await fetch(`${API_BASE}/api/favorites`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            food: searchResult.food,
-            quantity: searchResult.quantity,
-            source: searchResult.source,
-            category: 'Não categorizado',
-            nutrients: searchResult.nutrients,
-            foodKey: searchResult.foodKey,
-            quantityKey: searchResult.quantityKey,
-          }),
+        const saved = await api.post<FavoriteEntry>('/api/favorites', {
+          food: searchResult.food,
+          quantity: searchResult.quantity,
+          source: searchResult.source,
+          category: 'Não categorizado',
+          nutrients: searchResult.nutrients,
+          foodKey: searchResult.foodKey,
+          quantityKey: searchResult.quantityKey,
         });
-
-        if (saveRes.ok) {
-          const saved: FavoriteEntry = await saveRes.json();
-          setSearchResult({ ...searchResult, favorited: true });
-          setShowToast(true);
-          setFavorites(prev => {
-            const key = `${saved.foodKey}::${saved.quantityKey}`;
-            const without = prev.filter(f => composeKey(f) !== key);
-            return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-          });
-        }
+        setSearchResult({ ...searchResult, favorited: true });
+        setShowToast(true);
+        setFavorites(prev => {
+          const key = `${saved.foodKey}::${saved.quantityKey}`;
+          const without = prev.filter(f => composeKey(f) !== key);
+          return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
+        });
       }
     } catch {
       // silently fail
@@ -485,16 +462,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setRemovingIds(prev => new Set(prev).add(key));
 
     try {
-      const response = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
-      });
-
-      if (response.ok) {
-        setFavorites(prev => prev.filter(f => composeKey(f) !== key));
-        if (selectedKey === key) setSelectedKey(null);
-      }
+      await api.delete('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey });
+      setFavorites(prev => prev.filter(f => composeKey(f) !== key));
+      if (selectedKey === key) setSelectedKey(null);
     } catch {
       // silently fail
     } finally {
@@ -523,16 +493,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      const response = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, food: newName }),
-      });
-
-      if (response.ok) {
-        const key = composeKey(fav);
-        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, food: newName } : f));
-      }
+      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, food: newName });
+      const key = composeKey(fav);
+      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, food: newName } : f));
     } catch {
       // silently fail
     } finally {
@@ -556,16 +519,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      const response = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, brand: newBrand || null }),
-      });
-
-      if (response.ok) {
-        const k = composeKey(fav);
-        setFavorites(prev => prev.map(f => composeKey(f) === k ? { ...f, brand: newBrand || undefined } : f));
-      }
+      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, brand: newBrand || null });
+      const k = composeKey(fav);
+      setFavorites(prev => prev.map(f => composeKey(f) === k ? { ...f, brand: newBrand || undefined } : f));
     } catch {
       // silently fail
     } finally {
@@ -603,27 +559,19 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     const newQuantityKey = newQty.toLowerCase().replace(/\s+/g, '_');
 
     try {
-      await fetch(`${API_BASE}/api/favorites`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
-      });
+      await api.delete('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey });
 
-      await fetch(`${API_BASE}/api/favorites`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          food: fav.food,
-          foodKey: fav.foodKey,
-          quantity: newQty,
-          quantityKey: newQuantityKey,
-          source: fav.source,
-          category: fav.category,
-          brand: fav.brand,
-          image: fav.image,
-          foodImage: fav.foodImage,
-          nutrients: newNutrients,
-        }),
+      await api.post('/api/favorites', {
+        food: fav.food,
+        foodKey: fav.foodKey,
+        quantity: newQty,
+        quantityKey: newQuantityKey,
+        source: fav.source,
+        category: fav.category,
+        brand: fav.brand,
+        image: fav.image,
+        foodImage: fav.foodImage,
+        nutrients: newNutrients,
       });
 
       const newFav = { ...fav, quantity: newQty, quantityKey: newQuantityKey, nutrients: newNutrients };
@@ -643,15 +591,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setCategoryDropdownKey(null);
 
     try {
-      const response = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, category: newCategory }),
-      });
-
-      if (response.ok) {
-        setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category: newCategory } : f));
-      }
+      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, category: newCategory });
+      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category: newCategory } : f));
     } catch {
       // silently fail
     }
@@ -661,10 +602,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const handleNutrientSave = async (nutrients: Nutrient[], composition: string) => {
     const fav = favorites.find(f => composeKey(f) === selectedKey);
     if (!fav) return;
-    await fetch(`${API_BASE}/api/favorites`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients, composition: composition || undefined }),
+    await api.patch('/api/favorites', {
+      foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients, composition: composition || undefined,
     });
     setFavorites(prev => prev.map(f =>
       composeKey(f) === selectedKey ? { ...f, nutrients, composition: composition || undefined } : f
@@ -677,12 +616,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     if (!fav) return;
     setPropagating(true);
     try {
-      const res = await fetch(`${API_BASE}/api/favorites/propagate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey }),
-      });
-      const data = await res.json();
+      const data = await api.post<{ dailyMealsUpdated: number; recipesUpdated: number; mealsUpdated: number }>(
+        '/api/favorites/propagate',
+        { foodKey: fav.foodKey, quantityKey: fav.quantityKey },
+      );
       const parts = [];
       if (data.dailyMealsUpdated > 0) parts.push(`${data.dailyMealsUpdated} entrada${data.dailyMealsUpdated > 1 ? 's' : ''} no histórico`);
       if (data.recipesUpdated > 0) parts.push(`${data.recipesUpdated} receita${data.recipesUpdated > 1 ? 's' : ''}`);
@@ -714,31 +651,23 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     setAltQtySaving(true);
     try {
-      const saveRes = await fetch(`${API_BASE}/api/favorites`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          food: fav.food,
-          foodKey: fav.foodKey,
-          quantity: newQty,
-          quantityKey: newQuantityKey,
-          source: fav.source,
-          category: fav.category,
-          brand: fav.brand,
-          foodImage: fav.foodImage,
-          nutrients: newNutrients,
-        }),
+      const saved = await api.post<FavoriteEntry>('/api/favorites', {
+        food: fav.food,
+        foodKey: fav.foodKey,
+        quantity: newQty,
+        quantityKey: newQuantityKey,
+        source: fav.source,
+        category: fav.category,
+        brand: fav.brand,
+        foodImage: fav.foodImage,
+        nutrients: newNutrients,
       });
-
-      if (saveRes.ok) {
-        const saved: FavoriteEntry = await saveRes.json();
-        setFavorites(prev => {
-          const newKey = `${saved.foodKey}::${saved.quantityKey}`;
-          const without = prev.filter(f => composeKey(f) !== newKey);
-          return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-        });
-        setSelectedKey(`${saved.foodKey}::${saved.quantityKey}`);
-      }
+      setFavorites(prev => {
+        const newKey = `${saved.foodKey}::${saved.quantityKey}`;
+        const without = prev.filter(f => composeKey(f) !== newKey);
+        return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
+      });
+      setSelectedKey(`${saved.foodKey}::${saved.quantityKey}`);
     } catch {
       // silently fail
     } finally {
@@ -769,24 +698,16 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         reader.readAsDataURL(file);
       });
 
-      const uploadRes = await fetch(`${API_BASE}/api/parse-nutrition-label`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64, mimeType: file.type }),
+      const { id } = await api.post<{ id: string }>('/api/parse-nutrition-label', {
+        image: base64, mimeType: file.type,
       });
-
-      if (!uploadRes.ok) throw new Error('Erro ao enviar imagem.');
-
-      const { id } = await uploadRes.json();
       setPhotoPhase('result');
 
       // Poll until Claude Code submits the result (max 5min)
       const deadline = Date.now() + 300_000;
       const poll = async (): Promise<void> => {
         if (Date.now() > deadline) throw new Error('Tempo esgotado.');
-        const r = await fetch(`${API_BASE}/api/parse-nutrition-label/${id}/result`);
-        if (!r.ok) throw new Error('Erro ao buscar resultado.');
-        const data = await r.json();
+        const data = await api.get<any>(`/api/parse-nutrition-label/${id}/result`);
         if (data.status === 'pending') {
           await new Promise(resolve => setTimeout(resolve, 2000));
           return poll();
@@ -826,11 +747,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     });
 
     try {
-      await fetch(`${API_BASE}/api/favorites`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 }),
-      });
+      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 });
       const key = composeKey(fav);
       setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, foodImage: base64 } : f));
     } catch {
