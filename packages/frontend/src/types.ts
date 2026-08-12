@@ -25,11 +25,32 @@ export interface Nutrient {
   percent: number;
 }
 
+/** Um alimento com quantidade dentro de uma receita ou refeição. */
+export interface Ingredient {
+  food: string;
+  quantity: string;
+  calories: number;
+  nutrients: Nutrient[];
+}
+
+export interface Meal {
+  _id: string;
+  name: string;
+  ingredients: Ingredient[];
+  totalCalories?: number;
+  totalNutrients?: Nutrient[];
+  createdAt: string;
+}
+
 export interface NutritionResult {
   food: string;
   quantity: string;
   source?: 'edamam' | 'claude' | 'manual';
   nutrients: Nutrient[];
+  // Calculados no backend (routes/calories.ts) — o front apenas exibe.
+  // grade null/ausente = item in natura, pontuado por IND em vez de Nutri-Score.
+  nutriScore?: number;
+  nutriScoreGrade?: string | null;
   image?: string;
   favorited?: boolean;
   foodKey?: string;

@@ -1,4 +1,4 @@
-import { Nutrient } from '../types';
+import { FavoriteEntry, Nutrient } from '../types';
 import { API_BASE } from './apiBase';
 
 export interface SuggestionItem {
@@ -6,13 +6,6 @@ export interface SuggestionItem {
   name: string;
   quantity: string;
   type: 'alimento' | 'refeição' | 'receita';
-  nutrients: Nutrient[];
-}
-
-interface Favorite {
-  _id: string;
-  food: string;
-  quantity: string;
   nutrients: Nutrient[];
 }
 
@@ -42,7 +35,7 @@ export async function fetchFoodSuggestions(): Promise<SuggestionItem[]> {
     ]);
 
     if (favRes.ok) {
-      const favs: Favorite[] = await favRes.json();
+      const favs: FavoriteEntry[] = await favRes.json();
       for (const f of favs) {
         items.push({ id: `fav-${f._id}`, name: f.food, quantity: f.quantity, type: 'alimento', nutrients: f.nutrients });
       }

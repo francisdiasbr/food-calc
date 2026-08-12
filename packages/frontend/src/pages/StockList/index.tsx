@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { API_BASE } from '../../utils/apiBase';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 const STOCK_CATEGORIES = [
   'Especiarias', 'Grãos/Cereais', 'Proteínas',
@@ -73,16 +74,7 @@ function StockList() {
       .finally(() => setLoading(false));
   }, [API_BASE]);
 
-  useEffect(() => {
-    if (!categoryDropdownId) return;
-    const handleClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setCategoryDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [categoryDropdownId]);
+  useClickOutside(dropdownRef, () => setCategoryDropdownId(null), categoryDropdownId !== null);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();

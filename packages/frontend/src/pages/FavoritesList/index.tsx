@@ -3,7 +3,6 @@ import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
-import { calculateScore } from '../../utils/nutriScore';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import ManualFoodForm from '../../components/ManualFoodForm';
 import NutrientTable from '../../components/NutrientTable/index';
@@ -11,6 +10,8 @@ import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
 import { API_BASE } from '../../utils/apiBase';
+import { useClickOutside } from '../../hooks/useClickOutside';
+import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
 
 const allGroupedCats = new Set(CATEGORY_GROUPS.flatMap(g => g.categories));
 
@@ -354,17 +355,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     return () => document.removeEventListener('click', handleClick);
   }, [categoryDropdownKey]);
 
-  // Close mobile category dropdown on outside click
-  useEffect(() => {
-    if (!mobileCatOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (mobileCatRef.current && !mobileCatRef.current.contains(e.target as Node)) {
-        setMobileCatOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [mobileCatOpen]);
+  useClickOutside(mobileCatRef, () => setMobileCatOpen(false), mobileCatOpen);
 
   const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
 
@@ -588,27 +579,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setEditQtyValue(fav.quantity);
   };
 
-  const parseQty = (s: string): { API_BASE: number; type: 'weight' | 'volume' | 'count' } | null => {
-    const n = s.replace(',', '.').toLowerCase().trim();
-    const kg  = n.match(/(\d+(?:\.\d+)?)\s*kg/);        if (kg)  return { API_BASE: parseFloat(kg[1])  * 1000, type: 'weight' };
-    const g   = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/); if (g) return { API_BASE: parseFloat(g[1]),         type: 'weight' };
-    const mg  = n.match(/(\d+(?:\.\d+)?)\s*mg/);        if (mg)  return { API_BASE: parseFloat(mg[1])  / 1000, type: 'weight' };
-    const l   = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/); if (l) return { API_BASE: parseFloat(l[1]) * 1000, type: 'volume' };
-    const cl  = n.match(/(\d+(?:\.\d+)?)\s*cl/);        if (cl)  return { API_BASE: parseFloat(cl[1])  * 10,   type: 'volume' };
-    const ml  = n.match(/(\d+(?:\.\d+)?)\s*ml/);        if (ml)  return { API_BASE: parseFloat(ml[1]),          type: 'volume' };
-    const num = n.match(/(\d+(?:\.\d+)?)/);              if (num) return { API_BASE: parseFloat(num[1]),         type: 'count'  };
-    return null;
-  };
-
-  const calcRatio = (oldQty: string, newQty: string): number | 'incompatible' | null => {
-    const old = parseQty(oldQty);
-    const next = parseQty(newQty);
-    if (!old || !next) return null;
-    if (old.type !== next.type) return 'incompatible';
-    if (old.API_BASE === 0) return null;
-    return next.API_BASE / old.API_BASE;
-  };
-
   const handleQuantitySubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
     e?.preventDefault();
     e?.stopPropagation();
@@ -620,20 +590,13 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     const ratio = calcRatio(fav.quantity, newQty);
     if (ratio === 'incompatible') {
-      const oldType = parseQty(fav.quantity)?.type;
-      const newType = parseQty(newQty)?.type;
-      const typeLabel: Record<string, string> = { weight: 'peso (g/kg)', volume: 'volume (ml/l)', count: 'contagem' };
-      setQtyError(`Unidades incompatíveis: "${fav.quantity}" é ${typeLabel[oldType!] ?? oldType} e "${newQty}" é ${typeLabel[newType!] ?? newType}. Use a mesma unidade.`);
+      setQtyError(incompatibleQuantityMessage(fav.quantity, newQty));
       return;
     }
     setQtyError(null);
 
     const newNutrients = ratio
-      ? fav.nutrients.map(n => ({
-          ...n,
-          value: parseFloat((n.value * ratio).toFixed(2)),
-          percent: n.dv > 0 ? Math.round((n.value * ratio / n.dv) * 100) : 0,
-        }))
+      ? scaleNutrients(fav.nutrients, ratio)
       : fav.nutrients;
 
     const oldKey = composeKey(fav);
@@ -738,20 +701,13 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     const ratio = calcRatio(fav.quantity, newQty);
     if (ratio === 'incompatible') {
-      const oldType = parseQty(fav.quantity)?.type;
-      const newType = parseQty(newQty)?.type;
-      const typeLabel: Record<string, string> = { weight: 'peso (g/kg)', volume: 'volume (ml/l)', count: 'contagem' };
-      setQtyError(`Unidades incompatíveis: "${fav.quantity}" é ${typeLabel[oldType!] ?? oldType} e "${newQty}" é ${typeLabel[newType!] ?? newType}. Use a mesma unidade.`);
+      setQtyError(incompatibleQuantityMessage(fav.quantity, newQty));
       return;
     }
     setQtyError(null);
 
     const newNutrients = ratio
-      ? fav.nutrients.map(n => ({
-          ...n,
-          value: parseFloat((n.value * ratio).toFixed(2)),
-          percent: n.dv > 0 ? Math.round((n.value * ratio / n.dv) * 100) : 0,
-        }))
+      ? scaleNutrients(fav.nutrients, ratio)
       : fav.nutrients;
 
     const newQuantityKey = newQty.toLowerCase().replace(/\s+/g, '_');
@@ -932,7 +888,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
       {searchResult && (() => {
         const caloriesNutrient = getNutrient(searchResult, 'calories');
-        const searchComputed = calculateScore(searchResult.nutrients, undefined, searchResult.quantity);
+        const searchComputed = {
+          nutriScore: searchResult.nutriScore ?? 0,
+          nutriScoreGrade: searchResult.nutriScoreGrade ?? null,
+        };
 
         return (
           <NL.ResultContainer>
@@ -1278,9 +1237,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                   const key = composeKey(fav);
                   const isSelected = selectedKey === key;
                   const calories = fav.nutrients.find(n => n.key === 'calories');
-                  const computed = fav.nutriScoreGrade !== undefined
-                    ? { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade }
-                    : calculateScore(fav.nutrients, fav.category, fav.quantity);
+                  const computed = { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade ?? null };
                   return (
                     <S.FavoriteRow key={key}>
                       <S.FavoriteHeader onClick={() => selectItem(fav)} $selected={isSelected}>
@@ -1321,9 +1278,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
               const key = composeKey(selectedFav);
               const calories = selectedFav.nutrients.find(n => n.key === 'calories');
-              const detailComputed = selectedFav.nutriScoreGrade !== undefined
-                ? { nutriScore: selectedFav.nutriScore ?? 0, nutriScoreGrade: selectedFav.nutriScoreGrade }
-                : calculateScore(selectedFav.nutrients, selectedFav.category, selectedFav.quantity);
+              const detailComputed = {
+                nutriScore: selectedFav.nutriScore ?? 0,
+                nutriScoreGrade: selectedFav.nutriScoreGrade ?? null,
+              };
 
               return (
                 <>

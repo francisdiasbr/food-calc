@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Nutrient, withCurrentDv } from '../../types';
+import { FavoriteEntry, Ingredient, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
+import { useClickOutside } from '../../hooks/useClickOutside';
+import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
+import { sumNutrients } from '../../utils/nutrients';
 import QtySelect from '../../components/QtySelect/index.js';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
@@ -9,29 +12,10 @@ import * as S from './styles';
 import CategoryGrid from './CategoryGrid';
 import { UNCATEGORIZED } from './constants';
 import { useRecipeCategories } from './useRecipeCategories';
-import { Favorite, Ingredient, Recipe } from './types';
+import { Recipe } from './types';
 import { API_BASE } from '../../utils/apiBase';
 import { compressImage } from '../../utils/compressImage';
 
-
-function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
-  const map = new Map<string, Nutrient>();
-  for (const nutrients of allNutrients) {
-    for (const n of nutrients) {
-      const existing = map.get(n.key);
-      const dv = dvMap[n.key] ?? 0;
-      if (existing) {
-        const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, dv, percent });
-      } else {
-        const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
-        map.set(n.key, { ...n, dv, percent });
-      }
-    }
-  }
-  return Array.from(map.values());
-}
 
 function RecipeForm() {
   const dvMap = useDvMap();
@@ -58,8 +42,9 @@ function RecipeForm() {
 
   const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
+  const [qtyError, setQtyError] = useState<string | null>(null);
 
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -92,16 +77,7 @@ function RecipeForm() {
     fetchFavorites();
   }, [API_BASE]);
 
-  useEffect(() => {
-    if (!showDropdown) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showDropdown]);
+  useClickOutside(dropdownRef, () => setShowDropdown(false), showDropdown);
 
   useEffect(() => {
     if (!categoryDropdown) return;
@@ -128,27 +104,23 @@ function RecipeForm() {
   const handleQtySubmit = (index: number, override?: string) => {
     const ing = ingredients[index];
     const newQty = override ?? editQtyValue;
-    const oldMatch = ing.quantity.match(/(\d+(?:\.\d+)?)/);
-    const newMatch = newQty.match(/(\d+(?:\.\d+)?)/);
-    if (!oldMatch || !newMatch) { setEditingQtyIndex(null); return; }
-    const oldNum = parseFloat(oldMatch[1]);
-    const newNum = parseFloat(newMatch[1]);
-    if (oldNum === 0 || newNum === oldNum) { setEditingQtyIndex(null); return; }
-    const ratio = newNum / oldNum;
-    setIngredients(prev => prev.map((item, i) => {
-      if (i !== index) return item;
-      return {
-        ...item,
-        quantity: newQty,
-        calories: item.calories * ratio,
-        nutrients: item.nutrients.map(n => {
-          const value = parseFloat((n.value * ratio).toFixed(2));
-          const dv = dvMap[n.key] ?? 0;
-          const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
-          return { ...n, value, dv, percent };
-        }),
-      };
-    }));
+    const ratio = calcRatio(ing.quantity, newQty);
+    if (ratio === 'incompatible') {
+      setQtyError(incompatibleQuantityMessage(ing.quantity, newQty));
+      return;
+    }
+    setQtyError(null);
+    if (ratio === null || ratio === 1) { setEditingQtyIndex(null); return; }
+    setIngredients(prev => prev.map((item, i) => (
+      i === index
+        ? {
+            ...item,
+            quantity: newQty,
+            calories: item.calories * ratio,
+            nutrients: scaleNutrients(item.nutrients, ratio, dvMap),
+          }
+        : item
+    )));
     setEditingQtyIndex(null);
   };
 
@@ -205,7 +177,7 @@ function RecipeForm() {
     return favorites.filter(f => f.food.toLowerCase().includes(q));
   };
 
-  const addFavorite = (fav: Favorite) => {
+  const addFavorite = (fav: FavoriteEntry) => {
     const cal = fav.nutrients?.find(n => n.key === 'calories');
     setIngredients(prev => [...prev, {
       food: fav.food,
@@ -374,13 +346,14 @@ function RecipeForm() {
                     <QtySelect
                       quantity={ing.quantity}
                       onSelect={(qty) => handleQtySubmit(i, qty)}
-                      onCancel={() => setEditingQtyIndex(null)}
+                      onCancel={() => { setEditingQtyIndex(null); setQtyError(null); }}
                     />
                   ) : (
-                    <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); }}>
+                    <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setEditQtyValue(ing.quantity); setQtyError(null); }}>
                       {ing.quantity}
                     </S.SelectedItemQty>
                   )}
+                  {editingQtyIndex === i && qtyError && <S.ErrorText>{qtyError}</S.ErrorText>}
                   <S.IngredientCalorieBadge>{Math.round(ing.calories)} kcal</S.IngredientCalorieBadge>
                 </S.SelectedItemInfo>
                 <S.RemoveButton type="button" onClick={() => removeIngredient(i)} title="Remover">

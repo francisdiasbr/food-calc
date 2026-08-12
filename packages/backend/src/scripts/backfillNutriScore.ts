@@ -1,5 +1,7 @@
+import path from 'path';
 import dotenv from 'dotenv';
-dotenv.config({ path: 'packages/backend/.env' });
+// Resolve pelo próprio arquivo para funcionar tanto da raiz quanto de packages/backend
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 import mongoose from 'mongoose';
 import { FavoriteFood } from '../models/FavoriteFood.js';

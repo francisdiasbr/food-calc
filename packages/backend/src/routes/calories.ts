@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { getNutritionFromEdamam, lastFailReason } from '../services/edamamApi.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { NutritionCache } from '../models/NutritionCache.js';
-import { calculateNutriScore } from '../utils/nutriScore.js';
+import { calculateScore } from '../utils/nutriScore.js';
 
 const router = Router();
 
@@ -28,12 +28,18 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
       const favorite = await FavoriteFood.findOne({ foodKey, quantityKey });
       if (favorite) {
         console.log(`[Calories] Fonte: cache (favorito) para "${food}"`);
+        // O favorito é a única fonte que conhece a categoria — usa o score gravado
+        // quando existe, senão recalcula com a categoria em mãos.
+        const score = favorite.nutriScore != null
+          ? { nutriScore: favorite.nutriScore, nutriScoreGrade: favorite.nutriScoreGrade ?? null }
+          : calculateScore(favorite.nutrients, favorite.category, favorite.quantity);
         return res.json({
           food: favorite.food,
           quantity: favorite.quantity,
           source: favorite.source,
           nutrients: favorite.nutrients,
-          nutriScore: favorite.nutriScore ?? calculateNutriScore(favorite.nutrients),
+          nutriScore: score.nutriScore,
+          nutriScoreGrade: score.nutriScoreGrade ?? null,
           favorited: true,
           foodKey,
           quantityKey,
@@ -48,7 +54,8 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
           quantity: cached.quantity,
           source: cached.source,
           nutrients: cached.nutrients,
-          nutriScore: calculateNutriScore(cached.nutrients),
+          // Cache não guarda categoria — cai no IND, mesmo comportamento de antes
+          ...calculateScore(cached.nutrients),
           favorited: false,
           foodKey,
           quantityKey,
@@ -85,7 +92,7 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
       } catch {
         // cache save failed, non-blocking
       }
-      return res.json({ ...edamamResult, nutriScore: calculateNutriScore(edamamResult.nutrients), favorited: false, foodKey, quantityKey });
+      return res.json({ ...edamamResult, ...calculateScore(edamamResult.nutrients), favorited: false, foodKey, quantityKey });
     }
 
     // Edamam não encontrou — retorna erro com motivo adequado

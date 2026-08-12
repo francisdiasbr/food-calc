@@ -1,18 +1,4 @@
-import { Nutrient } from '../../types';
-
-export interface Ingredient {
-  food: string;
-  quantity: string;
-  calories: number;
-  nutrients: Nutrient[];
-}
-
-export interface Favorite {
-  _id: string;
-  food: string;
-  quantity: string;
-  nutrients: Nutrient[];
-}
+import { Ingredient, Nutrient } from '../../types';
 
 export interface Recipe {
   _id: string;

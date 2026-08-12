@@ -3,6 +3,7 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
 import { API_BASE } from '../../utils/apiBase';
+import { FavoriteEntry } from '../../types';
 
 
 interface ShoppingItem {
@@ -12,11 +13,6 @@ interface ShoppingItem {
   category: string;
   checked: boolean;
   createdAt: string;
-}
-
-interface FavoriteEntry {
-  food: string;
-  category?: string;
 }
 
 function normalize(s: string) {

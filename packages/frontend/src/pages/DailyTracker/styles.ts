@@ -359,6 +359,13 @@ export const EntryQtyForm = styled.form`
   flex-shrink: 0;
 `;
 
+export const EntryQtyError = styled.span`
+  color: #c62828;
+  flex-basis: 100%;
+  font-size: 12px;
+  margin-top: 4px;
+`;
+
 export const EntryQtySelect = styled.select`
   background: white;
   border: 1px solid #EFBDCA;

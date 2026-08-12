@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import styled from 'styled-components';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 const Wrapper = styled.div`
   position: relative;
@@ -73,16 +74,7 @@ export default function CustomSelect({ value, onChange, options, placeholder = '
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
+  useClickOutside(wrapperRef, () => setOpen(false), open);
 
   const selectedLabel = options.find(o => o.value === value)?.label ?? placeholder;
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
 import * as S from './styles';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 interface QuickAddProps {
   onSelect: (item: SuggestionItem) => void;
@@ -18,14 +19,7 @@ function QuickAdd({ onSelect, saving }: QuickAddProps) {
     fetchFoodSuggestions().then(setSuggestions);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
+  useClickOutside(wrapperRef, () => setOpen(false), open);
 
   const filtered = (() => {
     const q = query.trim().toLowerCase();

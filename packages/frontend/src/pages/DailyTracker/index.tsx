@@ -3,6 +3,8 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Ca
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import { useDvMap } from '../../dv/DvContext';
+import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
+import { sumNutrients } from '../../utils/nutrients';
 import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
@@ -31,26 +33,6 @@ const formatValue = (n: Nutrient) => {
   if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
   return `${Math.round(n.value)} ${n.unit}`;
 };
-
-function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, number>): Nutrient[] {
-  const map = new Map<string, Nutrient>();
-  for (const nutrients of allNutrients) {
-    for (const n of nutrients) {
-      const existing = map.get(n.key);
-      if (existing) {
-        const value = parseFloat((existing.value + n.value).toFixed(2));
-        const dv = dvMap[n.key] ?? 0;
-        const percent = dv > 0 ? Math.round((value / dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, dv, percent });
-      } else {
-        const dv = dvMap[n.key] ?? 0;
-        const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
-        map.set(n.key, { ...n, dv, percent });
-      }
-    }
-  }
-  return Array.from(map.values());
-}
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -93,6 +75,7 @@ function DailyTracker() {
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [chartMode, setChartMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
+  const [qtyError, setQtyError] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
   const dropdownRefs = useRef<Map<Period, HTMLDivElement>>(new Map());
 
@@ -240,11 +223,6 @@ function DailyTracker() {
     } catch { /* ignore */ }
   };
 
-  const parseNumber = (s: string): number | null => {
-    const match = s.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
-    return match ? parseFloat(match[1]) : null;
-  };
-
   const handleQtySubmit = async (entry: DailyMealEntry, override?: string) => {
     const newQty = (override ?? editQtyValue).trim();
     if (!newQty || newQty === entry.quantity) {
@@ -252,17 +230,14 @@ function DailyTracker() {
       return;
     }
 
-    const oldNum = parseNumber(entry.quantity);
-    const newNum = parseNumber(newQty);
-    const ratio = oldNum && newNum ? newNum / oldNum : null;
+    const ratio = calcRatio(entry.quantity, newQty);
+    if (ratio === 'incompatible') {
+      setQtyError(incompatibleQuantityMessage(entry.quantity, newQty));
+      return;
+    }
+    setQtyError(null);
 
-    const newNutrients = ratio
-      ? entry.nutrients.map(n => ({
-          ...n,
-          value: parseFloat((n.value * ratio).toFixed(2)),
-          percent: n.dv > 0 ? Math.round(((n.value * ratio) / n.dv) * 100) : 0,
-        }))
-      : entry.nutrients;
+    const newNutrients = ratio ? scaleNutrients(entry.nutrients, ratio) : entry.nutrients;
 
     try {
       const res = await fetch(`${API_BASE}/api/daily-meals/${entry._id}`, {
@@ -568,12 +543,13 @@ function DailyTracker() {
                           <QtySelect
                             quantity={entry.quantity}
                             onSelect={(qty) => handleQtySubmit(entry, qty)}
-                            onCancel={() => setEditingQtyId(null)}
+                            onCancel={() => { setEditingQtyId(null); setQtyError(null); }}
                           />
+                          {qtyError && <S.EntryQtyError>{qtyError}</S.EntryQtyError>}
                         </S.EntryQtyForm>
                       ) : (
                         <S.EntryQty
-                          onClick={(e) => { e.stopPropagation(); setEditingQtyId(entry._id); setEditQtyValue(entry.quantity); }}
+                          onClick={(e) => { e.stopPropagation(); setEditingQtyId(entry._id); setEditQtyValue(entry.quantity); setQtyError(null); }}
                           title="Clique para editar quantidade"
                         >
                           {entry.quantity} &#9998;

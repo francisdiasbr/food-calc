@@ -83,8 +83,13 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
     else onCancel();
   }
 
+  // O react-select emite onMenuClose ANTES de onChange, então selectedRef ainda
+  // é false aqui quando o usuário escolheu uma opção. Adia a decisão para depois
+  // do onChange do mesmo evento — senão todo cancelamento atropela a seleção.
   function handleMenuClose() {
-    if (!selectedRef.current) onCancel();
+    setTimeout(() => {
+      if (!selectedRef.current) onCancel();
+    }, 0);
   }
 
   return (

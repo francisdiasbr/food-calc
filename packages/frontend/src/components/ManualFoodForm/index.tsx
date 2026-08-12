@@ -1,23 +1,10 @@
 import { useState } from 'react';
-import { Nutrient } from '../../types';
+import { FavoriteEntry, Nutrient } from '../../types';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
 import { API_BASE } from '../../utils/apiBase';
-
-interface FavoriteEntry {
-  _id: string;
-  foodKey: string;
-  quantityKey: string;
-  food: string;
-  quantity: string;
-  source?: string;
-  category?: string;
-  image?: string;
-  foodImage?: string;
-  nutrients: Nutrient[];
-}
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
