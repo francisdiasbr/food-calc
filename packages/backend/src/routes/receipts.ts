@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { parse } from 'node-html-parser';
-import { Receipt } from '../models/Receipt.js';
+import { PAYMENT_METHODS, Receipt } from '../models/Receipt.js';
 import { ChaveInfo, extractChave, formatCnpj, parseChave } from '../utils/nfeKey.js';
 
 const router = Router();
@@ -742,8 +742,8 @@ router.post('/', async (req: Request, res: Response) => {
 // PATCH /api/receipts/:id — update paymentMethod
 router.patch('/:id', async (req: Request, res: Response) => {
   const { paymentMethod } = req.body;
-  if (!['va', 'pix', ''].includes(paymentMethod)) {
-    res.status(400).json({ error: 'paymentMethod must be "va", "pix", or ""' });
+  if (!PAYMENT_METHODS.includes(paymentMethod)) {
+    res.status(400).json({ error: `paymentMethod must be one of: ${PAYMENT_METHODS.map(m => `"${m}"`).join(', ')}` });
     return;
   }
   try {

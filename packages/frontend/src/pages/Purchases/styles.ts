@@ -1145,3 +1145,73 @@ export const CompareDiffRow = styled.div<{ $positive?: boolean }>`
   margin-top: 8px;
   text-align: right;
 `;
+
+/* ─── Monthly expenses chart ─── */
+
+export const ChartCard = styled.div`
+  background: #fff;
+  border: 1.5px solid #DDD5EA;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px 12px;
+
+  .recharts-responsive-container,
+  .recharts-wrapper,
+  .recharts-surface {
+    outline: none;
+  }
+`;
+
+export const ChartHeader = styled.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+`;
+
+export const ChartTitle = styled.h3`
+  color: #1e293b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+`;
+
+export const ChartSubtitle = styled.span`
+  color: #94a3b8;
+  font-size: 0.78rem;
+`;
+
+export const ChartAvg = styled.span`
+  color: #C05470;
+  font-size: 0.82rem;
+  font-weight: 600;
+`;
+
+export const ChartTooltip = styled.div`
+  background: #fff;
+  border: 1px solid #E0D8EC;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+`;
+
+export const ChartTooltipLabel = styled.span`
+  color: #64748b;
+  font-size: 0.75rem;
+`;
+
+export const ChartTooltipValue = styled.strong`
+  color: #C05470;
+  font-size: 0.9rem;
+`;
+
+export const ChartTooltipMeta = styled.span`
+  color: #94a3b8;
+  font-size: 0.72rem;
+`;

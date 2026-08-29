@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import * as S from './styles';
 import { api } from '../../utils/api';
 
@@ -32,6 +33,14 @@ interface CompareResult {
   options: CompareOption[];
 }
 
+type PaymentMethod = 'va' | 'pix' | 'fernando' | '';
+const PAYMENT_METHODS: Exclude<PaymentMethod, ''>[] = ['va', 'pix', 'fernando'];
+const PAYMENT_LABELS: Record<Exclude<PaymentMethod, ''>, string> = {
+  va: 'VA',
+  pix: 'PIX',
+  fernando: 'Fernando',
+};
+
 type Store = 'atacadao' | 'carrefour';
 const STORE_LABELS: Record<Store, string> = {
   atacadao: 'Atacadão',
@@ -53,7 +62,7 @@ interface Receipt extends ParsedReceipt {
   _id: string;
   url: string;
   month: string;
-  paymentMethod: 'va' | 'pix' | '';
+  paymentMethod: PaymentMethod;
 }
 
 interface CreditEntry {
@@ -84,6 +93,11 @@ const MONTH_NAMES: Record<string, string> = {
 function formatMonth(month: string): string {
   const [year, m] = month.split('-');
   return `${MONTH_NAMES[m] || m} ${year}`;
+}
+
+function formatMonthShort(month: string): string {
+  const [year, m] = month.split('-');
+  return `${(MONTH_NAMES[m] || m).slice(0, 3).toLowerCase()}/${year.slice(2)}`;
 }
 
 function formatDate(iso: string): string {
@@ -240,6 +254,78 @@ function CompareSection({
         </S.CompareSummary>
       )}
     </S.CompareSection>
+  );
+}
+
+interface MonthPoint {
+  month: string;
+  label: string;
+  total: number;
+  count: number;
+}
+
+function buildMonthlyExpenses(receipts: Receipt[]): MonthPoint[] {
+  const byMonth = new Map<string, { total: number; count: number }>();
+
+  receipts.forEach(r => {
+    const d = new Date(r.issuedAt);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const entry = byMonth.get(month) ?? { total: 0, count: 0 };
+    byMonth.set(month, { total: entry.total + r.total, count: entry.count + 1 });
+  });
+
+  return [...byMonth.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([month, { total, count }]) => ({ month, label: formatMonthShort(month), total, count }));
+}
+
+function ExpensesTooltip({ active, payload }: { active?: boolean; payload?: { payload: MonthPoint }[] }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0].payload;
+  return (
+    <S.ChartTooltip>
+      <S.ChartTooltipLabel>{formatMonth(point.month)}</S.ChartTooltipLabel>
+      <S.ChartTooltipValue>{formatBRL(point.total)}</S.ChartTooltipValue>
+      <S.ChartTooltipMeta>{point.count} {point.count === 1 ? 'nota' : 'notas'}</S.ChartTooltipMeta>
+    </S.ChartTooltip>
+  );
+}
+
+function ExpensesChart({ data }: { data: MonthPoint[] }) {
+  const average = data.reduce((sum, p) => sum + p.total, 0) / data.length;
+
+  return (
+    <S.ChartCard>
+      <S.ChartHeader>
+        <div>
+          <S.ChartTitle>Despesas por mês</S.ChartTitle>
+          <div><S.ChartSubtitle>{data.length} {data.length === 1 ? 'mês' : 'meses'} com notas registradas</S.ChartSubtitle></div>
+        </div>
+        <S.ChartAvg>Média: {formatBRL(average)}/mês</S.ChartAvg>
+      </S.ChartHeader>
+
+      <ResponsiveContainer width="100%" height={240}>
+        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#EDE7F5" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} interval={0} height={28} />
+          <YAxis
+            tick={{ fontSize: 11, fill: '#64748b' }}
+            width={56}
+            tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)}
+          />
+          <ReferenceLine y={average} stroke="#C05470" strokeDasharray="6 3" strokeOpacity={0.5} />
+          <Tooltip content={<ExpensesTooltip />} cursor={{ stroke: '#DDD5EA' }} />
+          <Line
+            type="monotone"
+            dataKey="total"
+            stroke="#C05470"
+            strokeWidth={2}
+            dot={{ r: 4, fill: '#fff', stroke: '#C05470', strokeWidth: 2 }}
+            activeDot={{ r: 6 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </S.ChartCard>
   );
 }
 
@@ -401,7 +487,7 @@ function Purchases() {
     }
   }
 
-  async function handlePaymentMethod(id: string, method: 'va' | 'pix' | '') {
+  async function handlePaymentMethod(id: string, method: PaymentMethod) {
     setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
     try {
       await api.patch(`/api/receipts/${id}`, { paymentMethod: method });
@@ -506,6 +592,8 @@ function Purchases() {
   }, {});
 
   const months = Object.keys(eventsByMonth).sort().reverse();
+
+  const monthlyExpenses = buildMonthlyExpenses(receipts);
 
   return (
     <S.Container>
@@ -664,6 +752,8 @@ function Purchases() {
         <S.EmptyMsg>Nenhuma nota salva. Cole a URL de uma NF-e acima para começar.</S.EmptyMsg>
       )}
 
+      {monthlyExpenses.length > 0 && <ExpensesChart data={monthlyExpenses} />}
+
       {months.map(month => {
         const monthEvents = eventsByMonth[month];
 
@@ -749,15 +839,16 @@ function Purchases() {
                           </S.ReceiptHeader>
 
                           <S.PaymentRow onClick={e => e.stopPropagation()}>
-                            {(['va', 'pix'] as const).map(method => (
+                            {PAYMENT_METHODS.map(method => (
                               <S.PaymentOption key={method} $active={receipt.paymentMethod === method}>
                                 <input
                                   type="radio"
                                   name={`pay-${receipt._id}`}
                                   checked={receipt.paymentMethod === method}
-                                  onChange={() => handlePaymentMethod(receipt._id, receipt.paymentMethod === method ? '' : method)}
+                                  onChange={() => {}}
+                                  onClick={() => handlePaymentMethod(receipt._id, receipt.paymentMethod === method ? '' : method)}
                                 />
-                                {method.toUpperCase()}
+                                {PAYMENT_LABELS[method]}
                               </S.PaymentOption>
                             ))}
                           </S.PaymentRow>

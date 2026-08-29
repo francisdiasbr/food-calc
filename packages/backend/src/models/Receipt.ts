@@ -1,5 +1,9 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export const PAYMENT_METHODS = ['va', 'pix', 'fernando', ''] as const;
+
+export type PaymentMethod = typeof PAYMENT_METHODS[number];
+
 interface ReceiptProduct {
   name: string;
   quantity: number;
@@ -23,7 +27,7 @@ export interface IReceipt extends Document {
   discount: number;
   products: ReceiptProduct[];
   month: string;
-  paymentMethod: 'va' | 'pix' | '';
+  paymentMethod: PaymentMethod;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,7 +57,7 @@ const ReceiptSchema = new Schema<IReceipt>(
       },
     ],
     month: { type: String, required: true },
-    paymentMethod: { type: String, enum: ['va', 'pix', ''], default: '' },
+    paymentMethod: { type: String, enum: PAYMENT_METHODS, default: '' },
   },
   { timestamps: true }
 );
