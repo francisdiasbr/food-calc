@@ -12,7 +12,6 @@ import {
   ageFrom,
   basalMetabolicRate,
   computeDvMap,
-  macroTargets,
 } from '../../utils/dvTargets';
 import * as S from './styles';
 
@@ -46,7 +45,6 @@ function Profile() {
     setSaved(false);
   };
 
-  const targets = macroTargets(form);
   const dvMap = computeDvMap(form);
   const splitSum = form.macroSplit.protein + form.macroSplit.carbs + form.macroSplit.fat;
 
@@ -160,38 +158,35 @@ function Profile() {
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Meta calórica</S.ComputedLabel>
-            <S.ComputedValue>{targets.calories} kcal/dia</S.ComputedValue>
+            <S.ComputedValue>{dvMap.calories} kcal/dia</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Proteína</S.ComputedLabel>
-            <S.ComputedValue>{targets.protein} g</S.ComputedValue>
+            <S.ComputedValue>{dvMap.protein} g</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Carboidratos</S.ComputedLabel>
-            <S.ComputedValue>{targets.carbs} g</S.ComputedValue>
+            <S.ComputedValue>{dvMap.carbs} g</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Gordura</S.ComputedLabel>
-            <S.ComputedValue>{targets.fat} g</S.ComputedValue>
+            <S.ComputedValue>{dvMap.fat} g</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Fibra</S.ComputedLabel>
-            <S.ComputedValue>{targets.fiber} g</S.ComputedValue>
+            <S.ComputedValue>{dvMap.fiber} g</S.ComputedValue>
           </S.ComputedItem>
         </S.Computed>
-        <S.HelpText>
-          Calorias por Mifflin-St Jeor × fator de atividade, ajustadas pelo objetivo. Fibra a 14 g por 1000 kcal.
-        </S.HelpText>
       </S.Section>
 
       {NUTRIENT_SECTIONS.map(section => (
         <S.Section key={section.title}>
           <S.SectionTitle>{section.title}</S.SectionTitle>
-          <S.HelpText>
-            {section.title === 'Macronutrientes'
-              ? 'Calorias, proteína, carboidratos, gordura e fibra vêm dos seus dados acima. Editar aqui sobrescreve o cálculo.'
-              : 'Recomendação (RDA/AI) para o seu sexo e idade. Sódio e colesterol são limites, não metas. Editar aqui sobrescreve.'}
-          </S.HelpText>
+          {section.title !== 'Macronutrientes' && (
+            <S.HelpText>
+              Recomendação (RDA/AI) para o seu sexo e idade. Sódio e colesterol são limites, não metas. Editar aqui sobrescreve.
+            </S.HelpText>
+          )}
           <S.NutrientGrid>
             {section.keys.map(key => {
               const def = NUTRIENT_DEFS.find(d => d.key === key);
