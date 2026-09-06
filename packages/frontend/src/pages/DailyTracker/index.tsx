@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
@@ -10,6 +10,7 @@ import * as S from './styles';
 import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
 import { api } from '../../utils/api';
 import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
+import FoodAutocomplete from './FoodAutocomplete';
 
 const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
 
@@ -57,6 +58,30 @@ function formatDateLabel(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
+const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+interface WeekDay {
+  dateStr: string;
+  name: string;
+  num: number;
+}
+
+// Janela de 7 dias terminando no sábado da semana selecionada, ou hoje se antes disso
+function getWeekWindow(selectedDate: string, today: string): WeekDay[] {
+  const d = new Date(selectedDate + 'T12:00:00');
+  const todayD = new Date(today + 'T12:00:00');
+  const saturday = new Date(d);
+  saturday.setDate(d.getDate() - d.getDay() + 6);
+  const windowEnd = saturday <= todayD ? saturday : todayD;
+  const windowStart = new Date(windowEnd);
+  windowStart.setDate(windowEnd.getDate() - 6);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(windowStart);
+    day.setDate(windowStart.getDate() + i);
+    return { dateStr: toDateStr(day), name: DAY_NAMES[day.getDay()], num: day.getDate() };
+  });
+}
+
 let suggestionsCache: SuggestionItem[] | null = null;
 
 function DailyTracker() {
@@ -66,32 +91,34 @@ function DailyTracker() {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
-  const [inputs, setInputs] = useState<Record<Period, string>>({ manha: '', almoco: '', tarde: '', noite: '' });
-  const [dropdownPeriod, setDropdownPeriod] = useState<Period | null>(null);
+  const [viewMode, setViewMode] = useState<'dia' | 'semana'>('semana');
+  const [activeCell, setActiveCell] = useState<string | null>(null);
 
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>(suggestionsCache ?? []);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [chartMode, setChartMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
-  const dropdownRefs = useRef<Map<Period, HTMLDivElement>>(new Map());
 
   const today = getTodayDate();
   const isToday = selectedDate === today;
 
-  // Fetch entries for selected date
+  const weekDays = useMemo(() => getWeekWindow(selectedDate, today), [selectedDate, today]);
+  const weekStart = weekDays[0].dateStr;
+  const weekEnd = weekDays[6].dateStr;
+
+  // Busca a semana visível inteira; a visão diária filtra a data selecionada
   useEffect(() => {
     setLoadingEntries(true);
     setExpandedIds(new Set());
     const fetchEntries = async () => {
       try {
-        setEntries(await api.get(`/api/daily-meals?date=${selectedDate}`));
+        setEntries(await api.get(`/api/daily-meals?from=${weekStart}&to=${weekEnd}`));
       } catch { setEntries([]); }
       finally { setLoadingEntries(false); }
     };
     fetchEntries();
-  }, [selectedDate]);
+  }, [weekStart, weekEnd]);
 
   // Fetch suggestions on mount; invalidate cache on unmount so new meals/recipes appear
   useEffect(() => {
@@ -106,59 +133,14 @@ function DailyTracker() {
     return () => { suggestionsCache = null; };
   }, []);
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    if (dropdownPeriod === null) return;
-    const handleClick = (e: MouseEvent) => {
-      const el = dropdownRefs.current.get(dropdownPeriod);
-      if (el && !el.contains(e.target as Node)) setDropdownPeriod(null);
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [dropdownPeriod]);
-
-  const getFiltered = (query: string) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return suggestions.slice(0, 10);
-    return suggestions.filter(s => s.name.toLowerCase().includes(q)).slice(0, 10);
-  };
-
-  const handleInputChange = (period: Period, value: string) => {
-    setInputs(prev => ({ ...prev, [period]: value }));
-    setDropdownPeriod(value.trim() || document.activeElement?.tagName === 'INPUT' ? period : null);
-    setHighlightedIndex(-1);
-  };
-
-  const handleKeyDown = (period: Period, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (dropdownPeriod !== period) return;
-    const filtered = getFiltered(inputs[period]);
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex(i => (i + 1) % filtered.length);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex(i => (i <= 0 ? filtered.length - 1 : i - 1));
-    } else if (e.key === 'Enter') {
-      if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
-        e.preventDefault();
-        handleSelect(period, filtered[highlightedIndex]);
-        setHighlightedIndex(-1);
-      }
-    } else if (e.key === 'Escape') {
-      setDropdownPeriod(null);
-      setHighlightedIndex(-1);
-    }
-  };
-
-  const handleSelect = async (period: Period, item: SuggestionItem) => {
-    setInputs(prev => ({ ...prev, [period]: '' }));
-    setDropdownPeriod(null);
+  const handleSelect = async (date: string, period: Period, item: SuggestionItem) => {
+    setActiveCell(null);
 
     if (item.nutrients.length === 0) return;
 
     try {
       const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
-        date: selectedDate,
+        date,
         period,
         food: item.name,
         quantity: item.quantity,
@@ -210,84 +192,94 @@ function DailyTracker() {
     });
   };
 
-  // Compute totals
-  const allNutrients = entries.filter(e => e.nutrients.length > 0).map(e => e.nutrients);
+  const dayEntries = useMemo(() => entries.filter(e => e.date === selectedDate), [entries, selectedDate]);
+
+  // Compute totals (visão diária)
+  const allNutrients = dayEntries.filter(e => e.nutrients.length > 0).map(e => e.nutrients);
   const dayTotals = allNutrients.length > 0 ? sumNutrients(allNutrients, dvMap) : [];
   const dayCalories = dayTotals.find(n => n.key === 'calories')?.value ?? 0;
 
-  const entriesByPeriod = (period: Period) => entries.filter(e => e.period === period);
+  const entriesByPeriod = (period: Period) => dayEntries.filter(e => e.period === period);
 
-  const periodCalories = (period: Period) => {
-    const periodEntries = entriesByPeriod(period);
-    if (periodEntries.length === 0) return 0;
-    const merged = sumNutrients(periodEntries.map(e => e.nutrients), dvMap);
+  const entriesFor = (date: string, period: Period) =>
+    entries.filter(e => e.date === date && e.period === period);
+
+  const caloriesOf = (list: DailyMealEntry[]) => {
+    const withNutrients = list.filter(e => e.nutrients.length > 0);
+    if (withNutrients.length === 0) return 0;
+    const merged = sumNutrients(withNutrients.map(e => e.nutrients), dvMap);
     return merged.find(n => n.key === 'calories')?.value ?? 0;
   };
 
+  const periodCalories = (period: Period) => caloriesOf(entriesByPeriod(period));
+
   const TYPE_LABELS: Record<string, string> = { alimento: 'Alimento', 'refeição': 'Refeição', receita: 'Receita' };
 
-  const goToPreviousDate = () => setSelectedDate(shiftDate(selectedDate, -1));
+  // Na visão semanal as setas andam de semana em semana
+  const step = viewMode === 'dia' ? 1 : 7;
+  const atLatest = viewMode === 'dia' ? isToday : weekEnd >= today;
+
+  const goToPreviousDate = () => setSelectedDate(shiftDate(selectedDate, -step));
 
   const goToNextDate = () => {
-    if (!isToday) setSelectedDate(shiftDate(selectedDate, 1));
+    if (!atLatest) setSelectedDate(shiftDate(selectedDate, step));
   };
 
-  // Week strip: 7 days ending at min(Saturday of selected week, today)
-  const weekDays = (() => {
-    const d = new Date(selectedDate + 'T12:00:00');
-    const todayD = new Date(today + 'T12:00:00');
-    const saturday = new Date(d);
-    saturday.setDate(d.getDate() - d.getDay() + 6); // Saturday of selected week
-    const windowEnd = saturday <= todayD ? saturday : todayD;
-    const windowStart = new Date(windowEnd);
-    windowStart.setDate(windowEnd.getDate() - 6);
-    const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-    return Array.from({ length: 7 }, (_, i) => {
-      const day = new Date(windowStart);
-      day.setDate(windowStart.getDate() + i);
-      const dateStr = toDateStr(day);
-      return { dateStr, name: DAY_NAMES[day.getDay()], num: day.getDate() };
-    });
-  })();
+  const shortDate = (dateStr: string) => dateStr.split('-').reverse().slice(0, 2).join('/');
+  const navLabel = viewMode === 'dia'
+    ? formatDateLabel(selectedDate)
+    : `${shortDate(weekStart)} – ${shortDate(weekEnd)}`;
 
   return (
     <S.Container>
+      {/* View toggle */}
+      <S.ViewToggle>
+        <S.ViewToggleOption $active={viewMode === 'semana'} onClick={() => setViewMode('semana')}>
+          Semana
+        </S.ViewToggleOption>
+        <S.ViewToggleOption $active={viewMode === 'dia'} onClick={() => setViewMode('dia')}>
+          Dia
+        </S.ViewToggleOption>
+      </S.ViewToggle>
+
       {/* Date navigation */}
       <S.DateNav>
-        <S.DateNavButton onClick={goToPreviousDate} disabled={false} title="Dia anterior">
+        <S.DateNavButton onClick={goToPreviousDate} title={viewMode === 'dia' ? 'Dia anterior' : 'Semana anterior'}>
           &#8249;
         </S.DateNavButton>
         <S.DateNavCenter>
-          <S.DateNavLabel>{formatDateLabel(selectedDate)}</S.DateNavLabel>
-          {!isToday && (
+          <S.DateNavLabel>{navLabel}</S.DateNavLabel>
+          {!atLatest && (
             <S.DateNavToday onClick={() => setSelectedDate(getTodayDate())}>
               Ir para hoje
             </S.DateNavToday>
           )}
         </S.DateNavCenter>
-        <S.DateNavButton onClick={goToNextDate} disabled={isToday} title="Próximo dia">
+        <S.DateNavButton onClick={goToNextDate} disabled={atLatest} title={viewMode === 'dia' ? 'Próximo dia' : 'Próxima semana'}>
           &#8250;
         </S.DateNavButton>
       </S.DateNav>
 
       {/* Week strip */}
-      <S.WeekStrip>
-        {weekDays.map(({ dateStr, name, num }) => (
-          <S.WeekDayBtn
-            key={dateStr}
-            $active={dateStr === selectedDate}
-            $today={dateStr === today}
-            onClick={() => setSelectedDate(dateStr)}
-            title={dateStr}
-          >
-            <S.WeekDayName>{name}</S.WeekDayName>
-            <S.WeekDayNum>{num}</S.WeekDayNum>
-          </S.WeekDayBtn>
-        ))}
-      </S.WeekStrip>
+      {viewMode === 'dia' && (
+        <S.WeekStrip>
+          {weekDays.map(({ dateStr, name, num }) => (
+            <S.WeekDayBtn
+              key={dateStr}
+              $active={dateStr === selectedDate}
+              $today={dateStr === today}
+              onClick={() => setSelectedDate(dateStr)}
+              title={dateStr}
+            >
+              <S.WeekDayName>{name}</S.WeekDayName>
+              <S.WeekDayNum>{num}</S.WeekDayNum>
+            </S.WeekDayBtn>
+          ))}
+        </S.WeekStrip>
+      )}
 
       {/* Day total summary */}
-      {dayTotals.length > 0 && (
+      {viewMode === 'dia' && dayTotals.length > 0 && (
         <>
           <S.DaySummary>
             <S.DaySummaryTitle>Resumo do Dia</S.DaySummaryTitle>
@@ -295,7 +287,7 @@ function DailyTracker() {
           </S.DaySummary>
 
           {/* Nutrient chart — cumulative line */}
-          {entries.length > 0 && (() => {
+          {dayEntries.length > 0 && (() => {
             const nutrientKeys = chartMode === 'macros' ? MACRO_KEYS : chartMode === 'vitaminas' ? VITAMIN_KEYS : MINERAL_KEYS;
 
             // Build cumulative data grouped by meal period (Manhã → Tarde → Noite)
@@ -307,7 +299,7 @@ function DailyTracker() {
             for (const nk of nutrientKeys) zeroRow[nk.key] = 0;
             const chartData: Record<string, string | number | null>[] = [zeroRow];
             for (const period of PERIODS) {
-              const periodEntries = entries.filter(e => e.period === period && e.nutrients.length > 0);
+              const periodEntries = dayEntries.filter(e => e.period === period && e.nutrients.length > 0);
               const hasData = periodEntries.length > 0;
               if (hasData) {
                 for (const e of periodEntries) {
@@ -418,7 +410,7 @@ function DailyTracker() {
 
       {loadingEntries && <S.EmptyText>Carregando...</S.EmptyText>}
 
-      {PERIODS.map(period => {
+      {viewMode === 'dia' && PERIODS.map(period => {
         const periodEntries = entriesByPeriod(period);
         const pCal = periodCalories(period);
 
@@ -429,39 +421,10 @@ function DailyTracker() {
               {pCal > 0 && <S.PeriodCalories>{Math.round(pCal)} kcal</S.PeriodCalories>}
             </S.PeriodHeader>
 
-            {/* Input with autocomplete */}
-            <S.AutocompleteWrapper
-              ref={(el: HTMLDivElement | null) => {
-                if (el) dropdownRefs.current.set(period, el);
-                else dropdownRefs.current.delete(period);
-              }}
-            >
-              <S.PeriodInput
-                type="text"
-                value={inputs[period]}
-                onChange={(e) => handleInputChange(period, e.target.value)}
-                onFocus={() => setDropdownPeriod(period)}
-                onKeyDown={(e) => handleKeyDown(period, e)}
-                placeholder="Buscar alimento, refeição ou receita..."
-                autoComplete="off"
-              />
-              {dropdownPeriod === period && (() => {
-                const filtered = getFiltered(inputs[period]);
-                return filtered.length > 0 ? (
-                  <S.Dropdown>
-                    {filtered.map((item, idx) => (
-                      <S.DropdownItem key={item.id} $highlighted={idx === highlightedIndex} onMouseDown={() => handleSelect(period, item)}>
-                        <S.DropdownItemLeft>
-                          <S.DropdownItemName>{item.name}</S.DropdownItemName>
-                          <S.DropdownItemQty>{item.quantity}</S.DropdownItemQty>
-                        </S.DropdownItemLeft>
-                        <S.TypeBadge $type={item.type}>{TYPE_LABELS[item.type]}</S.TypeBadge>
-                      </S.DropdownItem>
-                    ))}
-                  </S.Dropdown>
-                ) : null;
-              })()}
-            </S.AutocompleteWrapper>
+            <FoodAutocomplete
+              onSelect={(item) => handleSelect(selectedDate, period, item)}
+              suggestions={suggestions}
+            />
 
             {/* Entries list */}
             {periodEntries.length === 0 ? (
@@ -524,6 +487,69 @@ function DailyTracker() {
           </S.PeriodSection>
         );
       })}
+
+      {/* Week grid: 4 períodos x 7 dias */}
+      {viewMode === 'semana' && (
+        <S.WeekGrid>
+          <S.GridCorner />
+          {weekDays.map(({ dateStr, name, num }) => {
+            const dCal = caloriesOf(entries.filter(e => e.date === dateStr));
+            return (
+              <S.GridDayHeader
+                key={dateStr}
+                $active={dateStr === selectedDate}
+                $today={dateStr === today}
+                onClick={() => { setSelectedDate(dateStr); setViewMode('dia'); }}
+                title={`Abrir ${formatDateLabel(dateStr)}`}
+              >
+                <S.GridDayName>{name}</S.GridDayName>
+                <S.GridDayNum>{num}</S.GridDayNum>
+                <S.GridDayCalories>{dCal > 0 ? `${Math.round(dCal)} kcal` : ''}</S.GridDayCalories>
+              </S.GridDayHeader>
+            );
+          })}
+
+          {PERIODS.map(period => (
+            <Fragment key={period}>
+              <S.GridPeriodLabel>{PERIOD_LABELS[period]}</S.GridPeriodLabel>
+              {weekDays.map(({ dateStr }) => {
+                const cellKey = `${dateStr}|${period}`;
+                const cellEntries = entriesFor(dateStr, period);
+                return (
+                  <S.GridCell key={cellKey} $active={activeCell === cellKey}>
+                    {cellEntries.map(entry => {
+                      const cal = entry.nutrients.find(n => n.key === 'calories');
+                      return (
+                        <S.GridEntry key={entry._id} title={`${entry.food} — ${entry.quantity}`}>
+                          <S.GridEntryName>{entry.food}</S.GridEntryName>
+                          {cal && <S.GridEntryCalories>{Math.round(cal.value)}</S.GridEntryCalories>}
+                          <S.GridEntryRemove onClick={() => handleRemove(entry._id)} title="Remover">
+                            &times;
+                          </S.GridEntryRemove>
+                        </S.GridEntry>
+                      );
+                    })}
+                    {activeCell === cellKey ? (
+                      <FoodAutocomplete
+                        autoFocus
+                        onDismiss={() => setActiveCell(null)}
+                        onSelect={(item) => handleSelect(dateStr, period, item)}
+                        placeholder="Buscar..."
+                        suggestions={suggestions}
+                        wideDropdown
+                      />
+                    ) : (
+                      <S.GridAddButton onClick={() => setActiveCell(cellKey)} title="Adicionar alimento">
+                        +
+                      </S.GridAddButton>
+                    )}
+                  </S.GridCell>
+                );
+              })}
+            </Fragment>
+          ))}
+        </S.WeekGrid>
+      )}
 
     </S.Container>
   );

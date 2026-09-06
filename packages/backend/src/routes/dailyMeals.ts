@@ -4,9 +4,7 @@ import { DailyMeal } from '../models/DailyMeal.js';
 const router = Router();
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const PERIODS = ['manha', 'almoco', 'tarde', 'noite'];
 const MAX_RANGE_DAYS = 366;
-const MAX_BULK_DATES = 31;
 
 const toISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -130,44 +128,6 @@ router.get('/', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[DailyMeals] Error listing:', error);
     res.status(500).json({ error: 'Failed to list daily meals' });
-  }
-});
-
-router.post('/bulk', async (req: Request, res: Response) => {
-  const { dates, period, food, quantity, source, nutrients } = req.body;
-
-  if (!Array.isArray(dates) || dates.length === 0) {
-    res.status(400).json({ error: 'dates must be a non-empty array of YYYY-MM-DD' });
-    return;
-  }
-  if (dates.length > MAX_BULK_DATES) {
-    res.status(400).json({ error: `dates must not exceed ${MAX_BULK_DATES} entries` });
-    return;
-  }
-  if (!dates.every((d: unknown) => typeof d === 'string' && DATE_RE.test(d))) {
-    res.status(400).json({ error: 'every date must be in YYYY-MM-DD format' });
-    return;
-  }
-  if (!food || !nutrients) {
-    res.status(400).json({ error: 'food and nutrients are required' });
-    return;
-  }
-  if (period !== undefined && !PERIODS.includes(period)) {
-    res.status(400).json({ error: `period must be one of ${PERIODS.join(', ')}` });
-    return;
-  }
-
-  const uniqueDates = [...new Set(dates as string[])].sort();
-
-  try {
-    const meals = await DailyMeal.insertMany(
-      uniqueDates.map(date => ({ date, period: period || 'manha', food, quantity, source, nutrients }))
-    );
-    console.log(`[DailyMeals] Added "${food}" (${quantity}) to ${meals.length} days [${period || 'manha'}]`);
-    res.status(201).json(meals);
-  } catch (error) {
-    console.error('[DailyMeals] Error adding in bulk:', error);
-    res.status(500).json({ error: 'Failed to add daily meals in bulk' });
   }
 });
 

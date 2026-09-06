@@ -211,7 +211,7 @@ export const AutocompleteWrapper = styled.div`
   position: relative;
 `;
 
-export const Dropdown = styled.ul`
+export const Dropdown = styled.ul<{ $wide?: boolean }>`
   background: #ffffff;
   border: 1px solid #E0D8EC;
   border-radius: 12px;
@@ -222,8 +222,9 @@ export const Dropdown = styled.ul`
   max-height: 280px;
   overflow-y: auto;
   padding: 4px 0;
+  min-width: ${props => props.$wide ? '260px' : '0'};
   position: absolute;
-  right: 0;
+  right: ${props => props.$wide ? 'auto' : '0'};
   top: 100%;
   z-index: 50;
 `;
@@ -283,6 +284,178 @@ export const TypeBadge = styled.span<{ $type?: string }>`
   letter-spacing: 0.5px;
   padding: 2px 6px;
   text-transform: uppercase;
+`;
+
+/* --- View Toggle --- */
+
+export const ViewToggle = styled.div`
+  background: #F3EFF8;
+  border-radius: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+`;
+
+export const ViewToggleOption = styled.button<{ $active?: boolean }>`
+  background: ${props => props.$active ? '#ffffff' : 'transparent'};
+  border: none;
+  border-radius: 10px;
+  box-shadow: ${props => props.$active ? '0 1px 3px rgba(0, 0, 0, 0.08)' : 'none'};
+  color: ${props => props.$active ? '#C05470' : '#64748b'};
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: ${props => props.$active ? '700' : '500'};
+  padding: 6px 16px;
+  transition: all 0.15s;
+
+  &:hover {
+    color: #C05470;
+  }
+`;
+
+/* --- Week Grid --- */
+
+export const WeekGrid = styled.div`
+  background: #ffffff;
+  border: 1px solid #E0D8EC;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: grid;
+  grid-template-columns: 76px repeat(7, minmax(0, 1fr));
+  padding: 8px;
+`;
+
+export const GridCorner = styled.div``;
+
+export const GridDayHeader = styled.button<{ $active?: boolean; $today?: boolean }>`
+  align-items: center;
+  background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
+  border: none;
+  border-bottom: 2px solid ${props => props.$active || props.$today ? '#C05470' : 'transparent'};
+  border-radius: 10px 10px 0 0;
+  color: #1e293b;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+  gap: 1px;
+  padding: 8px 4px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #FBF0F3;
+  }
+`;
+
+export const GridDayName = styled.span`
+  color: #64748b;
+  font-size: 0.6rem;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+`;
+
+export const GridDayNum = styled.span`
+  font-size: 0.95rem;
+  font-weight: 700;
+`;
+
+export const GridDayCalories = styled.span`
+  color: #065f46;
+  font-size: 0.65rem;
+  font-weight: 600;
+  min-height: 14px;
+`;
+
+export const GridPeriodLabel = styled.div`
+  align-items: center;
+  border-top: 1px solid #F1EAF6;
+  color: #1e293b;
+  display: flex;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 10px 8px;
+`;
+
+export const GridCell = styled.div<{ $active?: boolean }>`
+  border-left: 1px solid #F1EAF6;
+  border-top: 1px solid #F1EAF6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 62px;
+  padding: 6px;
+  position: relative;
+  z-index: ${props => props.$active ? '60' : 'auto'};
+`;
+
+export const GridEntry = styled.div`
+  align-items: center;
+  background: #f1f5f9;
+  border-radius: 8px;
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px;
+
+  &:hover {
+    background: #E5DFDA;
+  }
+`;
+
+export const GridEntryName = styled.span`
+  color: #1e293b;
+  flex: 1;
+  font-size: 0.72rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const GridEntryCalories = styled.span`
+  color: #64748b;
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+`;
+
+export const GridEntryRemove = styled.button`
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  line-height: 1;
+  opacity: 0;
+  padding: 0;
+  transition: color 0.15s, opacity 0.15s;
+
+  ${GridEntry}:hover & {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: #C05470;
+  }
+`;
+
+export const GridAddButton = styled.button`
+  background: none;
+  border: 1px dashed #D4C8E0;
+  border-radius: 8px;
+  color: #94a3b8;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  padding: 3px 0;
+  transition: all 0.15s;
+
+  &:hover {
+    background: #FBF0F3;
+    border-color: #C05470;
+    color: #C05470;
+  }
 `;
 
 /* --- Entry Card --- */
