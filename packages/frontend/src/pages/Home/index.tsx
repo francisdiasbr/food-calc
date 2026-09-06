@@ -1,27 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, Legend, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
-import { Nutrient } from '../../types';
 import { api } from '../../utils/api';
-import { SuggestionItem } from '../../utils/foodSuggestions';
 import { useDvMap } from '../../dv/DvContext';
-import { PERIOD_LABELS, Period, periodForHour } from '../DailyTracker/constants';
 import NutrientRing from './NutrientRing';
-import QuickAdd from './QuickAdd';
 import * as S from './styles';
 import { ADEQUACY_LEVELS, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
 
 interface DaySummary {
   date: string;
   nutrients: Record<string, number>;
-}
-
-interface DailyMealEntry {
-  _id: string;
-  period: Period;
-  food: string;
-  quantity: string;
-  nutrients: Nutrient[];
 }
 
 interface NutrientPercent {
@@ -53,10 +41,8 @@ const formatBR = (iso: string) => iso.split('-').reverse().join('/');
 function Home() {
   const dvMap = useDvMap();
   const [summary, setSummary] = useState<DaySummary[]>([]);
-  const [entries, setEntries] = useState<DailyMealEntry[]>([]);
   const [from, setFrom] = useState(() => daysAgoISO(SUMMARY_DAYS));
   const [to, setTo] = useState(todayISO);
-  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -71,23 +57,14 @@ function Home() {
       setError('');
     } catch {
       setError('Erro ao carregar o resumo nutricional.');
+    } finally {
+      setLoading(false);
     }
   }, [from, to]);
 
   useEffect(() => {
     fetchSummary();
   }, [fetchSummary]);
-
-  useEffect(() => {
-    const loadToday = async () => {
-      try {
-        setEntries(await api.get(`/api/daily-meals?date=${todayISO()}`));
-      } catch { /* ignore */ } finally {
-        setLoading(false);
-      }
-    };
-    loadToday();
-  }, []);
 
   const applyPreset = (days: number) => {
     setFrom(daysAgoISO(days));
@@ -96,37 +73,6 @@ function Home() {
 
   // Presets são "os últimos N dias até hoje" — só ficam ativos se o intervalo bater exatamente
   const activePreset = RANGE_PRESETS.find(p => from === daysAgoISO(p.days) && to === todayISO())?.days;
-
-  const handleAdd = async (item: SuggestionItem) => {
-    if (item.nutrients.length === 0) return;
-    setSaving(true);
-    try {
-      const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
-        date: todayISO(),
-        period: periodForHour(new Date().getHours()),
-        food: item.name,
-        quantity: item.quantity,
-        source: item.type,
-        nutrients: item.nutrients,
-      });
-      setEntries(prev => [...prev, saved]);
-      await fetchSummary();
-    } catch { /* ignore */ } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await api.delete(`/api/daily-meals/${id}`);
-      setEntries(prev => prev.filter(e => e._id !== id));
-      await fetchSummary();
-    } catch { /* ignore */ }
-  };
-
-  const todayCalories = Math.round(
-    entries.reduce((sum, e) => sum + (e.nutrients.find(n => n.key === 'calories')?.value ?? 0), 0)
-  );
 
   const days = summary.length;
 
@@ -283,33 +229,6 @@ function Home() {
   return (
     <S.Container>
       {error && <S.ErrorText>{error}</S.ErrorText>}
-
-      <QuickAdd onSelect={handleAdd} saving={saving} />
-
-      <S.Section>
-        <S.Header>
-          <S.SectionTitle>Consumido hoje</S.SectionTitle>
-          {entries.length > 0 && <S.AvgLabel>{todayCalories} kcal</S.AvgLabel>}
-        </S.Header>
-        {entries.length === 0 ? (
-          <S.EmptyText>Nada registrado hoje ainda.</S.EmptyText>
-        ) : (
-          <S.TodayList>
-            {entries.map(entry => {
-              const calories = entry.nutrients.find(n => n.key === 'calories')?.value ?? 0;
-              return (
-                <S.TodayItem key={entry._id}>
-                  <S.TodayName>{entry.food}</S.TodayName>
-                  <S.TodayQty>{entry.quantity}</S.TodayQty>
-                  <S.PeriodBadge>{PERIOD_LABELS[entry.period]}</S.PeriodBadge>
-                  {calories > 0 && <S.CalorieBadge>{Math.round(calories)} kcal</S.CalorieBadge>}
-                  <S.DeleteButton onClick={() => handleDelete(entry._id)} title="Remover">&times;</S.DeleteButton>
-                </S.TodayItem>
-              );
-            })}
-          </S.TodayList>
-        )}
-      </S.Section>
 
       {renderCharts()}
     </S.Container>
