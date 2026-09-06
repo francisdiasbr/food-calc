@@ -374,8 +374,9 @@ function DailyTracker() {
                 for (const e of periodEntries) {
                   for (const nk of nutrientKeys) {
                     const n = e.nutrients.find(nu => nu.key === nk.key);
-                    if (n && n.dv > 0) {
-                      accumulator[nk.key] += (n.value / n.dv) * 100;
+                    const dv = dvMap[nk.key] ?? 0;
+                    if (n && dv > 0) {
+                      accumulator[nk.key] += (n.value / dv) * 100;
                     }
                   }
                 }
@@ -538,12 +539,15 @@ function DailyTracker() {
                         {[...entry.nutrients].sort((a, b) => (NUTRIENT_ORDER.get(a.key) ?? 999) - (NUTRIENT_ORDER.get(b.key) ?? 999)).filter(n => n.key !== 'calories' && n.key !== 'water' && n.value > 0).map(n => {
                           const isBold = boldKeys.has(n.key);
                           const isIndent = indentKeys.has(n.key);
-                          const isRed = n.percent > 30 && redKeys.has(n.key);
-                          const isGreen = !redKeys.has(n.key) && (vitaminKeys.has(n.key) ? n.percent > 20 : n.percent > 30);
+                          // Percentual pelo dv do perfil, igual à Home — o gravado no lançamento é o padrão da FDA
+                          const dv = dvMap[n.key] ?? 0;
+                          const percent = dv > 0 ? Math.round((n.value / dv) * 100) : 0;
+                          const isRed = percent > 30 && redKeys.has(n.key);
+                          const isGreen = !redKeys.has(n.key) && (vitaminKeys.has(n.key) ? percent > 20 : percent > 30);
                           return (
                             <S.NutrientRow key={n.key} $indent={isIndent} $bold={isBold} $red={isRed} $green={isGreen}>
                               <span>{n.label} {formatValue(n)}</span>
-                              <span>{n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}</span>
+                              <span>{percent > 0 ? `${percent}%` : dv > 0 ? '0%' : '-'}</span>
                             </S.NutrientRow>
                           );
                         })}
