@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useMemo } from 'react';
+import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Nutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
@@ -93,6 +93,9 @@ function DailyTracker() {
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
   const [viewMode, setViewMode] = useState<'dia' | 'semana'>('semana');
   const [activeCell, setActiveCell] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const draggedRef = useRef<DailyMealEntry[]>([]);
 
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>(suggestionsCache ?? []);
   const [chartMode, setChartMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
@@ -155,6 +158,72 @@ function DailyTracker() {
     try {
       await api.delete(`/api/daily-meals/${id}`);
       setEntries(prev => prev.filter(e => e._id !== id));
+      setSelectedIds(prev => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    } catch { /* ignore */ }
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // Arrastar leva a seleção inteira; um item fora da seleção viaja sozinho
+  const handleDragStart = (e: React.DragEvent, entry: DailyMealEntry) => {
+    draggedRef.current = selectedIds.has(entry._id)
+      ? entries.filter(item => selectedIds.has(item._id))
+      : [entry];
+    e.dataTransfer.effectAllowed = 'copyMove';
+    e.dataTransfer.setData('text/plain', entry.food);
+  };
+
+  const handleDragEnd = () => {
+    draggedRef.current = [];
+    setDropTarget(null);
+  };
+
+  // Soltar duplica (o original fica onde estava); com Shift, move
+  const handleDrop = async (date: string, period: Period, move: boolean) => {
+    const dragged = draggedRef.current;
+    draggedRef.current = [];
+    setDropTarget(null);
+
+    // Soltar na própria célula de origem não faria nada visível
+    const targets = dragged.filter(e => !(e.date === date && e.period === period));
+    if (targets.length === 0) return;
+
+    try {
+      if (move) {
+        // Mover é atualizar a data/período do próprio documento, não recriá-lo
+        const moved = await api.patch<DailyMealEntry[]>('/api/daily-meals/bulk', {
+          ids: targets.map(e => e._id),
+          date,
+          period,
+        });
+        const byId = new Map(moved.map(e => [e._id, e]));
+        setEntries(prev => prev.map(e => byId.get(e._id) ?? e));
+      } else {
+        const created = await api.post<DailyMealEntry[]>('/api/daily-meals/bulk', {
+          entries: targets.map(e => ({
+            date,
+            period,
+            food: e.food,
+            quantity: e.quantity,
+            source: e.source,
+            nutrients: e.nutrients,
+          })),
+        });
+        setEntries(prev => [...prev, ...created]);
+      }
+      setSelectedIds(new Set());
     } catch { /* ignore */ }
   };
 
@@ -489,6 +558,16 @@ function DailyTracker() {
       })}
 
       {/* Week grid: 4 períodos x 7 dias */}
+      {viewMode === 'semana' && selectedIds.size > 0 && (
+        <S.SelectionBar>
+          <span>
+            {selectedIds.size} {selectedIds.size === 1 ? 'item selecionado' : 'itens selecionados'}
+          </span>
+          <S.SelectionHint>Arraste para copiar o grupo em outro dia; Shift+arraste move</S.SelectionHint>
+          <S.SelectionClear onClick={() => setSelectedIds(new Set())}>Limpar seleção</S.SelectionClear>
+        </S.SelectionBar>
+      )}
+
       {viewMode === 'semana' && (
         <S.WeekGrid>
           <S.GridCorner />
@@ -516,14 +595,37 @@ function DailyTracker() {
                 const cellKey = `${dateStr}|${period}`;
                 const cellEntries = entriesFor(dateStr, period);
                 return (
-                  <S.GridCell key={cellKey} $active={activeCell === cellKey}>
+                  <S.GridCell
+                    key={cellKey}
+                    $active={activeCell === cellKey}
+                    $dropTarget={dropTarget === cellKey}
+                    onDragLeave={() => setDropTarget(t => (t === cellKey ? null : t))}
+                    onDragOver={(e) => {
+                      if (draggedRef.current.length === 0) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = e.shiftKey ? 'move' : 'copy';
+                      setDropTarget(cellKey);
+                    }}
+                    onDrop={(e) => { e.preventDefault(); handleDrop(dateStr, period, e.shiftKey); }}
+                  >
                     {cellEntries.map(entry => {
                       const cal = entry.nutrients.find(n => n.key === 'calories');
                       return (
-                        <S.GridEntry key={entry._id} title={`${entry.food} — ${entry.quantity}`}>
+                        <S.GridEntry
+                          key={entry._id}
+                          $selected={selectedIds.has(entry._id)}
+                          draggable
+                          onClick={() => toggleSelected(entry._id)}
+                          onDragEnd={handleDragEnd}
+                          onDragStart={(e) => handleDragStart(e, entry)}
+                          title={`${entry.food} — ${entry.quantity}\nClique para selecionar, arraste para copiar, Shift+arraste para mover`}
+                        >
                           <S.GridEntryName>{entry.food}</S.GridEntryName>
                           {cal && <S.GridEntryCalories>{Math.round(cal.value)}</S.GridEntryCalories>}
-                          <S.GridEntryRemove onClick={() => handleRemove(entry._id)} title="Remover">
+                          <S.GridEntryRemove
+                            onClick={(e) => { e.stopPropagation(); handleRemove(entry._id); }}
+                            title="Remover"
+                          >
                             &times;
                           </S.GridEntryRemove>
                         </S.GridEntry>

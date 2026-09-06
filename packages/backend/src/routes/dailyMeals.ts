@@ -5,6 +5,8 @@ const router = Router();
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 366;
+const MAX_BULK_ENTRIES = 50;
+const PERIODS = ['manha', 'almoco', 'tarde', 'noite'];
 
 const toISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -131,6 +133,48 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// Insere várias entradas de uma vez; usado ao soltar uma seleção em outra célula da grade
+router.post('/bulk', async (req: Request, res: Response) => {
+  const { entries } = req.body;
+
+  if (!Array.isArray(entries) || entries.length === 0) {
+    res.status(400).json({ error: 'entries must be a non-empty array' });
+    return;
+  }
+  if (entries.length > MAX_BULK_ENTRIES) {
+    res.status(400).json({ error: `entries must not exceed ${MAX_BULK_ENTRIES} items` });
+    return;
+  }
+
+  const invalid = entries.find((e: Record<string, unknown>) =>
+    typeof e?.date !== 'string' || !DATE_RE.test(e.date) ||
+    !e?.food || !Array.isArray(e?.nutrients) ||
+    (e.period !== undefined && !PERIODS.includes(e.period as string))
+  );
+  if (invalid) {
+    res.status(400).json({ error: 'every entry needs a valid date (YYYY-MM-DD), food, nutrients and period' });
+    return;
+  }
+
+  try {
+    const meals = await DailyMeal.insertMany(
+      entries.map((e: Record<string, unknown>) => ({
+        date: e.date,
+        period: e.period || 'manha',
+        food: e.food,
+        quantity: e.quantity,
+        source: e.source,
+        nutrients: e.nutrients,
+      }))
+    );
+    console.log(`[DailyMeals] Added ${meals.length} entries in bulk`);
+    res.status(201).json(meals);
+  } catch (error) {
+    console.error('[DailyMeals] Error adding in bulk:', error);
+    res.status(500).json({ error: 'Failed to add daily meals in bulk' });
+  }
+});
+
 router.post('/', async (req: Request, res: Response) => {
   const { date, period, food, quantity, source, nutrients } = req.body;
 
@@ -146,6 +190,38 @@ router.post('/', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[DailyMeals] Error adding:', error);
     res.status(500).json({ error: 'Failed to add daily meal' });
+  }
+});
+
+// Move várias entradas de uma vez; usado ao soltar com Shift em outra célula da grade
+router.patch('/bulk', async (req: Request, res: Response) => {
+  const { ids, date, period } = req.body;
+
+  if (!Array.isArray(ids) || ids.length === 0) {
+    res.status(400).json({ error: 'ids must be a non-empty array' });
+    return;
+  }
+  if (ids.length > MAX_BULK_ENTRIES) {
+    res.status(400).json({ error: `ids must not exceed ${MAX_BULK_ENTRIES} items` });
+    return;
+  }
+  if (typeof date !== 'string' || !DATE_RE.test(date)) {
+    res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+    return;
+  }
+  if (!PERIODS.includes(period)) {
+    res.status(400).json({ error: `period must be one of ${PERIODS.join(', ')}` });
+    return;
+  }
+
+  try {
+    await DailyMeal.updateMany({ _id: { $in: ids } }, { date, period });
+    const meals = await DailyMeal.find({ _id: { $in: ids } });
+    console.log(`[DailyMeals] Moved ${meals.length} entries to ${date} [${period}]`);
+    res.json(meals);
+  } catch (error) {
+    console.error('[DailyMeals] Error moving in bulk:', error);
+    res.status(500).json({ error: 'Failed to move daily meals' });
   }
 });
 

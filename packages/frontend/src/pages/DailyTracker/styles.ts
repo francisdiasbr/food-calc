@@ -377,28 +377,38 @@ export const GridPeriodLabel = styled.div`
   padding: 10px 8px;
 `;
 
-export const GridCell = styled.div<{ $active?: boolean }>`
+export const GridCell = styled.div<{ $active?: boolean; $dropTarget?: boolean }>`
+  background: ${props => props.$dropTarget ? '#FBF0F3' : 'transparent'};
   border-left: 1px solid #F1EAF6;
   border-top: 1px solid #F1EAF6;
+  box-shadow: ${props => props.$dropTarget ? 'inset 0 0 0 2px #C05470' : 'none'};
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-height: 62px;
   padding: 6px;
   position: relative;
+  transition: background 0.12s;
   z-index: ${props => props.$active ? '60' : 'auto'};
 `;
 
-export const GridEntry = styled.div`
+export const GridEntry = styled.div<{ $selected?: boolean }>`
   align-items: center;
-  background: #f1f5f9;
+  background: ${props => props.$selected ? '#FBF0F3' : '#f1f5f9'};
+  border: 1px solid ${props => props.$selected ? '#C05470' : 'transparent'};
   border-radius: 8px;
+  cursor: grab;
   display: flex;
   gap: 4px;
-  padding: 4px 6px;
+  padding: 3px 5px;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &:hover {
-    background: #E5DFDA;
+    background: ${props => props.$selected ? '#F6E3E8' : '#E5DFDA'};
   }
 `;
 
@@ -455,6 +465,40 @@ export const GridAddButton = styled.button`
     background: #FBF0F3;
     border-color: #C05470;
     color: #C05470;
+  }
+`;
+
+export const SelectionBar = styled.div`
+  align-items: center;
+  background: #EDE7F5;
+  border: 1px solid #D4C8E0;
+  border-radius: 12px;
+  color: #6d28d9;
+  display: flex;
+  font-size: 0.8rem;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 14px;
+`;
+
+export const SelectionHint = styled.span`
+  color: #7c6a92;
+  font-size: 0.75rem;
+`;
+
+export const SelectionClear = styled.button`
+  background: none;
+  border: none;
+  color: #C05470;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0;
+  text-decoration: underline;
+
+  &:hover {
+    color: #A84560;
   }
 `;
 
