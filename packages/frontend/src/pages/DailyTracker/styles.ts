@@ -205,32 +205,6 @@ export const PeriodEmpty = styled.div`
 
 /* --- Top Foods Chips --- */
 
-export const TopFoodsRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`;
-
-export const TopFoodChip = styled.button`
-  background: #EDE7F5;
-  border: 1px solid #D4C8E0;
-  border-radius: 20px;
-  color: #6d28d9;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 4px 12px;
-  transition: all 0.15s;
-  white-space: nowrap;
-
-  &:hover {
-    background: #FBF0F3;
-    border-color: #C05470;
-    color: #C05470;
-  }
-`;
-
 /* --- Autocomplete Dropdown --- */
 
 export const AutocompleteWrapper = styled.div`

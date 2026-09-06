@@ -78,23 +78,6 @@ router.get('/summary', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/top-foods', async (_req: Request, res: Response) => {
-  try {
-    const result = await DailyMeal.aggregate([
-      { $group: { _id: { period: '$period', food: '$food' }, count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $group: { _id: '$_id.period', foods: { $push: '$_id.food' } } },
-      { $project: { _id: 0, period: '$_id', foods: { $slice: ['$foods', 10] } } },
-    ]);
-    const map: Record<string, string[]> = {};
-    for (const r of result) map[r.period] = r.foods;
-    res.json(map);
-  } catch (error) {
-    console.error('[DailyMeals] Error fetching top foods:', error);
-    res.status(500).json({ error: 'Failed to fetch top foods' });
-  }
-});
-
 router.get('/dates', async (_req: Request, res: Response) => {
   try {
     const dates = await DailyMeal.distinct('date');
