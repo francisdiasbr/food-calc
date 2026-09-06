@@ -610,24 +610,46 @@ function DailyTracker() {
                   >
                     {cellEntries.map(entry => {
                       const cal = entry.nutrients.find(n => n.key === 'calories');
+                      const editingQty = editingQtyId === entry._id;
                       return (
                         <S.GridEntry
                           key={entry._id}
                           $selected={selectedIds.has(entry._id)}
-                          draggable
-                          onClick={() => toggleSelected(entry._id)}
+                          draggable={!editingQty}
+                          onClick={() => { if (!editingQty) toggleSelected(entry._id); }}
                           onDragEnd={handleDragEnd}
                           onDragStart={(e) => handleDragStart(e, entry)}
                           title={`${entry.food} — ${entry.quantity}\nClique para selecionar, arraste para copiar, Shift+arraste para mover`}
                         >
-                          <S.GridEntryName>{entry.food}</S.GridEntryName>
-                          {cal && <S.GridEntryCalories>{Math.round(cal.value)}</S.GridEntryCalories>}
-                          <S.GridEntryRemove
-                            onClick={(e) => { e.stopPropagation(); handleRemove(entry._id); }}
-                            title="Remover"
-                          >
-                            &times;
-                          </S.GridEntryRemove>
+                          <S.GridEntryRow>
+                            <S.GridEntryName>{entry.food}</S.GridEntryName>
+                            <S.GridEntryRemove
+                              onClick={(e) => { e.stopPropagation(); handleRemove(entry._id); }}
+                              title="Remover"
+                            >
+                              &times;
+                            </S.GridEntryRemove>
+                          </S.GridEntryRow>
+                          {editingQty ? (
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <QtySelect
+                                quantity={entry.quantity}
+                                onSelect={(qty) => handleQtySubmit(entry, qty)}
+                                onCancel={() => { setEditingQtyId(null); setQtyError(null); }}
+                              />
+                              {qtyError && <S.EntryQtyError>{qtyError}</S.EntryQtyError>}
+                            </div>
+                          ) : (
+                            <S.GridEntryRow>
+                              <S.GridEntryQty
+                                onClick={(e) => { e.stopPropagation(); setEditingQtyId(entry._id); setQtyError(null); }}
+                                title="Clique para editar a quantidade"
+                              >
+                                {entry.quantity} &#9998;
+                              </S.GridEntryQty>
+                              {cal && <S.GridEntryCalories>{Math.round(cal.value)}</S.GridEntryCalories>}
+                            </S.GridEntryRow>
+                          )}
                         </S.GridEntry>
                       );
                     })}

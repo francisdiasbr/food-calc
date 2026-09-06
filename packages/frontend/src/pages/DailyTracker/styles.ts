@@ -393,13 +393,13 @@ export const GridCell = styled.div<{ $active?: boolean; $dropTarget?: boolean }>
 `;
 
 export const GridEntry = styled.div<{ $selected?: boolean }>`
-  align-items: center;
   background: ${props => props.$selected ? '#FBF0F3' : '#f1f5f9'};
   border: 1px solid ${props => props.$selected ? '#C05470' : 'transparent'};
   border-radius: 8px;
   cursor: grab;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 1px;
   padding: 3px 5px;
   user-select: none;
 
@@ -420,6 +420,27 @@ export const GridEntryName = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+`;
+
+export const GridEntryRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: 4px;
+`;
+
+export const GridEntryQty = styled.span`
+  color: #64748b;
+  cursor: pointer;
+  flex: 1;
+  font-size: 0.65rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: #C05470;
+    text-decoration: underline;
+  }
 `;
 
 export const GridEntryCalories = styled.span`
