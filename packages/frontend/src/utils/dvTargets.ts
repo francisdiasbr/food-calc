@@ -71,8 +71,11 @@ export function calorieTarget(profile: Profile): number {
   return Math.round(tdee * GOAL_FACTORS[profile.goal]);
 }
 
+// Macros derivados da divisão em %: a única forma de ajustá-los é pela divisão ou pelas calorias
+export const SPLIT_KEYS = ['protein', 'carbs', 'fat', 'fiber'] as const;
+
 export function macroTargets(profile: Profile) {
-  const calories = calorieTarget(profile);
+  const calories = profile.overrides?.calories > 0 ? profile.overrides.calories : calorieTarget(profile);
   const { protein, carbs, fat } = profile.macroSplit;
   return {
     calories,
@@ -139,7 +142,7 @@ export function computeDvMap(profile: Profile | null): Record<string, number> {
     dvMap.fiber = targets.fiber;
 
     for (const [key, value] of Object.entries(profile.overrides ?? {})) {
-      if (value > 0) dvMap[key] = value;
+      if (value > 0 && !(SPLIT_KEYS as readonly string[]).includes(key)) dvMap[key] = value;
     }
   }
 

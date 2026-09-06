@@ -32,6 +32,14 @@ export const SectionTitle = styled.h3`
   margin: 0;
 `;
 
+export const FieldHint = styled.small`
+  align-items: center;
+  color: #64748b;
+  display: flex;
+  font-size: 0.78rem;
+  gap: 4px;
+`;
+
 export const FieldGrid = styled.div`
   display: grid;
   gap: 14px;

@@ -2,15 +2,18 @@ import { useState, useEffect } from 'react';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { useProfile } from '../../dv/DvContext';
 import {
+  ACTIVITY_FACTORS,
   ACTIVITY_LABELS,
   ActivityLevel,
   DEFAULT_MACRO_SPLIT,
   GOAL_LABELS,
   Goal,
   Profile as ProfileData,
+  SPLIT_KEYS,
   Sex,
   ageFrom,
   basalMetabolicRate,
+  calorieTarget,
   computeDvMap,
 } from '../../utils/dvTargets';
 import * as S from './styles';
@@ -26,8 +29,10 @@ const EMPTY_PROFILE: ProfileData = {
   overrides: {},
 };
 
-// Nutrientes cujo alvo é derivado do perfil — o input mostra o calculado, não o padrão
-const COMPUTED_KEYS = new Set(['calories', 'protein', 'carbs', 'fat', 'fiber']);
+// Alvos definidos acima (calorias e divisão em %) — não entram na grade de overrides
+const HIDDEN_KEYS = new Set<string>(['calories', ...SPLIT_KEYS]);
+
+const MACRO_LABELS = { protein: 'Proteína', carbs: 'Carboidratos', fat: 'Gordura' } as const;
 
 function Profile() {
   const { profile, saveProfile } = useProfile();
@@ -46,6 +51,7 @@ function Profile() {
   };
 
   const dvMap = computeDvMap(form);
+  const caloriesOverridden = form.overrides.calories != null;
   const splitSum = form.macroSplit.protein + form.macroSplit.carbs + form.macroSplit.fat;
 
   const setOverride = (key: string, raw: string) => {
@@ -76,7 +82,9 @@ function Profile() {
     setSaving(true);
     setError('');
     try {
-      await saveProfile(form);
+      const overrides = { ...form.overrides };
+      for (const key of SPLIT_KEYS) delete overrides[key];
+      await saveProfile({ ...form, overrides });
       setSaved(true);
     } catch {
       setError('Erro ao salvar o perfil.');
@@ -130,16 +138,33 @@ function Profile() {
           </S.Field>
         </S.FieldGrid>
 
-        <S.SectionTitle>Divisão de macros (% das calorias)</S.SectionTitle>
+        <S.SectionTitle>Meta calórica e divisão de macros</S.SectionTitle>
         <S.FieldGrid>
+          <S.Field>
+            <span>Calorias (kcal/dia)</span>
+            <input
+              type="number"
+              value={dvMap.calories}
+              onChange={(e) => setOverride('calories', e.target.value)}
+            />
+            <S.FieldHint>
+              {caloriesOverridden ? (
+                <>
+                  calculado: {calorieTarget(form)} kcal
+                  <S.ResetButton onClick={() => clearOverride('calories')} title="Voltar ao calculado">↺</S.ResetButton>
+                </>
+              ) : 'calculado pelos seus dados'}
+            </S.FieldHint>
+          </S.Field>
           {(['protein', 'carbs', 'fat'] as const).map(macro => (
             <S.Field key={macro}>
-              <span>{macro === 'protein' ? 'Proteína' : macro === 'carbs' ? 'Carboidratos' : 'Gordura'} (%)</span>
+              <span>{MACRO_LABELS[macro]} (%)</span>
               <input
                 type="number"
                 value={form.macroSplit[macro]}
                 onChange={(e) => set('macroSplit', { ...form.macroSplit, [macro]: Number(e.target.value) })}
               />
+              <S.FieldHint>= {dvMap[macro]} g</S.FieldHint>
             </S.Field>
           ))}
         </S.FieldGrid>
@@ -157,20 +182,8 @@ function Profile() {
             <S.ComputedValue>{Math.round(basalMetabolicRate(form))} kcal</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
-            <S.ComputedLabel>Meta calórica</S.ComputedLabel>
-            <S.ComputedValue>{dvMap.calories} kcal/dia</S.ComputedValue>
-          </S.ComputedItem>
-          <S.ComputedItem>
-            <S.ComputedLabel>Proteína</S.ComputedLabel>
-            <S.ComputedValue>{dvMap.protein} g</S.ComputedValue>
-          </S.ComputedItem>
-          <S.ComputedItem>
-            <S.ComputedLabel>Carboidratos</S.ComputedLabel>
-            <S.ComputedValue>{dvMap.carbs} g</S.ComputedValue>
-          </S.ComputedItem>
-          <S.ComputedItem>
-            <S.ComputedLabel>Gordura</S.ComputedLabel>
-            <S.ComputedValue>{dvMap.fat} g</S.ComputedValue>
+            <S.ComputedLabel>Gasto diário</S.ComputedLabel>
+            <S.ComputedValue>{Math.round(basalMetabolicRate(form) * ACTIVITY_FACTORS[form.activityLevel])} kcal</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Fibra</S.ComputedLabel>
@@ -190,7 +203,7 @@ function Profile() {
           <S.NutrientGrid>
             {section.keys.map(key => {
               const def = NUTRIENT_DEFS.find(d => d.key === key);
-              if (!def || def.dv === 0) return null;
+              if (!def || def.dv === 0 || HIDDEN_KEYS.has(key)) return null;
               const overridden = form.overrides[key] != null;
               const value = overridden ? form.overrides[key] : dvMap[key];
               return (
@@ -203,12 +216,7 @@ function Profile() {
                   />
                   <S.NutrientUnit>{def.unit}</S.NutrientUnit>
                   {overridden && (
-                    <S.ResetButton
-                      onClick={() => clearOverride(key)}
-                      title={COMPUTED_KEYS.has(key) ? 'Voltar ao calculado' : 'Voltar ao padrão'}
-                    >
-                      ↺
-                    </S.ResetButton>
+                    <S.ResetButton onClick={() => clearOverride(key)} title="Voltar ao padrão">↺</S.ResetButton>
                   )}
                 </S.NutrientRow>
               );
