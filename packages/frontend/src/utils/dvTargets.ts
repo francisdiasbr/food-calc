@@ -58,11 +58,16 @@ export function ageFrom(birthDate: string): number {
   return age;
 }
 
-// Mifflin-St Jeor: taxa metabólica basal
-export function basalMetabolicRate(profile: Profile): number {
+// Mifflin-St Jeor: taxa metabólica basal estimada pelos dados do perfil
+export function estimatedBasalRate(profile: Profile): number {
   const { sex, weightKg, heightCm } = profile;
   const base = 10 * weightKg + 6.25 * heightCm - 5 * ageFrom(profile.birthDate);
   return sex === 'M' ? base + 5 : base - 161;
+}
+
+// Basal efetivo: o valor medido/informado pelo usuário vence a fórmula
+export function basalMetabolicRate(profile: Profile): number {
+  return profile.overrides?.bmr > 0 ? profile.overrides.bmr : estimatedBasalRate(profile);
 }
 
 // Gasto energético total, já ajustado pelo objetivo
@@ -142,7 +147,7 @@ export function computeDvMap(profile: Profile | null): Record<string, number> {
     dvMap.fiber = targets.fiber;
 
     for (const [key, value] of Object.entries(profile.overrides ?? {})) {
-      if (value > 0 && !(SPLIT_KEYS as readonly string[]).includes(key)) dvMap[key] = value;
+      if (value > 0 && !(SPLIT_KEYS as readonly string[]).includes(key) && key !== 'bmr') dvMap[key] = value;
     }
   }
 

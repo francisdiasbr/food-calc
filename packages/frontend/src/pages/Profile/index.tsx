@@ -13,6 +13,7 @@ import {
   Sex,
   ageFrom,
   basalMetabolicRate,
+  estimatedBasalRate,
   calorieTarget,
   computeDvMap,
 } from '../../utils/dvTargets';
@@ -30,7 +31,7 @@ const EMPTY_PROFILE: ProfileData = {
 };
 
 // Alvos definidos acima (calorias e divisão em %) — não entram na grade de overrides
-const HIDDEN_KEYS = new Set<string>(['calories', ...SPLIT_KEYS]);
+const HIDDEN_KEYS = new Set<string>(['calories', 'bmr', ...SPLIT_KEYS]);
 
 const MACRO_LABELS = { protein: 'Proteína', carbs: 'Carboidratos', fat: 'Gordura' } as const;
 
@@ -52,6 +53,7 @@ function Profile() {
 
   const dvMap = computeDvMap(form);
   const caloriesOverridden = form.overrides.calories != null;
+  const bmrOverridden = form.overrides.bmr != null;
   const splitSum = form.macroSplit.protein + form.macroSplit.carbs + form.macroSplit.fat;
 
   const setOverride = (key: string, raw: string) => {
@@ -141,6 +143,22 @@ function Profile() {
         <S.SectionTitle>Meta calórica e divisão de macros</S.SectionTitle>
         <S.FieldGrid>
           <S.Field>
+            <span>Metabolismo basal (kcal)</span>
+            <input
+              type="number"
+              value={Math.round(basalMetabolicRate(form))}
+              onChange={(e) => setOverride('bmr', e.target.value)}
+            />
+            <S.FieldHint>
+              {bmrOverridden ? (
+                <>
+                  calculado: {Math.round(estimatedBasalRate(form))} kcal
+                  <S.ResetButton onClick={() => clearOverride('bmr')} title="Voltar ao calculado">↺</S.ResetButton>
+                </>
+              ) : 'Mifflin-St Jeor pelos seus dados'}
+            </S.FieldHint>
+          </S.Field>
+          <S.Field>
             <span>Calorias (kcal/dia)</span>
             <input
               type="number"
@@ -176,10 +194,6 @@ function Profile() {
           <S.ComputedItem>
             <S.ComputedLabel>Idade</S.ComputedLabel>
             <S.ComputedValue>{ageFrom(form.birthDate)} anos</S.ComputedValue>
-          </S.ComputedItem>
-          <S.ComputedItem>
-            <S.ComputedLabel>Metabolismo basal</S.ComputedLabel>
-            <S.ComputedValue>{Math.round(basalMetabolicRate(form))} kcal</S.ComputedValue>
           </S.ComputedItem>
           <S.ComputedItem>
             <S.ComputedLabel>Gasto diário</S.ComputedLabel>
