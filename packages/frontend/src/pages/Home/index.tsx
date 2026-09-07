@@ -5,7 +5,7 @@ import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 import NutrientRing from './NutrientRing';
 import * as S from './styles';
-import { ADEQUACY_LEVELS, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
+import { ADEQUACY_LEVELS, CALORIES_COLOR, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
 
 interface DaySummary {
   date: string;
@@ -106,8 +106,10 @@ function Home() {
       const dv = dvMap[macro.key] || 1;
       row[macro.key] = Math.round(((day.nutrients[macro.key] || 0) / dv) * 100);
     }
+    row.calories = Math.round(day.nutrients.calories || 0);
     return row;
   });
+  const calorieTarget = dvMap.calories || 0;
 
   const renderMacroChart = () => (
     <ResponsiveContainer width="100%" height={280}>
@@ -119,17 +121,37 @@ function Home() {
           interval={days > 12 ? Math.ceil(days / 12) - 1 : 0}
           height={30}
         />
-        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v: number) => `${v}%`} />
-        <ReferenceLine y={50} stroke="#ef4444" strokeDasharray="6 3" label={{ value: '50%', fill: '#ef4444', fontSize: 11, position: 'right' }} />
-        <ReferenceLine y={100} stroke="#22c55e" strokeDasharray="6 3" label={{ value: '100%', fill: '#22c55e', fontSize: 11, position: 'right' }} />
+        <YAxis
+          yAxisId="pct"
+          domain={[0, (max: number) => Math.max(max, 100)]}
+          tick={{ fontSize: 11, fill: '#64748b' }}
+          tickFormatter={(v: number) => `${v}%`}
+          ticks={[50, 100]}
+        />
+        <YAxis
+          yAxisId="kcal"
+          domain={[0, (max: number) => Math.max(max, calorieTarget)]}
+          orientation="right"
+          tick={{ fontSize: 11, fill: CALORIES_COLOR }}
+          tickFormatter={(v: number) => `${v} kcal`}
+          ticks={calorieTarget > 0 ? [calorieTarget] : undefined}
+          width={72}
+        />
+        <ReferenceLine yAxisId="pct" y={50} stroke="#ef4444" strokeDasharray="6 3" />
+        <ReferenceLine yAxisId="pct" y={100} stroke="#22c55e" strokeDasharray="6 3" />
+        {calorieTarget > 0 && (
+          <ReferenceLine yAxisId="kcal" y={calorieTarget} stroke={CALORIES_COLOR} strokeDasharray="6 3" />
+        )}
         <Tooltip
           contentStyle={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem' }}
-          formatter={(value, name) => [`${value}%`, MACRO_KEYS.find(m => m.key === String(name))?.label ?? String(name)]}
+          // `name` já é o label da linha; o que identifica a série é o dataKey
+          formatter={(value, name, item) => [item.dataKey === 'calories' ? `${value} kcal` : `${value}%`, name]}
         />
         <Legend wrapperStyle={{ fontSize: '0.75rem' }} />
         {MACRO_KEYS.map(macro => (
           <Line
             key={macro.key}
+            yAxisId="pct"
             name={macro.label}
             type="monotone"
             dataKey={macro.key}
@@ -139,6 +161,17 @@ function Home() {
             activeDot={{ r: 6 }}
           />
         ))}
+        <Line
+          yAxisId="kcal"
+          name="Calorias"
+          type="monotone"
+          dataKey="calories"
+          stroke={CALORIES_COLOR}
+          strokeWidth={2}
+          strokeDasharray="4 2"
+          dot={{ r: 3, fill: CALORIES_COLOR }}
+          activeDot={{ r: 5 }}
+        />
       </LineChart>
     </ResponsiveContainer>
   );
