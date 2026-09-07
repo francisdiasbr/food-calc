@@ -790,7 +790,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
             type="text"
             value={searchFood}
             onChange={(e) => setSearchFood(e.target.value)}
-
+            placeholder="Adicionar alimento"
+            aria-label="Adicionar alimento"
             required
           />
           {searchFood && (
@@ -1128,7 +1129,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
               <S.FilterBar>
                 <S.FilterInput
                   type="text"
-                  placeholder="Filtrar na lista..."
+                  placeholder="Pesquisar favoritos"
+                  aria-label="Pesquisar favoritos"
                   value={tableFilter}
                   onChange={e => setTableFilter(e.target.value)}
                 />
