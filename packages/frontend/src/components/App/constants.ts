@@ -3,8 +3,8 @@ export const TABS = [
   { path: '/receitas',  label: 'Receitas' },
   { path: '/alimentos', label: 'Alimentos' },
   { path: '/diario',    label: 'Diário' },
-  { path: '/lista',     label: 'Lista' },
-  { path: '/despensa',  label: 'Despensa' },
+  // { path: '/lista',     label: 'Lista' },
+  // { path: '/despensa',  label: 'Despensa' },
   { path: '/compras',   label: 'NFs' },
   { path: '/perfil',    label: 'Perfil' },
 ];
