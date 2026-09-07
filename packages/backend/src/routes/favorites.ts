@@ -9,7 +9,9 @@ const router = Router();
 
 const PROJECTION = {
   food: 1, quantity: 1, nutrients: 1, source: 1, category: 1,
-  foodImage: 1, foodEN: 1, brand: 1, composition: 1,
+  foodEN: 1, brand: 1, composition: 1,
+  // foodImage fica de fora: 75 itens guardam base64 (~110 MB no total).
+  // A imagem é carregada sob demanda por GET /image ao abrir o detalhe.
   foodKey: 1, quantityKey: 1, nutriScore: 1, nutriScoreGrade: 1,
   createdAt: 1, // ordena a visão "Recentes" na aba Alimentos
 };
@@ -57,6 +59,27 @@ router.get('/', async (_req: Request, res: Response) => {
   } catch (error) {
     console.error('[Favorites] Error listing:', error);
     res.status(500).json({ error: 'Failed to list favorites' });
+  }
+});
+
+router.get('/image', async (req: Request<{}, {}, {}, { foodKey?: string; quantityKey?: string }>, res: Response) => {
+  const { foodKey, quantityKey } = req.query;
+
+  if (!foodKey) {
+    res.status(400).json({ error: 'foodKey is required' });
+    return;
+  }
+
+  try {
+    const fav = await FavoriteFood.findOne({ foodKey, quantityKey }, { foodImage: 1 }).lean();
+    if (!fav) {
+      res.status(404).json({ error: 'Favorite not found' });
+      return;
+    }
+    res.json({ foodImage: fav.foodImage ?? null });
+  } catch (error) {
+    console.error('[Favorites] Error loading image:', error);
+    res.status(500).json({ error: 'Failed to load image' });
   }
 });
 

@@ -32,6 +32,9 @@ export async function compressImage(file: File): Promise<string> {
   const ctx = canvas.getContext('2d');
   if (!ctx) return dataUrl;
 
+  // PNG com transparência viraria fundo preto no JPEG
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', QUALITY);
 }

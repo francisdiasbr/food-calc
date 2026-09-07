@@ -273,15 +273,6 @@ export const FoodImageCircle = styled.img`
   width: clamp(100px, 20vw, 180px);
 `;
 
-export const FoodAvatarThumb = styled.img`
-  border: 2px solid #E0D8EC;
-  border-radius: 50%;
-  flex-shrink: 0;
-  height: 28px;
-  object-fit: cover;
-  width: 28px;
-`;
-
 export const FoodNameGroup = styled.div`
   align-items: center;
   display: flex;
@@ -790,12 +781,12 @@ export const DetailFoodImage = styled.img`
   width: 160px;
 `;
 
-export const DetailFoodImagePlaceholder = styled.div`
+export const DetailFoodImagePlaceholder = styled.div<{ $loading?: boolean }>`
   align-items: center;
   border: 2px dashed #D4C8E0;
   border-radius: 50%;
   color: #94a3b8;
-  cursor: pointer;
+  cursor: ${({ $loading }) => ($loading ? 'default' : 'pointer')};
   display: flex;
   font-size: 1.8rem;
   height: 160px;
@@ -804,9 +795,9 @@ export const DetailFoodImagePlaceholder = styled.div`
   width: 160px;
 
   &:hover {
-    background: #FBF0F3;
-    border-color: #C05470;
-    color: #C05470;
+    background: ${({ $loading }) => ($loading ? 'transparent' : '#FBF0F3')};
+    border-color: ${({ $loading }) => ($loading ? '#D4C8E0' : '#C05470')};
+    color: ${({ $loading }) => ($loading ? '#94a3b8' : '#C05470')};
   }
 `;
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { compressImage } from '../../utils/compressImage';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
 import ManualFoodForm from '../../components/ManualFoodForm';
@@ -311,6 +312,9 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [photoInitialValues, setPhotoInitialValues] = useState<{ composition?: string; food?: string; foodImage?: string; nutrients?: Record<string, number>; quantity?: string } | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const foodImageInputRef = useRef<HTMLInputElement>(null);
+  // A listagem não traz foodImage (base64 pesado); busca ao abrir o detalhe.
+  const fetchedImageKeys = useRef<Set<string>>(new Set());
+  const [imageLoadingKey, setImageLoadingKey] = useState<string | null>(null);
   const [addingAltQty, setAddingAltQty] = useState(false);
   const [altQtyValue, setAltQtyValue] = useState('');
   const [altQtySaving, setAltQtySaving] = useState(false);
@@ -358,6 +362,29 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   useClickOutside(mobileCatRef, () => setMobileCatOpen(false), mobileCatOpen);
 
   const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
+
+  // Carrega a imagem do item selecionado sob demanda e mescla no estado, para que
+  // editar/duplicar quantidade (que reenviam fav.foodImage) preservem a foto.
+  useEffect(() => {
+    if (!selectedKey) return;
+    const fav = favorites.find(f => composeKey(f) === selectedKey);
+    if (!fav || fav.foodImage || fetchedImageKeys.current.has(selectedKey)) return;
+
+    let cancelled = false;
+    setImageLoadingKey(selectedKey);
+    api.get<{ foodImage: string | null }>(
+      `/api/favorites/image?foodKey=${encodeURIComponent(fav.foodKey)}&quantityKey=${encodeURIComponent(fav.quantityKey)}`
+    )
+      .then(({ foodImage }) => {
+        fetchedImageKeys.current.add(selectedKey);
+        if (cancelled || !foodImage) return;
+        setFavorites(prev => prev.map(f => composeKey(f) === selectedKey ? { ...f, foodImage } : f));
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setImageLoadingKey(null); });
+
+    return () => { cancelled = true; };
+  }, [selectedKey]);
 
   // =============================================
   // Search functions
@@ -739,19 +766,14 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     if (!file) return;
     e.target.value = '';
 
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
+    setPhotoError('');
     try {
+      const base64 = await compressImage(file);
       await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 });
       const key = composeKey(fav);
       setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, foodImage: base64 } : f));
     } catch {
-      // silently fail
+      setPhotoError('Não foi possível salvar a foto.');
     }
   };
 
@@ -1159,7 +1181,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                     <S.FavoriteRow key={key}>
                       <S.FavoriteHeader onClick={() => selectItem(fav)} $selected={isSelected}>
                         <S.FoodNameGroup>
-                          {fav.foodImage && <S.FoodAvatarThumb src={fav.foodImage} alt="" />}
                           <S.FoodNameTexts>
                             <S.FoodName>{fav.food}</S.FoodName>
                             {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
@@ -1222,6 +1243,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                             ✎
                           </S.DetailFoodImageEditBtn>
                         </>
+                      ) : imageLoadingKey === key ? (
+                        <S.DetailFoodImagePlaceholder title="Carregando foto" $loading />
                       ) : (
                         <S.DetailFoodImagePlaceholder
                           title="Adicionar foto"

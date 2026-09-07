@@ -1,115 +1,78 @@
-# Limpeza do projeto — remoção de redundâncias
+# Tirar `foodImage` do load inicial de /api/favorites
 
-Decisões tomadas com o usuário:
-- `packages/mobile`: **manter congelado**, não tocar nesta rodada
-- `nutriScore`: **backend vira fonte única**
-- `NUTRIENT_DEFS`: **deixar duplicado**, é estável
-- Escopo: lixo + duplicação + bug do ratio (sem cliente de API, sem fatiar arquivos gigantes)
+## Diagnóstico (medido em 2026-09-07, 175 itens)
 
----
+| | bytes | % |
+|---|---|---|
+| payload total | 110,4 MB | |
+| `foodImage` | 109,7 MB | 99,4% |
+| `nutrients` (35/item) | 630 KB | 0,6% |
+| resto | ~25 KB | |
 
-## Fase 1 — Lixo (risco zero)
+75 dos 166 itens com imagem guardam **base64 inline** (upload por arquivo em
+`FavoritesList.handleFoodImageSelect`): mediana 1,1 MB, máximo 8 MB (PNG cru).
 
-- [ ] `.gitignore`: adicionar `*.tsbuildinfo`
-- [ ] `git rm --cached packages/frontend/tsconfig.tsbuildinfo` (artefato de build versionado)
-- [ ] Deletar `.claude/plans/cryptic-sniffing-pumpkin.md` e `hidden-crafting-sparrow.md` (planos concluídos)
-- [ ] Deletar `packages/backend/src/scripts/migrateB9.ts` (folate→vitaminB9, one-off já aplicado)
-- [ ] Deletar `packages/backend/src/scripts/migrate-vitamind-to-ui.ts` (mcg→UI, one-off já aplicado)
-- [ ] **Manter** `backfillNutriScore.ts` e `recalcIND.ts` — são re-executáveis e voltam a ser úteis
-      quando as regras de score mudarem. Expor como scripts npm no backend para ficarem descobríveis.
+Obs.: um PNG de 8 MB vira ~10,7 MB em base64 e já **estoura o `express.json({ limit: '10mb' })`**
+hoje — o upload falha em silêncio (`catch {}` vazio).
 
-## Fase 2 — nutriScore: backend como fonte única
+## Decisão
 
-Causa raiz da duplicação: `calories.ts` devolve `nutriScore` mas não `nutriScoreGrade`,
-então o front recalcula tudo só para obter a letra A–E.
+A imagem sai da listagem e passa a ser exibida **só no painel de detalhe**, carregada sob demanda
+ao selecionar o item. O thumb de 28px do card deixa de existir. Sem coleção nova, sem migração,
+sem mudança de formato no banco.
 
-- [ ] `routes/calories.ts`: trocar `calculateNutriScore` por `calculateScore` nos 3 returns,
-      devolvendo `nutriScore` **e** `nutriScoreGrade`
-- [ ] Rodar `backfillNutriScore` para preencher `nutriScoreGrade` no legado
-- [ ] `types.ts`: `NutritionResult` ganha `nutriScoreGrade`
-- [ ] `FavoritesList:935`: ler o grade da resposta em vez de recalcular
-- [ ] `FavoritesList:1281`: remover o fallback ternário (legado já preenchido)
-- [ ] **Deletar** `packages/frontend/src/utils/nutriScore.ts` (116 linhas)
-
-## Fase 3 — Duplicação interna do frontend
-
-- [ ] `src/utils/nutrients.ts` — `sumNutrients` unificado
-      (3 cópias idênticas: DailyTracker:35, MealForm:34, RecipeForm:17)
-- [ ] `src/utils/quantity.ts` — `parseQty` + `calcRatio` + `scaleNutrients`,
-      extraídos de FavoritesList, **renomeando o campo `API_BASE` → `value`**
-      (find-and-replace global corrompeu o nome do campo local em `parseQty`)
-- [ ] **Corrige bug:** aplicar `calcRatio` em MealForm:174, RecipeForm:137 e DailyTracker:257.
-      Hoje usam regex ingênua `/(\d+(?:\.\d+)?)/`: mudar `100g` → `0,5kg` casa só o `"0"`,
-      ratio vira 0 e **zera todos os nutrientes** do ingrediente
-- [ ] `src/hooks/useClickOutside.ts` — 7 arquivos repetem o mesmo `useEffect` de `mousedown`
-      (CustomSelect, QuickAdd, DailyTracker, FavoritesList, RecipeForm, StockList, MealForm)
-- [ ] Tipos locais → `types.ts`: `Ingredient`/`Favorite`/`Meal` (MealForm),
-      `FavoriteEntry` (ShoppingList, ManualFoodForm), `Favorite` (foodSuggestions)
-
-## Fase 4 — Verificação
-
-- [ ] `npm run build:backend` (tsc) e `npm run build:frontend` (tsc -b) limpos
-- [ ] Editar quantidade de ingrediente em Receitas trocando unidade (`100g` → `0,5kg`) → ratio 5×
-- [ ] Buscar alimento novo → nutriScore + letra vindos da API
-- [ ] Lista de Alimentos → grades corretos após o backfill
-- [ ] Dropdowns (click-outside) seguem fechando nas 7 telas
+Ponto de atenção: editar quantidade e duplicar com outra quantidade fazem `DELETE`/`POST`
+reenviando `fav.foodImage` (FavoritesList:571 e :662). Os dois só são acionados **de dentro do
+detalhe**, então basta o detalhe mesclar a imagem carregada no estado do item (`setFavorites`)
+antes de qualquer edição. Sem isso a imagem se perderia na troca de quantidade.
 
 ---
 
-## Revisão
+## Passo 1 — Imagem só no detalhe
 
-**Saldo:** 29 arquivos, +225 / −702 linhas. Backend e frontend compilam limpos.
+### Backend (`routes/favorites.ts`)
+- [x] Remover `foodImage` do `PROJECTION` da listagem (o cache em memória também deixa de segurar 110 MB)
+- [x] `GET /image?foodKey=&quantityKey=` → `{ foodImage: string | null }`. 404 se o favorito não existir.
+      Query string em vez de body, para casar com `api.get`.
 
-### O que saiu
-- `frontend/src/utils/nutriScore.ts` (116 linhas) — backend virou fonte única
-- `migrateB9.ts` + `migrate-vitamind-to-ui.ts` — migrações one-off já aplicadas
-- `tsconfig.tsbuildinfo` do versionamento + 2 planos concluídos
-- `sumNutrients` 3 cópias → 1; `calcRatio`/`parseQty` 2 cópias → 1;
-  click-outside 7 arquivos → 2 justificados; tipos locais `Ingredient`/`Favorite`/`Meal`/`FavoriteEntry` → `types.ts`
+### Frontend
+- [x] `FavoritesList` — ao mudar `selectedKey`, se o item selecionado ainda não tem `foodImage`
+      carregado, buscar `/api/favorites/image` e mesclar no item via `setFavorites`.
+      Guardar um `Set` de chaves já buscadas para não repetir a chamada quando a imagem é `null`.
+      Ignorar resposta se o `selectedKey` mudou no meio (ref ou flag de cancelamento).
+- [x] Remover o `FoodAvatarThumb` do card (:1162) e o styled correspondente em `styles.ts`
+- [x] Placeholder/estado de carregamento no `DetailFoodImage` enquanto a imagem não chega,
+      para o botão "adicionar foto" não piscar antes de saber se existe imagem
+- [x] `handleFoodImageSelect` já mescla `foodImage` no estado após o PATCH — manter
 
-### O que entrou
-- `utils/nutrients.ts`, `utils/quantity.ts`, `hooks/useClickOutside.ts`
-- `calories.ts` devolve `nutriScoreGrade`; `NutritionResult` passou a declarar os dois campos
-- Scripts `backfill:nutriscore` e `recalc:ind` no package.json (com dotenv resolvido por `__dirname`,
-  antes só funcionavam se rodados da raiz)
+## Passo 2 — Comprimir no upload
 
-### Bugs corrigidos no caminho
-1. **Ratio de quantidade** em Receitas/Refeições/Diário: a regex `/(\d+(?:\.\d+)?)/` ignorava a unidade.
-   `120g → 0,5kg` zerava os nutrientes; `100g → 1kg` dividia por 100 em vez de multiplicar por 10;
-   `100g → 200ml` passava batido com ratio 2. Agora usa `calcRatio` com normalização de unidade.
-2. **`QtySelect` cancelava toda seleção**: o `react-select` emite `onMenuClose` **antes** de `onChange`,
-   então o guarda `selectedRef` nunca estava setado a tempo e o `onCancel` atropelava o `onSelect`.
-   Ficava invisível porque nada era renderizado após cancelar. Corrigido adiando a decisão do
-   `handleMenuClose` para depois do `onChange` do mesmo evento.
-3. **Campo `API_BASE` dentro de `parseQty`**: find-and-replace global corrompeu o nome do campo local
-   (`{ API_BASE: number, type }`). Renomeado para `value` ao extrair para `utils/quantity.ts`.
+- [x] `utils/compressImage.ts` **já existia** (1024px, q=0,8, usado pelo RecipeForm). Reaproveitado;
+      só ganhou o fundo branco antes do `drawImage` (PNG com alpha → JPEG virava preto).
+- [x] `FavoritesList.handleFoodImageSelect` — trocar o `FileReader` por `compressImage(file)`
+- [x] Trocar o `catch {}` silencioso por feedback (mesmo padrão de erro já usado na tela)
 
-### Verificação executada
-- Backfill: 168 favoritos atualizados, **0 sem `nutriScoreGrade`**
-- API: `Maionese 12g` → `nutriScore 14, grade D`; `tomate` → `nutriScore 372.6, grade null` ✓
-- UI (Playwright): lista de Alimentos exibe IND e escala A–E batendo com o banco;
-  `120g → 0,5kg` = **667 kcal** (antes 0); `0,5kg → 200ml` mostra erro e preserva o valor;
-  dropdowns de QuickAdd e CustomSelect fecham ao clicar fora; Diário, Despensa e Refeições sem erro de runtime
+## Verificação
+
+- [x] `npm run build:backend` e `npm run build:frontend` limpos
+- [x] `curl -s localhost:3001/api/favorites | wc -c` → **< 1 MB** (era 110 MB)
+- [x] `curl -s 'localhost:3001/api/favorites/image?foodKey=..&quantityKey=..'` → `{ foodImage }`; chave inexistente → 404
+- [x] Aba Alimentos: cards sem thumb; abrir um item com base64 e outro com URL Wikipedia → imagem aparece no detalhe
+- [x] Abrir item sem imagem → placeholder "adicionar foto", sem request repetido ao reabrir
+- [x] Upload de foto grande (> 3 MB) pelo detalhe → PATCH < 100 KB, imagem aparece
+- [x] Editar quantidade de um item com imagem → novo item mantém a imagem
+- [x] Duplicar com outra quantidade → idem
+- [x] Atualizar `MEMORY.md` (rota nova) e rodar `/sync-readme`
 
 ---
 
-## Rodada 2 — cliente de API (feita na sequência)
+## Revisão (2026-09-07)
 
-`utils/api.ts` com `api.get/post/patch/put/delete`: monta a URL, serializa o corpo,
-checa o `res.ok` e devolve o payload tipado. Falhas viram `ApiError` com a mensagem
-que o backend mandou em `{ error }`. Os 73 `fetch()` de 15 arquivos migrados — saldo −222 linhas.
-
-Ganho de comportamento: a busca só exibia a mensagem do servidor no 404 e engolia o resto
-como `'Failed to fetch'`. O **429 de rate limit da Edamam** agora chega na tela.
-
-**Incidente:** o teste de escrita apagou os 37 itens comprados da lista de compras.
-O seletor `*:has-text("ITEM") >> button` casa todo ancestral que contém o texto (59 botões),
-e o clique em lote acertou o "Limpar", que dispara `DELETE /api/shopping-list/checked`.
-Decisão do usuário: não restaurar. **Nunca clicar em botões em lote por seletor amplo
-contra dados reais** — ver `lessons.md`.
-
-### Não feito (fora do escopo acordado)
-- `packages/mobile` — congelado por decisão; segue divergente na taxonomia de categorias
-- `NUTRIENT_DEFS` duplicado front/back — mantido, é estável
-- `Articles/index.tsx` (2074 linhas) e `FavoritesList/index.tsx` (1521) sem fatiar
-- `MealForm` e `RecipeForm` seguem sendo quase o mesmo componente
+- `GET /api/favorites`: **110,4 MB → 685 KB** (175 itens, 0 com `foodImage`).
+- `GET /api/favorites/image`: 200 com base64, 200 com URL Wikipedia, 404 chave inexistente, 400 sem `foodKey`.
+- Playwright contra favorito de teste criado/removido via API: card sem `<img>`; 1 request de imagem
+  ao abrir o detalhe, 0 ao fechar/reabrir; editar 100g → 200g manteve a foto no item novo.
+- Upload de PNG de 8,6 MB (ruído, pior caso para JPEG) → PATCH de 530 KB; foto real fica bem abaixo.
+- Duplicar com outra quantidade (100g → 250g) manteve a foto; item Wikipedia e item sem foto renderizam certo.
+- Erro de upload deixou de ser silencioso: usa o `photoError` já renderizado no topo da tela.
+- Fora do escopo, ainda pendente se quiser: recomprimir os 75 legados (mediana 1,1 MB) num script.

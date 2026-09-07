@@ -115,7 +115,8 @@ src/
 | Método | Rota | Descrição |
 |--------|------|-----------|
 | `POST` | `/api/calories` | Busca nutricional (cache → Edamam). Retorna 404 se não encontrar |
-| `GET` | `/api/favorites` | Lista favoritos |
+| `GET` | `/api/favorites` | Lista favoritos sem o campo `foodImage` (carregado sob demanda) |
+| `GET` | `/api/favorites/image?foodKey=&quantityKey=` | Devolve `{ foodImage }` de um favorito, usado ao abrir o detalhe |
 | `POST` | `/api/favorites` | Salva favorito (upsert por foodKey+quantityKey), aceita campo `image` |
 | `PATCH` | `/api/favorites` | Renomeia favorito (atualiza campo `food`) |
 | `DELETE` | `/api/favorites` | Remove favorito |
@@ -143,7 +144,7 @@ Usuário digita "banana"
 
 #### Models
 
-- **FavoriteFood** — `foodKey`, `quantityKey` (índice unique), `food`, `foodEN`, `quantity`, `source`, `image` (base64), `nutrients[]`
+- **FavoriteFood** — `foodKey`, `quantityKey` (índice unique), `food`, `foodEN`, `quantity`, `source`, `image` (base64), `foodImage` (URL ou base64, fora da listagem), `nutrients[]`
 - **NutritionCache** — cache de buscas nutricionais (também tem `foodEN`)
 - **Meal** — `name`, `ingredients[]` (food, quantity, calories, nutrients), `totalCalories`, `totalNutrients[]`
 - **Recipe** — `name`, `ingredients[]` (food, quantity, calories, nutrients), `instructions`, `totalCalories`, `totalNutrients[]`
@@ -217,6 +218,7 @@ src/
 - Edição inline de quantidade com recálculo proporcional de todos nutrientes (delete + create)
 - "Salvar outra quantidade" — permite salvar múltiplas quantidades do mesmo alimento com recálculo proporcional
 - Imagem da tabela exibida ao expandir (persistida como base64 no MongoDB, dados legados)
+- Foto do alimento só no painel de detalhe (sem thumb no card); upload passa por `utils/compressImage.ts`
 
 ## Integrações
 

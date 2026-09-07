@@ -67,3 +67,14 @@ a tela com Playwright e ver que a mensagem de erro nova nunca renderizava.
 
 **Regra:** mudanças que adicionam estado condicional à UI precisam de verificação no navegador.
 `tsc` limpo não é prova de que a tela funciona.
+
+## Antes de criar um util, procurar se ele já existe
+
+**Contexto:** imagens dos alimentos (set/2026). Escrevi `utils/compressImage.ts` do zero e o
+`Write` sobrescreveu um arquivo com o mesmo nome que já existia e era usado pelo `RecipeForm`.
+Só percebi porque o `git status` mostrou `M` em vez de `??`.
+
+**Regra:** antes de criar qualquer arquivo em `utils/`, `hooks/` ou `components/`, rodar
+`grep -rn "<nome>" packages/frontend/src` e `ls` na pasta. Se existir, adaptar o existente
+(e migrar todos os consumidores, ver lição acima). Depois de criar, conferir no `git status`
+que o arquivo aparece como novo.
