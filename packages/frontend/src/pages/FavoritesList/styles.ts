@@ -46,7 +46,11 @@ export const Container = styled.div`
 `;
 
 export const SearchBar = styled.div`
+  background: #F2FBDD;
+  border: 1px solid #B9A6D6;
+  border-radius: 20px;
   display: flex;
+  padding: 20px;
   width: 100%;
 `;
 

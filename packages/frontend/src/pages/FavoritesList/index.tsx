@@ -791,7 +791,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
             value={searchFood}
             onChange={(e) => setSearchFood(e.target.value)}
             placeholder="Adicionar alimento"
-            aria-label="Adicionar alimento"
             required
           />
           {searchFood && (
@@ -802,7 +801,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         </NL.InputWrapper>
       </NL.FormGroup>
       <NL.SearchButton type="submit" disabled={searchLoading}>
-        <S.BtnLabel>{searchLoading ? 'Buscando...' : 'Buscar'}</S.BtnLabel>
+        <S.BtnLabel>{searchLoading ? 'Buscando...' : 'Buscar no Edamam'}</S.BtnLabel>
         <S.BtnIcon>🔍</S.BtnIcon>
       </NL.SearchButton>
       <S.AddManualButton type="button" onClick={() => { setPhotoInitialValues(null); setShowManualForm(prev => !prev); }}>
@@ -817,7 +816,12 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         onChange={handlePhotoSelect}
       />
       <S.PhotoButton type="button" onClick={() => !photoLoading && photoInputRef.current?.click()} disabled={photoLoading} title={photoLoading ? 'Aguardando Claude Code processar a foto...' : 'Inserir via foto de tabela nutricional'}>
-        {photoPhase === 'parse' ? 'Aguardando o parse...' : photoPhase === 'result' ? 'Aguardando o resultado...' : '📷'}
+        {photoPhase === 'parse' ? 'Aguardando o parse...' : photoPhase === 'result' ? 'Aguardando o resultado...' : (
+          <>
+            <S.BtnLabel>+ Imagem</S.BtnLabel>
+            <S.BtnIcon>📷</S.BtnIcon>
+          </>
+        )}
       </S.PhotoButton>
     </NL.SearchForm>
   );
@@ -1130,7 +1134,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
                 <S.FilterInput
                   type="text"
                   placeholder="Pesquisar favoritos"
-                  aria-label="Pesquisar favoritos"
                   value={tableFilter}
                   onChange={e => setTableFilter(e.target.value)}
                 />
