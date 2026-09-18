@@ -9,10 +9,14 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "concurrently -n back,front -c blue,green --kill-others \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:frontend": "npm run dev -w @food-calc/frontend",
     "dev:backend": "npm run dev -w @food-calc/backend",
     "build:frontend": "npm run build -w @food-calc/frontend",
     "build:backend": "npm run build -w @food-calc/backend",
     "dev:mobile": "npm run start -w @food-calc/mobile"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.4"
   }
 }
