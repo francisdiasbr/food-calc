@@ -117,59 +117,33 @@ function getGroupColor(label: string) {
   return GROUP_COLORS[label] ?? { bg: '#f8fafc', border: '#e2e8f0', text: '#64748b' };
 }
 
-export const SidebarGroup = styled.div<{ $groupLabel?: string }>`
-  background: ${props => getGroupColor(props.$groupLabel ?? '').bg};
-  border: 1.5px solid ${props => getGroupColor(props.$groupLabel ?? '').border};
+export const SidebarGroupItem = styled.button<{ $active?: boolean; $groupLabel: string }>`
+  align-items: center;
+  background: ${props => getGroupColor(props.$groupLabel).bg};
+  border: 1.5px solid ${props => props.$active ? getGroupColor(props.$groupLabel).text : getGroupColor(props.$groupLabel).border};
   border-radius: 10px;
+  color: ${props => getGroupColor(props.$groupLabel).text};
+  cursor: pointer;
   display: flex;
-  flex-direction: column;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  gap: 7px;
+  letter-spacing: 0.08em;
   margin-top: 6px;
-  overflow: hidden;
-  padding: 4px 0;
+  padding: 9px 10px;
+  text-align: left;
+  text-transform: uppercase;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
 
   &:first-of-type {
     margin-top: 0;
   }
-`;
-
-export const SidebarGroupLabel = styled.div<{ $groupLabel?: string }>`
-  color: ${props => getGroupColor(props.$groupLabel ?? '').text};
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  padding: 2px 10px 4px;
-  text-transform: uppercase;
-`;
-
-export const SidebarItem = styled.button<{ $active?: boolean; $category: string }>`
-  align-items: center;
-  background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
-  border: none;
-  border-radius: 10px;
-  color: ${props => props.$active ? '#C05470' : '#475569'};
-  cursor: pointer;
-  display: flex;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: ${props => props.$active ? '600' : '400'};
-  gap: 7px;
-  padding: 7px 10px;
-  text-align: left;
-  transition: background 0.15s, color 0.15s;
-  width: 100%;
 
   &:hover {
-    background: ${props => props.$active ? '#FBF0F3' : '#EDE7F5'};
-    color: ${props => props.$active ? '#C05470' : '#334155'};
+    box-shadow: 0 0 0 2px ${props => getGroupColor(props.$groupLabel).border};
   }
-`;
-
-export const SidebarDot = styled.span<{ $category: string }>`
-  background: ${props => getCategoryColor(props.$category).accent};
-  border-radius: 50%;
-  flex-shrink: 0;
-  height: 7px;
-  width: 7px;
 `;
 
 export const SidebarLabel = styled.span`
@@ -188,24 +162,30 @@ export const SidebarCount = styled.span`
   padding: 1px 6px;
 `;
 
-export const SidebarDragHandle = styled.span`
-  color: #c4bfcc;
-  cursor: grab;
-  flex-shrink: 0;
-  font-size: 0.8rem;
-  line-height: 1;
-  opacity: 0;
-  padding: 0 2px;
-  touch-action: none;
-  transition: opacity 0.15s;
-  user-select: none;
+export const ListSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
 
-  ${() => SidebarItem}:hover & {
-    opacity: 1;
-  }
+export const ListSectionTitle = styled.h3<{ $category: string }>`
+  align-items: center;
+  color: ${props => getCategoryColor(props.$category).text};
+  display: flex;
+  font-size: 0.7rem;
+  font-weight: 700;
+  gap: 8px;
+  letter-spacing: 0.08em;
+  margin: 0;
+  padding: 0 4px;
+  text-transform: uppercase;
 
-  &:active {
-    cursor: grabbing;
+  &::before {
+    background: ${props => getCategoryColor(props.$category).accent};
+    border-radius: 50%;
+    content: '';
+    height: 7px;
+    width: 7px;
   }
 `;
 

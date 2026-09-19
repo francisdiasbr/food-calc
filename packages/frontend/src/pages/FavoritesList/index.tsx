@@ -1,7 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { compressImage } from '../../utils/compressImage';
 import { FavoriteEntry, NutritionResult, Nutrient, getNutrient } from '../../types';
 import { NUTRIENT_DEFS } from '../../nutrientDefs';
@@ -14,33 +11,9 @@ import { api } from '../../utils/api';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
 
-const allGroupedCats = new Set(CATEGORY_GROUPS.flatMap(g => g.categories));
-
-const CATEGORY_ORDER_KEY = 'food-calc:category-order';
-
-function useCategoryOrder(defaultOrder: string[]): [string[], (newOrder: string[]) => void] {
-  const [order, setOrder] = useState<string[]>(() => {
-    try {
-      const stored = localStorage.getItem(CATEGORY_ORDER_KEY);
-      if (!stored) return defaultOrder;
-      const parsed: string[] = JSON.parse(stored);
-      const defaultSet = new Set(defaultOrder);
-      const storedSet = new Set(parsed);
-      const sameCategories = defaultOrder.every(c => storedSet.has(c)) && parsed.every(c => defaultSet.has(c));
-      if (!sameCategories) return defaultOrder;
-      return parsed;
-    } catch {
-      return defaultOrder;
-    }
-  });
-
-  const updateOrder = (newOrder: string[]) => {
-    setOrder(newOrder);
-    localStorage.setItem(CATEGORY_ORDER_KEY, JSON.stringify(newOrder));
-  };
-
-  return [order, updateOrder];
-}
+// Toda subcategoria fora dos grupos conhecidos cai em "Outros" no menu
+const GROUP_OF_CATEGORY = new Map(CATEGORY_GROUPS.flatMap(g => g.categories.map(c => [c, g.label] as const)));
+const groupOf = (category: string) => GROUP_OF_CATEGORY.get(category) ?? 'Outros';
 
 function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
   return (
@@ -268,22 +241,6 @@ function NutritionEditor({ fav, onSave, onCancel }: {
   );
 }
 
-function SortableCategoryWrapper({ id, children }: { id: string; children: (listeners: Record<string, unknown>) => React.ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-    zIndex: isDragging ? 10 : undefined,
-  };
-
-  return (
-    <div ref={setNodeRef} style={style} {...attributes}>
-      {children(listeners ?? {})}
-    </div>
-  );
-}
-
 interface FavoritesListProps {
   favorites: FavoriteEntry[];
   loading: boolean;
@@ -322,8 +279,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const [propagating, setPropagating] = useState(false);
   const [propagateToast, setPropagateToast] = useState<string | null>(null);
   const [qtyError, setQtyError] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [categoryOrder, setCategoryOrder] = useCategoryOrder(CATEGORIES);
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [tableFilter, setTableFilter] = useState('');
 
   // --- Search state ---
@@ -961,21 +917,11 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     grouped.get(cat)!.push(fav);
   }
 
-  const sections = categoryOrder
-    .filter(cat => grouped.has(cat) && cat !== 'Refeições')
-    .map(cat => ({ category: cat, items: grouped.get(cat)! }));
-
-  for (const [cat, items] of grouped) {
-    if (!categoryOrder.includes(cat) && cat !== 'Refeições') {
-      sections.push({ category: cat, items });
-    }
-  }
-
-  sections.sort((a, b) => b.items.length - a.items.length);
-
-  const sidebarItems = loading
-    ? categoryOrder.map(cat => ({ category: cat, items: [] as FavoriteEntry[] }))
-    : sections;
+  // O menu lista os grupos (Frutas, Vegetais...), cada um somando as suas subcategorias
+  const listable = favorites.filter(f => (f.category || 'Não categorizado') !== 'Refeições');
+  const groupSections = CATEGORY_GROUPS
+    .map(g => ({ label: g.label, items: listable.filter(f => groupOf(f.category || 'Não categorizado') === g.label) }))
+    .filter(g => loading || g.items.length > 0);
 
   const allCategories = Array.from(new Set([
     ...CATEGORIES,
@@ -984,34 +930,29 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
   const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const filterTerm = normalize(tableFilter.trim());
-  const filteredSections = filterTerm
-    ? sections
-        .map(s => ({ ...s, items: s.items.filter(f => normalize(f.food).includes(filterTerm)) }))
-        .filter(s => s.items.length > 0)
-    : sections;
+  const filteredItems = filterTerm ? listable.filter(f => normalize(f.food).includes(filterTerm)) : listable;
 
-  // Sem categoria escolhida, a lista abre nos últimos alimentos inseridos — antes
+  // Sem grupo escolhido, a lista abre nos últimos alimentos inseridos — antes
   // caía na maior categoria (Industrializado), que não mostra nada de novo.
-  const effectiveCategory = selectedCategory && grouped.has(selectedCategory)
-    ? selectedCategory
-    : null;
+  const effectiveGroup = groupSections.find(g => g.label === selectedGroup) ?? null;
 
   const recentItems = [...favorites].sort((a, b) =>
     (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
   );
 
-  const displayItems = filterTerm
-    ? filteredSections.flatMap(s => s.items)
-    : effectiveCategory ? (grouped.get(effectiveCategory) ?? []) : recentItems;
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIndex = categoryOrder.indexOf(active.id as string);
-    const newIndex = categoryOrder.indexOf(over.id as string);
-    if (oldIndex === -1 || newIndex === -1) return;
-    setCategoryOrder(arrayMove(categoryOrder, oldIndex, newIndex));
-  };
+  // Com um grupo escolhido, a lista se divide em blocos por subcategoria, na
+  // ordem em que elas aparecem no grupo; busca e recentes ficam num bloco só
+  const displaySections: { title: string | null; items: FavoriteEntry[] }[] = filterTerm
+    ? [{ title: null, items: filteredItems }]
+    : effectiveGroup
+      ? Array.from(new Set([
+          ...(CATEGORY_GROUPS.find(g => g.label === effectiveGroup.label)?.categories ?? []),
+          ...effectiveGroup.items.map(f => f.category || 'Não categorizado'),
+        ]))
+          .map(cat => ({ title: cat, items: effectiveGroup.items.filter(f => (f.category || 'Não categorizado') === cat) }))
+          .filter(sec => sec.items.length > 0)
+      : [{ title: null, items: recentItems }];
+  const displayItems = displaySections.flatMap(sec => sec.items);
 
 
   const handleManualSaved = (saved: FavoriteEntry) => {
@@ -1024,67 +965,17 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   };
 
   function renderSidebarContent() {
-    const result: React.ReactNode[] = [];
-
-    result.push(
-      <S.SidebarItem
-        key="recentes"
-        $active={!filterTerm && effectiveCategory === null}
-        $category="Recentes"
-        onClick={() => { setSelectedCategory(null); setTableFilter(''); }}
+    return groupSections.map(({ label, items }) => (
+      <S.SidebarGroupItem
+        key={label}
+        $active={!filterTerm && effectiveGroup?.label === label}
+        $groupLabel={label}
+        onClick={() => { setSelectedGroup(label); setTableFilter(''); }}
       >
-        <S.SidebarLabel>Recentes</S.SidebarLabel>
-        {!loading && <S.SidebarCount>{favorites.length}</S.SidebarCount>}
-      </S.SidebarItem>
-    );
-
-    for (const group of CATEGORY_GROUPS) {
-      const groupItems = sidebarItems.filter(s => group.categories.includes(s.category));
-      if (groupItems.length === 0) continue;
-      result.push(
-        <S.SidebarGroup key={`grp-${group.label}`} $groupLabel={group.label}>
-          <S.SidebarGroupLabel $groupLabel={group.label}>{group.label}</S.SidebarGroupLabel>
-          {groupItems.map(({ category, items }) => (
-            <SortableCategoryWrapper key={category} id={category}>
-              {(dragListeners) => (
-                <S.SidebarItem
-                  $active={!filterTerm && effectiveCategory === category}
-                  $category={category}
-                  onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
-                >
-                  <S.SidebarDot $category={category} />
-                  <S.SidebarLabel>{category}</S.SidebarLabel>
-                  {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
-                  <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
-                </S.SidebarItem>
-              )}
-            </SortableCategoryWrapper>
-          ))}
-        </S.SidebarGroup>
-      );
-    }
-
-    const ungrouped = sidebarItems.filter(s => !allGroupedCats.has(s.category));
-    for (const { category, items } of ungrouped) {
-      result.push(
-        <SortableCategoryWrapper key={category} id={category}>
-          {(dragListeners) => (
-            <S.SidebarItem
-              $active={!filterTerm && effectiveCategory === category}
-              $category={category}
-              onClick={() => { setSelectedCategory(category); setTableFilter(''); }}
-            >
-              <S.SidebarDot $category={category} />
-              <S.SidebarLabel>{category}</S.SidebarLabel>
-              {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
-              <S.SidebarDragHandle {...dragListeners} onClick={(e: React.MouseEvent) => e.stopPropagation()}>⠿</S.SidebarDragHandle>
-            </S.SidebarItem>
-          )}
-        </SortableCategoryWrapper>
-      );
-    }
-
-    return result;
+        <S.SidebarLabel>{label}</S.SidebarLabel>
+        {!loading && <S.SidebarCount>{items.length}</S.SidebarCount>}
+      </S.SidebarGroupItem>
+    ));
   }
 
   return (
@@ -1115,19 +1006,15 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         <S.EmptyText>Nenhum favorito salvo.</S.EmptyText>
       ) : (
         <S.MasterDetail>
-          <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={sidebarItems.map(s => s.category)} strategy={verticalListSortingStrategy}>
-              <S.Sidebar $collapsed={sidebarCollapsed}>
-                <S.SidebarToggleBtn onClick={() => setSidebarCollapsed(c => !c)} title={sidebarCollapsed ? 'Expandir categorias' : 'Colapsar categorias'} $collapsed={sidebarCollapsed}>
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="1.5" y="1.5" width="15" height="15" rx="3" stroke="currentColor" strokeWidth="1.5"/>
-                    <line x1="6" y1="1.5" x2="6" y2="16.5" stroke="currentColor" strokeWidth="1.5"/>
-                  </svg>
-                </S.SidebarToggleBtn>
-                {!sidebarCollapsed && renderSidebarContent()}
-              </S.Sidebar>
-            </SortableContext>
-          </DndContext>
+          <S.Sidebar $collapsed={sidebarCollapsed}>
+            <S.SidebarToggleBtn onClick={() => setSidebarCollapsed(c => !c)} title={sidebarCollapsed ? 'Expandir categorias' : 'Colapsar categorias'} $collapsed={sidebarCollapsed}>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1.5" y="1.5" width="15" height="15" rx="3" stroke="currentColor" strokeWidth="1.5"/>
+                <line x1="6" y1="1.5" x2="6" y2="16.5" stroke="currentColor" strokeWidth="1.5"/>
+              </svg>
+            </S.SidebarToggleBtn>
+            {!sidebarCollapsed && renderSidebarContent()}
+          </S.Sidebar>
           <S.MasterList>
             <S.FilterGroup>
               <S.FilterBar>
@@ -1146,24 +1033,18 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
               {!filterTerm && (
                 <S.MobileCategoryWrapper ref={mobileCatRef}>
                   <S.MobileCategoryButton $open={mobileCatOpen} onClick={() => setMobileCatOpen(o => !o)}>
-                    <span>{effectiveCategory ?? 'Recentes'}</span>
+                    <span>{effectiveGroup?.label ?? 'Recentes'}</span>
                     <S.MobileCategoryChevron $open={mobileCatOpen}>▼</S.MobileCategoryChevron>
                   </S.MobileCategoryButton>
                   {mobileCatOpen && (
                     <S.MobileCategoryDropdown>
-                      <S.MobileCategoryOption
-                        $active={effectiveCategory === null}
-                        onClick={() => { setSelectedCategory(null); setTableFilter(''); setMobileCatOpen(false); }}
-                      >
-                        Recentes ({favorites.length})
-                      </S.MobileCategoryOption>
-                      {sections.map(({ category, items }) => (
+                      {groupSections.map(({ label, items }) => (
                         <S.MobileCategoryOption
-                          key={category}
-                          $active={category === effectiveCategory}
-                          onClick={() => { setSelectedCategory(category); setTableFilter(''); setMobileCatOpen(false); }}
+                          key={label}
+                          $active={label === effectiveGroup?.label}
+                          onClick={() => { setSelectedGroup(label); setTableFilter(''); setMobileCatOpen(false); }}
                         >
-                          {category} ({items.length})
+                          {label} ({items.length})
                         </S.MobileCategoryOption>
                       ))}
                     </S.MobileCategoryDropdown>
@@ -1176,41 +1057,46 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
             ) : displayItems.length === 0 ? (
               <S.EmptyText>Nenhum resultado.</S.EmptyText>
             ) : (
-              <S.ListCard>
-                {displayItems.map(fav => {
-                  const key = composeKey(fav);
-                  const isSelected = selectedKey === key;
-                  const calories = fav.nutrients.find(n => n.key === 'calories');
-                  const computed = { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade ?? null };
-                  return (
-                    <S.FavoriteRow key={key}>
-                      <S.FavoriteHeader onClick={() => selectItem(fav)} $selected={isSelected}>
-                        <S.FoodNameGroup>
-                          <S.FoodNameTexts>
-                            <S.FoodName>{fav.food}</S.FoodName>
-                            {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
-                          </S.FoodNameTexts>
-                        </S.FoodNameGroup>
-                        <S.FoodMeta>
-                          <S.Quantity>{fav.quantity}</S.Quantity>
-                          <S.CalorieBadge>
-                            {calories ? Math.round(calories.value) : 0} kcal
-                          </S.CalorieBadge>
-                          <S.FoodMetaRight>
-                          {computed.nutriScoreGrade ? (
-                            <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
-                          ) : computed.nutriScore > 0 ? (
-                            <S.NutriScoreBadge title="Índice de Densidade Nutricional">
-                              IND {computed.nutriScore}
-                            </S.NutriScoreBadge>
-                          ) : null}
-                          </S.FoodMetaRight>
-                        </S.FoodMeta>
-                      </S.FavoriteHeader>
-                    </S.FavoriteRow>
-                  );
-                })}
-              </S.ListCard>
+              displaySections.map(section => (
+                <S.ListSection key={section.title ?? 'all'}>
+                  {section.title && <S.ListSectionTitle $category={section.title}>{section.title}</S.ListSectionTitle>}
+                  <S.ListCard>
+                    {section.items.map(fav => {
+                      const key = composeKey(fav);
+                      const isSelected = selectedKey === key;
+                      const calories = fav.nutrients.find(n => n.key === 'calories');
+                      const computed = { nutriScore: fav.nutriScore ?? 0, nutriScoreGrade: fav.nutriScoreGrade ?? null };
+                      return (
+                        <S.FavoriteRow key={key}>
+                          <S.FavoriteHeader onClick={() => selectItem(fav)} $selected={isSelected}>
+                            <S.FoodNameGroup>
+                              <S.FoodNameTexts>
+                                <S.FoodName>{fav.food}</S.FoodName>
+                                {fav.brand && <S.BrandTag>{fav.brand}</S.BrandTag>}
+                              </S.FoodNameTexts>
+                            </S.FoodNameGroup>
+                            <S.FoodMeta>
+                              <S.Quantity>{fav.quantity}</S.Quantity>
+                              <S.CalorieBadge>
+                                {calories ? Math.round(calories.value) : 0} kcal
+                              </S.CalorieBadge>
+                              <S.FoodMetaRight>
+                              {computed.nutriScoreGrade ? (
+                                <NutriScoreWidget grade={computed.nutriScoreGrade} score={computed.nutriScore} />
+                              ) : computed.nutriScore > 0 ? (
+                                <S.NutriScoreBadge title="Índice de Densidade Nutricional">
+                                  IND {computed.nutriScore}
+                                </S.NutriScoreBadge>
+                              ) : null}
+                              </S.FoodMetaRight>
+                            </S.FoodMeta>
+                          </S.FavoriteHeader>
+                        </S.FavoriteRow>
+                      );
+                    })}
+                  </S.ListCard>
+                </S.ListSection>
+              ))
             )}
           </S.MasterList>
 
