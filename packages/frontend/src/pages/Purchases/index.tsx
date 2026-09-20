@@ -77,6 +77,8 @@ interface CreditBalance {
   creditId: string;
   used: number;
   remaining: number;
+  /** Saldo acumulado do cartão após este período (sobra ou débito dos períodos anteriores incluídos) */
+  cardBalance: number;
 }
 
 interface ManualItem {
@@ -131,6 +133,7 @@ function todayISO(): string {
 function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<string, CreditBalance> {
   const sorted = [...credits].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const result = new Map<string, CreditBalance>();
+  let cardBalance = 0;
 
   sorted.forEach((credit, i) => {
     const from = new Date(credit.date).getTime();
@@ -143,10 +146,18 @@ function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<strin
       })
       .reduce((sum, r) => sum + r.total, 0);
 
-    result.set(credit._id, { creditId: credit._id, used, remaining: credit.amount - used });
+    cardBalance += credit.amount - used;
+    result.set(credit._id, { creditId: credit._id, used, remaining: credit.amount - used, cardBalance });
   });
 
   return result;
+}
+
+/** Saldo atual do cartão VA: acumulado após a recarga mais recente */
+function currentCardBalance(credits: CreditEntry[], balances: Map<string, CreditBalance>): number | null {
+  if (credits.length === 0) return null;
+  const latest = credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b));
+  return balances.get(latest._id)?.cardBalance ?? null;
 }
 
 function calcOptionDiff(r: CompareResult, opt: CompareOption): number | null {
@@ -580,7 +591,7 @@ function Purchases() {
       kind: 'credit' as const,
       date: c.date,
       credit: c,
-      balance: balanceMap.get(c._id) ?? { creditId: c._id, used: 0, remaining: c.amount },
+      balance: balanceMap.get(c._id) ?? { creditId: c._id, used: 0, remaining: c.amount, cardBalance: c.amount },
     })),
   ];
 
@@ -592,6 +603,10 @@ function Purchases() {
   }, {});
 
   const months = Object.keys(eventsByMonth).sort().reverse();
+  const cardBalance = currentCardBalance(credits, balanceMap);
+  const latestCreditId = credits.length
+    ? credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b))._id
+    : null;
 
   const monthlyExpenses = buildMonthlyExpenses(receipts);
 
@@ -617,6 +632,13 @@ function Purchases() {
           {showCredit ? '× Cancelar' : '+ Registrar crédito'}
         </S.CreditToggle>
       </S.TogglesRow>
+
+      {cardBalance !== null && (
+        <S.CardBalance $negative={cardBalance < 0}>
+          <S.CardBalanceLabel>★ Saldo VA / iFood</S.CardBalanceLabel>
+          <S.CardBalanceValue>{formatBRL(cardBalance)}</S.CardBalanceValue>
+        </S.CardBalance>
+      )}
 
       {showManual && (
         <S.ManualForm>
@@ -794,7 +816,7 @@ function Purchases() {
                           <S.DateChip>{formatDateShort(event.credit.date)}</S.DateChip>
                           <S.CreditCard>
                             <S.CreditHeader>
-                              <S.CreditIcon>💳</S.CreditIcon>
+                              <S.CreditIcon>★</S.CreditIcon>
                               <S.CreditInfo>
                                 <S.CreditDescription>{event.credit.description}</S.CreditDescription>
                                 <S.CreditBalanceText $overdrawn={overdrawn}>
@@ -803,6 +825,9 @@ function Purchases() {
                                     : `Saldo ${formatBRL(event.balance.remaining)}`
                                   }
                                   {' · '}gasto {formatBRL(event.balance.used)}
+                                  {event.credit._id === latestCreditId && (
+                                    <> · cartão {formatBRL(event.balance.cardBalance)}</>
+                                  )}
                                 </S.CreditBalanceText>
                               </S.CreditInfo>
                               <S.CreditAmount>+{formatBRL(event.credit.amount)}</S.CreditAmount>

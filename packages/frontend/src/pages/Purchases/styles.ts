@@ -280,6 +280,30 @@ export const CreditSaveButton = styled.button`
   }
 `;
 
+/* ─── Saldo do cartão VA ─── */
+
+export const CardBalance = styled.div<{ $negative?: boolean }>`
+  align-items: center;
+  background: ${({ $negative }) => ($negative ? '#fef2f2' : '#f0fdf4')};
+  border: 1.5px solid ${({ $negative }) => ($negative ? '#fca5a5' : '#86efac')};
+  border-radius: 12px;
+  color: ${({ $negative }) => ($negative ? '#b91c1c' : '#14532d')};
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+`;
+
+export const CardBalanceLabel = styled.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+`;
+
+export const CardBalanceValue = styled.span`
+  font-size: 1.05rem;
+  font-weight: 700;
+`;
+
 /* ─── Credit card in timeline ─── */
 
 export const CreditCard = styled.div`
@@ -302,9 +326,10 @@ export const CreditIcon = styled.div`
   align-items: center;
   background: #dcfce7;
   border-radius: 10px;
+  color: #f5a623;
   display: flex;
   flex-shrink: 0;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   height: 38px;
   justify-content: center;
   width: 38px;
