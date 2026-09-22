@@ -129,6 +129,10 @@ de porções da entrada, e erraria entradas como "Massa Alfredo | 0,8").
       espinafre 1568, alface 1330, manjericão 1187 — a divisão por kcal infla qualquer coisa de ~15 kcal.
       É o comportamento esperado de um índice "por caloria", mas vale decidir se é o que se quer ver
       no ranking.
+- [x] **Vitamina D dos laticínios fica baixa de propósito** — os registros USDA usados são os sem
+      fortificação, porque leite brasileiro não leva vitamina D adicionada (4 UI por 200 ml, contra
+      ~120 UI do americano). Confirmado com o usuário em 2026-09-22: não inflar. 88% da vitamina D
+      dele vem de ovo. Só muda se o rótulo do produto disser "adicionado de vitaminas A e D".
 - [ ] **Micros de itens de marca são estimativa.** Rótulo brasileiro não declara micronutriente, então
       leites/iogurtes/queijos recebem os micros de um análogo genérico do USDA. Não há campo de
       procedência por nutriente para sinalizar isso na UI.
