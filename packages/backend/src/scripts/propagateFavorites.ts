@@ -20,11 +20,31 @@ import { Recipe } from '../models/Recipe.js';
  * Dry-run por padrão. Para gravar:  npx tsx src/scripts/propagateFavorites.ts --apply
  */
 
-const CATEGORIES = ['Proteínas', 'Carnes', 'Laticínios'];
+/** Categorias já auditadas contra o USDA — cresce a cada rodada da auditoria */
+const CATEGORIES = [
+  'Proteínas', 'Carnes', 'Laticínios',
+  'Crucíferas', 'Legumes', 'Tubérculos', 'Cereais', 'Leguminosas', 'Grãos', 'Oleaginosas',
+  'Frutas Tropicais', 'Frutas Cítricas', 'Frutas Subtropicais',
+  'Bagas & Frutas Vermelhas', 'Cucurbitáceas', 'Rosáceas Drupas', 'Rosáceas Pomóideas',
+];
 const APPLY = process.argv.includes('--apply');
 
 interface Nutrient {
   key: string; label: string; value: number; unit: string; dv: number; percent: number;
+}
+
+/**
+ * Peso real da porção para alimentos cuja string de quantidade não traz grama nem ml.
+ * Compartilhado com `matchUsda.ts` e `auditFoods.ts`.
+ */
+export const GRAMS_BY_FOOD: Record<string, number> = {
+  manga: 337,    // "1" = uma manga inteira
+  'Rúcula': 20,  // "1 xícara"
+};
+
+/** Resolve a quantidade de um alimento, caindo no peso conhecido quando a string não diz */
+export function resolveAmount(food: string, quantity: string): number | null {
+  return GRAMS_BY_FOOD[food] ?? parseAmount(quantity);
 }
 
 /** Gramas/ml de uma string de quantidade: "1 unidade (43g)", "250 ml", "100 gram (100g)", "600" */
@@ -106,7 +126,7 @@ async function main() {
     .lean();
   const byName = new Map<string, Source>();
   for (const fav of favorites as unknown as { food: string; quantity: string; nutrients: Nutrient[] }[]) {
-    const amount = parseAmount(fav.quantity);
+    const amount = resolveAmount(fav.food, fav.quantity);
     if (amount === null) { console.log(`⚠️  favorito com quantidade não parseável: "${fav.food}" (${fav.quantity})`); continue; }
     const key = fav.food.trim().toLowerCase();
     if (!byName.has(key)) byName.set(key, { food: fav.food, quantity: fav.quantity, amount, nutrients: fav.nutrients });
@@ -120,7 +140,7 @@ async function main() {
   for (const meal of meals) {
     const src = byName.get(meal.food.trim().toLowerCase());
     if (!src) continue;
-    const amount = parseAmount(meal.quantity);
+    const amount = resolveAmount(meal.food, meal.quantity);
     if (amount === null) { console.log(`  ⚠️  quantidade não parseável: "${meal.food}" (${meal.quantity}) — pulado`); continue; }
 
     const factor = amount / src.amount;
@@ -150,7 +170,7 @@ async function main() {
     for (const ing of recipe.ingredients) {
       const src = byName.get(ing.food.trim().toLowerCase());
       if (!src) continue;
-      const amount = parseAmount(ing.quantity);
+      const amount = resolveAmount(ing.food, ing.quantity);
       if (amount === null) { console.log(`  ⚠️  "${recipe.name}" / "${ing.food}" (${ing.quantity}) — não parseável, pulado`); continue; }
 
       const nutrients = scale(src.nutrients, amount / src.amount);

@@ -4,26 +4,16 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 import mongoose from 'mongoose';
 import { FavoriteFood } from '../models/FavoriteFood.js';
-import { NUTRIENT_DEFS } from '../services/edamamApi.js';
 import { calculateScore } from '../utils/nutriScore.js';
 import { usdaFood } from './usdaFetch.js';
+import { applyUsda, type ApplyMode } from './usdaApply.js';
 
 /**
  * Correção das categorias "Carnes" e "Laticínios" contra o USDA FoodData Central,
  * puxando os valores da API em tempo de execução (nada digitado à mão).
  *
- * Modos:
- *   'fill'    — só escreve onde o favorito não tem o nutriente OU tem exatamente 0.
- *               Preserva todo valor não-zero (tipicamente rótulo brasileiro) e nunca toca
- *               em carbs/sugar/fiber: ali um 0 é declaração do rótulo, não dado faltante.
- *   'micros'  — como 'fill', mas os micronutrientes vêm SEMPRE do análogo. Para itens de
- *               marca: rótulo brasileiro não declara micro nenhum, então não há valor de
- *               rótulo a preservar ali, e o resultado não depende de execuções anteriores.
- *   'replace' — sobrescreve tudo que o USDA devolve. Só para itens que comprovadamente
- *               SÃO o registro USDA apontado.
- *
- * `overwrite` força a sobrescrita de chaves específicas mesmo em 'fill' (valor errado conhecido).
- * `scale` dilui os valores do análogo quando o item é um preparo (não o corte puro).
+ * Os modos 'fill' | 'micros' | 'replace' e as regras de preservação de rótulo estão
+ * documentados em `usdaApply.ts`.
  *
  * ⚠️ Itens de marca (Parmalat, Vigor, Aviação, Sans Souci, Atilatte) mantêm os macros do
  * rótulo; os micros vêm de um análogo genérico do USDA e são ESTIMATIVAS, não o rótulo.
@@ -36,7 +26,7 @@ interface Entry {
   fdcId: number;
   /** gramas/ml da porção do favorito */
   grams: number;
-  mode: 'fill' | 'micros' | 'replace';
+  mode: ApplyMode;
   /** chaves a sobrescrever mesmo em 'fill' */
   overwrite?: string[];
   /** fator aplicado aos valores do análogo (item é preparo diluído) */
@@ -145,31 +135,6 @@ const ENTRIES: Entry[] = [
   },
 ];
 
-const DEF_BY_KEY = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
-
-/**
- * Em 'fill' o rótulo manda nos carboidratos: puxar `sugar` de um análogo genérico
- * deixaria o açúcar maior que o carboidrato total. `netCarbs` é sempre derivado.
- */
-const LABEL_OWNED = new Set(['carbs', 'sugar', 'fiber', 'netCarbs']);
-
-/** O que um rótulo brasileiro declara — em 'micros', só isso escapa do análogo */
-const LABEL_MACROS = new Set([
-  'calories', 'protein', 'fat', 'saturatedFat', 'transFat', 'sodium', 'cholesterol', 'calcium',
-]);
-
-/** Frações da gordura: preenchidas a partir do análogo, precisam caber na gordura do item */
-const FAT_FRACTIONS = ['saturatedFat', 'monoFat', 'polyFat', 'transFat', 'omega3'];
-
-/** netCarbs = carbs - fibra, a partir dos valores finais do próprio documento */
-function syncNetCarbs(nutrients: { key: string; value: number; percent: number }[]): void {
-  const carbs = nutrients.find(n => n.key === 'carbs');
-  if (!carbs) return;
-  const fiber = nutrients.find(n => n.key === 'fiber')?.value ?? 0;
-  const net = nutrients.find(n => n.key === 'netCarbs');
-  if (net) net.value = parseFloat(Math.max(0, carbs.value - fiber).toFixed(4));
-}
-
 async function main() {
   const uri = process.env.MONGODB_URI;
   if (!uri) { console.error('MONGODB_URI not set'); process.exit(1); }
@@ -181,52 +146,10 @@ async function main() {
     if (!fav) { console.log(`⚠️  não encontrado: ${entry.foodKey} / ${entry.quantityKey}`); continue; }
 
     const usda = await usdaFood(entry.fdcId, entry.grams);
-
-    // Quando a gordura total é do rótulo/TACO e o análogo tem outra, o perfil de ácidos
-    // graxos precisa ser reescalado, senão sat+mono+poly estoura a gordura declarada.
-    if (entry.mode !== 'replace') {
-      const docFat = fav.nutrients.find(n => n.key === 'fat')?.value;
-      const usdaFat = usda.nutrients.fat;
-      if (docFat && usdaFat && Math.abs(docFat - usdaFat) > 0.01) {
-        const ratio = docFat / usdaFat;
-        for (const key of FAT_FRACTIONS) {
-          if (usda.nutrients[key] !== undefined) {
-            usda.nutrients[key] = parseFloat((usda.nutrients[key] * ratio).toFixed(4));
-          }
-        }
-      }
-    }
-    const overwrite = new Set(entry.overwrite ?? []);
-    const byKey = new Map(fav.nutrients.map(n => [n.key, n]));
-    const added: string[] = [];
-    const changed: string[] = [];
-
-    for (const [key, raw] of Object.entries(usda.nutrients)) {
-      const def = DEF_BY_KEY.get(key);
-      if (!def) continue;
-
-      const value = entry.scale ? parseFloat((raw * entry.scale).toFixed(4)) : raw;
-      const existing = byKey.get(key);
-
-      if (entry.mode !== 'replace' && !overwrite.has(key)) {
-        if (LABEL_OWNED.has(key)) continue;
-        // em 'micros' só os macros do rótulo escapam do análogo
-        const preserve = entry.mode === 'fill' || LABEL_MACROS.has(key);
-        if (preserve && existing && existing.value !== 0) continue;
-      }
-
-      const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
-      if (existing) {
-        if (existing.value === value) continue;
-        changed.push(`${key} ${existing.value} → ${value}`);
-        Object.assign(existing, { value, label: def.label, unit: def.unit, dv: def.dv, percent });
-      } else {
-        added.push(`${key} ${value}${def.unit}`);
-        fav.nutrients.push({ key, label: def.label, value, unit: def.unit, dv: def.dv, percent });
-      }
-    }
-
-    syncNetCarbs(fav.nutrients);
+    const { added, changed } = applyUsda(fav.nutrients, usda, entry.mode, {
+      overwrite: entry.overwrite,
+      scale: entry.scale,
+    });
 
     const before = fav.nutriScore ?? 0;
     const { nutriScore } = calculateScore(fav.nutrients, fav.category, fav.quantity);
