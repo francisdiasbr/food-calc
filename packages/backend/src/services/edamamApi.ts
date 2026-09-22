@@ -16,7 +16,7 @@ interface NutrientDef {
 
 // Definição unificada de todos os nutrientes
 // A ordem deste array define a ordem de exibição
-const NUTRIENT_DEFS: NutrientDef[] = [
+export const NUTRIENT_DEFS: NutrientDef[] = [
   // Calorias
   { key: 'calories', edamamKey: 'ENERC_KCAL', label: 'Calorias', unit: 'kcal', dv: 2000 },
   // Resumo principal
