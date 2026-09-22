@@ -112,10 +112,10 @@ mudou de crua para assada — os valores mudaram de natureza, não de escala.
 **Rodar de novo a cada nova categoria auditada** — o script é idempotente e cobre
 Proteínas, Carnes e Laticínios (a constante `CATEGORIES` precisa crescer junto).
 
-⚠️ Um caso pedia conferência e foi aplicado pela gramagem: receita "Milanesa de patinho", ingrediente
-`ovo` com quantidade `1 unidade (100g)` — o texto diz 1 unidade mas a gramagem diz 100 g, e o script
-segue a gramagem, então o ingrediente foi de 76 para 143 kcal. Se era para ser 1 ovo de 50 g, basta
-corrigir a quantidade na receita e rodar de novo.
+- [x] O aviso de mudança grande pegou um erro real: a receita "Milanesa de patinho" tinha o ovo como
+      `1 unidade (100g)`, texto e gramagem se contradizendo. O usuário confirmou que era 1 unidade;
+      quantidade corrigida para `1 unidade (50g)`, ingrediente 143 → 71,5 kcal e total 1195 → 1123 kcal.
+      A propagação roda hoje sem nenhum aviso pendente.
 
 **Fora de escopo por ora:** dar `foodKey` a `DailyMeal` e criar propagação automática favorito → diário
 (análoga à que já existe em `routes/recipes.ts:99` — que, aliás, faz `$set` cego sem escalar pelo nº
