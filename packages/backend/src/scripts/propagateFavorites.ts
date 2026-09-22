@@ -26,6 +26,9 @@ const CATEGORIES = [
   'Crucíferas', 'Legumes', 'Tubérculos', 'Cereais', 'Leguminosas', 'Grãos', 'Oleaginosas',
   'Frutas Tropicais', 'Frutas Cítricas', 'Frutas Subtropicais',
   'Bagas & Frutas Vermelhas', 'Cucurbitáceas', 'Rosáceas Drupas', 'Rosáceas Pomóideas',
+  'Massas', 'Pães', 'Condimentos', 'Não categorizado',
+  'Farinhas', 'Gorduras', 'Industrializado', 'Doces', 'Fast Food', 'Bebidas',
+  'Farinhas', 'Gorduras', 'Industrializado', 'Doces', 'Fast Food', 'Bebidas',
 ];
 const APPLY = process.argv.includes('--apply');
 
@@ -38,8 +41,10 @@ interface Nutrient {
  * Compartilhado com `matchUsda.ts` e `auditFoods.ts`.
  */
 export const GRAMS_BY_FOOD: Record<string, number> = {
-  manga: 337,    // "1" = uma manga inteira
-  'Rúcula': 20,  // "1 xícara"
+  manga: 337,                      // "1" = uma manga inteira
+  'Rúcula': 20,                    // "1 xícara"
+  'suco de maracujá': 100,         // "1 porção"
+  'CHOColate AO LEITE 25g': 25,    // "1 UN" — a gramagem está no próprio nome
 };
 
 /** Resolve a quantidade de um alimento, caindo no peso conhecido quando a string não diz */
@@ -119,26 +124,34 @@ async function main() {
     }
   };
 
-  // Um favorito por nome normalizado; se houver porções múltiplas do mesmo produto
-  // (Leite Integral 200 e 250 ml) qualquer uma serve, pois são proporcionais.
+  // Dois índices: o exato tem precedência sobre o normalizado, porque existem favoritos
+  // que só diferem por maiúscula e NÃO são o mesmo produto — "pão de queijo" (408 kcal/100g)
+  // e "Pão de queijo" (288 kcal/100g). Fundir os dois reescalava o diário pelo produto errado.
+  // Entre porções múltiplas do mesmo produto (Leite Integral 200 e 250 ml) qualquer uma serve,
+  // pois são proporcionais.
   const favorites = await FavoriteFood
     .find({ category: { $in: CATEGORIES } }, { foodImage: 0, image: 0 })
     .lean();
-  const byName = new Map<string, Source>();
+  const exact = new Map<string, Source>();
+  const loose = new Map<string, Source>();
   for (const fav of favorites as unknown as { food: string; quantity: string; nutrients: Nutrient[] }[]) {
     const amount = resolveAmount(fav.food, fav.quantity);
     if (amount === null) { console.log(`⚠️  favorito com quantidade não parseável: "${fav.food}" (${fav.quantity})`); continue; }
-    const key = fav.food.trim().toLowerCase();
-    if (!byName.has(key)) byName.set(key, { food: fav.food, quantity: fav.quantity, amount, nutrients: fav.nutrients });
+    const src: Source = { food: fav.food, quantity: fav.quantity, amount, nutrients: fav.nutrients };
+    const name = fav.food.trim();
+    if (!exact.has(name)) exact.set(name, src);
+    const lower = name.toLowerCase();
+    if (!loose.has(lower)) loose.set(lower, src);
   }
-  console.log(`${byName.size} favoritos de referência em ${CATEGORIES.join(', ')}\n`);
+  const lookup = (food: string) => exact.get(food.trim()) ?? loose.get(food.trim().toLowerCase());
+  console.log(`${exact.size} favoritos de referência em ${CATEGORIES.join(', ')}\n`);
 
   // ---------- 1. Entradas avulsas do diário ----------
   console.log('--- diário (entradas de alimento) ---');
   const meals = await DailyMeal.find({ source: { $ne: 'receita' } });
   let mealCount = 0, renamed = 0;
   for (const meal of meals) {
-    const src = byName.get(meal.food.trim().toLowerCase());
+    const src = lookup(meal.food);
     if (!src) continue;
     const amount = resolveAmount(meal.food, meal.quantity);
     if (amount === null) { console.log(`  ⚠️  quantidade não parseável: "${meal.food}" (${meal.quantity}) — pulado`); continue; }
@@ -168,7 +181,7 @@ async function main() {
   for (const recipe of recipes) {
     const changes: string[] = [];
     for (const ing of recipe.ingredients) {
-      const src = byName.get(ing.food.trim().toLowerCase());
+      const src = lookup(ing.food);
       if (!src) continue;
       const amount = resolveAmount(ing.food, ing.quantity);
       if (amount === null) { console.log(`  ⚠️  "${recipe.name}" / "${ing.food}" (${ing.quantity}) — não parseável, pulado`); continue; }
