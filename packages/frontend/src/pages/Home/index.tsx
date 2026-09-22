@@ -5,7 +5,8 @@ import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 import NutrientRing from './NutrientRing';
 import * as S from './styles';
-import { ADEQUACY_LEVELS, CALORIES_COLOR, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
+import { CALORIES_COLOR, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
+import { ADEQUACY_LEVELS } from '../../utils/adequacy';
 
 interface DaySummary {
   date: string;

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
 import { VITAMIN_KEYS, MINERAL_KEYS } from './constants';
+import { ADEQUACY_LEVELS, getAdequacyColor, isAdequate } from '../../utils/adequacy';
 import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 
@@ -32,7 +33,7 @@ const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {
 };
 
 function DeficiencySuggestions({ defs }: { defs: { key: string; label: string; altName?: string; pct: number }[] }) {
-  const deficient = defs.filter(d => d.pct < 100 && FOOD_SUGGESTIONS[d.key]);
+  const deficient = defs.filter(d => !isAdequate(d.pct) && FOOD_SUGGESTIONS[d.key]);
   if (deficient.length === 0) return null;
 
   return (
@@ -40,7 +41,7 @@ function DeficiencySuggestions({ defs }: { defs: { key: string; label: string; a
       <S.SuggestionsTitle>Sugestões para amenizar deficiências</S.SuggestionsTitle>
       {deficient.map(d => (
         <S.SuggestionRow key={d.key}>
-          <S.SuggestionNutrient $color={d.pct < 50 ? '#ef4444' : '#f59e0b'}>
+          <S.SuggestionNutrient $color={getAdequacyColor(d.pct)}>
             ● {d.label}{d.altName && <S.SuggestionAltName> {d.altName}</S.SuggestionAltName>} <span>{d.pct}% VD</span>
           </S.SuggestionNutrient>
           <S.FoodList>
@@ -113,7 +114,7 @@ function HistoryChart() {
           />
           <Bar dataKey="pct" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => (
-              <Cell key={i} fill={d.pct < 50 ? '#ef4444' : d.pct < 100 ? '#f59e0b' : '#22c55e'} />
+              <Cell key={i} fill={getAdequacyColor(d.pct)} />
             ))}
           </Bar>
         </BarChart>
@@ -194,9 +195,9 @@ function HistoryChart() {
         {historyMode === 'vitaminas' && (
           <>
             <S.MicroLegend>
-              <S.MicroLegendItem $color="#ef4444">&#9679; &lt;50% — Deficiente</S.MicroLegendItem>
-              <S.MicroLegendItem $color="#f59e0b">&#9679; 50–99% — Insuficiente</S.MicroLegendItem>
-              <S.MicroLegendItem $color="#22c55e">&#9679; &ge;100% — Adequado</S.MicroLegendItem>
+              {ADEQUACY_LEVELS.map(level => (
+                <S.MicroLegendItem key={level.label} $color={level.color}>&#9679; {level.label}</S.MicroLegendItem>
+              ))}
             </S.MicroLegend>
             {renderMicroAvg(VITAMIN_KEYS)}
             <DeficiencySuggestions defs={computeAvgDV(VITAMIN_KEYS)} />
@@ -206,9 +207,9 @@ function HistoryChart() {
         {historyMode === 'minerais' && (
           <>
             <S.MicroLegend>
-              <S.MicroLegendItem $color="#ef4444">&#9679; &lt;50% — Deficiente</S.MicroLegendItem>
-              <S.MicroLegendItem $color="#f59e0b">&#9679; 50–99% — Insuficiente</S.MicroLegendItem>
-              <S.MicroLegendItem $color="#22c55e">&#9679; &ge;100% — Adequado</S.MicroLegendItem>
+              {ADEQUACY_LEVELS.map(level => (
+                <S.MicroLegendItem key={level.label} $color={level.color}>&#9679; {level.label}</S.MicroLegendItem>
+              ))}
             </S.MicroLegend>
             {renderMicroAvg(MINERAL_KEYS)}
             <DeficiencySuggestions defs={computeAvgDV(MINERAL_KEYS)} />

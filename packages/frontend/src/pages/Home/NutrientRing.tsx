@@ -1,5 +1,5 @@
 import * as S from './styles';
-import { getAdequacyColor, getAdequacyTrack } from './constants';
+import { getAdequacyColor, getAdequacyTrack } from '../../utils/adequacy';
 
 interface NutrientRingProps {
   avgValue: number;
