@@ -28,11 +28,20 @@ const IND_KEYS = new Set([
   'fiber',
 ]);
 
+/**
+ * Teto do %DV por nutriente. Sem ele um único nutriente extremo domina a escala:
+ * o fígado bovino tem 1428% de cobre e 2941% de B12, e sozinho jogava o IND para 3427
+ * enquanto o segundo colocado ficava em 346. Com o teto, "muito acima do necessário"
+ * deixa de valer mais que "suficiente" — a soma mede quantos nutrientes o alimento
+ * entrega bem, não o excesso de um só. Máximo teórico: 24 nutrientes × 100 = 2400.
+ */
+const MAX_PERCENT_PER_NUTRIENT = 100;
+
 export function calculateNutriScore(nutrients: Nutrient[]): number {
   const kcal = nutrients.find(n => n.key === 'calories')?.value ?? 0;
   const sumPercent = nutrients
     .filter(n => IND_KEYS.has(n.key) && n.dv > 0)
-    .reduce((acc, n) => acc + (n.value / n.dv) * 100, 0);
+    .reduce((acc, n) => acc + Math.min(MAX_PERCENT_PER_NUTRIENT, (n.value / n.dv) * 100), 0);
   if (kcal === 0) return parseFloat(sumPercent.toFixed(1));
   return parseFloat(((sumPercent / kcal) * 100).toFixed(1));
 }

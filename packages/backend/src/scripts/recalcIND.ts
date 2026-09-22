@@ -12,7 +12,11 @@ async function main() {
   if (!uri) { console.error('MONGODB_URI not set'); process.exit(1); }
   await mongoose.connect(uri);
 
-  const favorites = await FavoriteFood.find().sort({ category: 1, food: 1 });
+  // Projeta fora as imagens em base64: com elas o sort estoura o limite de memória do Mongo
+  const favorites = await FavoriteFood
+    .find({}, { foodImage: 0, image: 0 })
+    .sort({ category: 1, food: 1 })
+    .lean();
   const rows: { food: string; category: string; before: number; after: number; diff: string }[] = [];
 
   for (const fav of favorites) {
