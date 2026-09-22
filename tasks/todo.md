@@ -93,37 +93,42 @@ Script: `packages/backend/src/scripts/fixProteinsUsda.ts` (declarativo e idempot
       Ricota 10→89,5 · Queijo Ralado 0→85 · Requeijão 0→39
 - [ ] demais categorias
 
-### Pendente até o fim da auditoria — propagação em lote (decisão do usuário, 2026-09-22)
+### Propagação em lote — FEITA em 2026-09-22
 
-O diário **não** se atualiza sozinho: `DailyMeal` guarda cópia dos nutrientes e casa só por `food` (string),
-sem `foodKey`. Idem `Meal.ingredients` e `Recipe.ingredients`. Corrigir o favorito não toca no histórico.
+O diário **não** se atualiza sozinho: `DailyMeal` guarda cópia dos nutrientes e casa só por `food`
+(string), sem `foodKey`. Idem `Meal.ingredients` e `Recipe.ingredients`.
 
-Quando a auditoria terminar, rodar **uma única** propagação cobrindo tudo que foi corrigido:
+Script: `packages/backend/src/scripts/propagateFavorites.ts` (dry-run por padrão, `--apply` para gravar).
+A escala vem da **quantidade**, não da razão de calorias: registros antigos do mesmo alimento tinham
+kcal de versões diferentes do favorito (Leite Semi 200 ml aparecia com 78 e com 84 kcal) e escalar
+pela porção reconcilia todos no valor atual. Foi também o único jeito correto para a sobrecoxa, que
+mudou de crua para assada — os valores mudaram de natureza, não de escala.
 
-- [ ] Reescalar os nutrientes novos em cada `DailyMeal` afetada pelo fator `kcal_da_entrada ÷ kcal_antigo_do_favorito`
-- [ ] Atualizar os ingredientes das receitas afetadas e recalcular `totalCalories` / `totalNutrients`
-- [ ] Alinhar nomes renomeados nas entradas antigas (ex.: `Peito de frango assado` → minúsculo, 9 entradas)
+- [x] 82 entradas de diário reescaladas (9 renomeadas de `Peito de frango assado` para minúsculo)
+- [x] 12 receitas com ingredientes atualizados e `totalCalories` / `totalNutrients` recalculados
+- [x] 6 entradas de diário com `source: 'receita'`, escaladas pelo nº de porções de cada uma
+- [x] Verificado: 82 entradas e 20 receitas conferidas, 0 divergências, nenhum nome órfão
 
-Pendências mapeadas até aqui — **82 entradas de diário e 14 receitas**:
+**Rodar de novo a cada nova categoria auditada** — o script é idempotente e cobre
+Proteínas, Carnes e Laticínios (a constante `CATEGORIES` precisa crescer junto).
 
-- **Proteínas (30):** 18 `ovo`, 9 `Peito de frango assado`, 2 `peito de frango (cru)`, 1 `salmão`.
-  Receitas: Brownie, Bolo sem glúten, Milanesa de patinho, Lasanha de frango, Green curry, Carbonara.
-- **Carnes (17):** 7 `carne`, 6 `sobrecoxa de frango assada`, 2 `costela`, 1 `Patinho cru`, 1 `Patinho moído cru`.
-  Receitas: Milanesa de patinho, Bife de patinho, Kibe de forno, Massa à bolonhesa, Sopa de legumes.
-- **Laticínios (35):** 18 `Leite Integral`, 6 `Leite Semi Desnatado`, 4 `iogurte integral`,
-  4 `Requeijão Aviação`, 3 `iogurte`. Receitas: molho branco, Carbonara, Massa Alfredo.
-
-⚠️ `sobrecoxa de frango assada` mudou de crua para assada (kcal 221→232, proteína 16,5→23,3), então
-as 6 entradas não podem ser só reescaladas — os valores mudaram de natureza, não de escala.
+⚠️ Um caso pedia conferência e foi aplicado pela gramagem: receita "Milanesa de patinho", ingrediente
+`ovo` com quantidade `1 unidade (100g)` — o texto diz 1 unidade mas a gramagem diz 100 g, e o script
+segue a gramagem, então o ingrediente foi de 76 para 143 kcal. Se era para ser 1 ovo de 50 g, basta
+corrigir a quantidade na receita e rodar de novo.
 
 **Fora de escopo por ora:** dar `foodKey` a `DailyMeal` e criar propagação automática favorito → diário
-(análoga à que já existe em `routes/recipes.ts:99`).
+(análoga à que já existe em `routes/recipes.ts:99` — que, aliás, faz `$set` cego sem escalar pelo nº
+de porções da entrada, e erraria entradas como "Massa Alfredo | 0,8").
 
 ### Decisões em aberto
 
-- [ ] **Teto de %DV no IND?** Sem teto, o fígado sai com IND 3427 (cobre = 1428% DV, B12 = 2941%,
-      vit. A = 1049%) e achata a escala de todo o resto. Limitar cada nutriente a 100% mudaria a nota
-      de todos os alimentos do app — decidir antes de auditar as categorias restantes.
+- [x] **Teto de %DV no IND** — resolvido: `MAX_PERCENT_PER_NUTRIENT = 100` em `utils/nutriScore.ts`.
+      O fígado caiu de 3427 para 552; só 14 dos 132 alimentos mudaram de nota.
+- [ ] **Amplificação de alimentos de pouquíssima caloria.** Com o teto, o topo virou folha verde:
+      espinafre 1568, alface 1330, manjericão 1187 — a divisão por kcal infla qualquer coisa de ~15 kcal.
+      É o comportamento esperado de um índice "por caloria", mas vale decidir se é o que se quer ver
+      no ranking.
 - [ ] **Micros de itens de marca são estimativa.** Rótulo brasileiro não declara micronutriente, então
       leites/iogurtes/queijos recebem os micros de um análogo genérico do USDA. Não há campo de
       procedência por nutriente para sinalizar isso na UI.
