@@ -91,7 +91,10 @@ Script: `packages/backend/src/scripts/fixProteinsUsda.ts` (declarativo e idempot
 - [x] **Laticínios** (10 itens) — IND: Leite Desnatado 31,9→279,8 · iogurte Sans Souci 31,9→257,4 ·
       Leite Semi 26→210,9 · Leite Integral 17,6→158,8 · iogurte integral 25,6→120,6 · Mussarela 19,4→93,1 ·
       Ricota 10→89,5 · Queijo Ralado 0→85 · Requeijão 0→39
-- [ ] demais categorias
+- [x] **Todas as 28 categorias** — 195 alimentos auditados em 3 lotes (`auditFoods.ts` + `matchUsda.ts`).
+      Cobertura do banco: **9,3 → 17,5 de 24 micronutrientes**.
+      7 alimentos ficaram de fora por não terem análogo defensável (lanches montados, água,
+      paçoca, psyllium) — listados no cabeçalho de `auditFoods.ts`.
 
 ### Propagação em lote — FEITA em 2026-09-22
 
@@ -120,6 +123,27 @@ Proteínas, Carnes e Laticínios (a constante `CATEGORIES` precisa crescer junto
 **Fora de escopo por ora:** dar `foodKey` a `DailyMeal` e criar propagação automática favorito → diário
 (análoga à que já existe em `routes/recipes.ts:99` — que, aliás, faz `$set` cego sem escalar pelo nº
 de porções da entrada, e erraria entradas como "Massa Alfredo | 0,8").
+
+### Efeito da auditoria completa no diário de 22 dias
+
+| | antes | agora | |
+|---|---|---|---|
+| Manganês | 6% | **90%** | era artefato |
+| Cobre | 16% | **70%** | era artefato |
+| Selênio | 86% | **159%** | era artefato |
+| Folato | 33% | **61%** | parcialmente artefato |
+| B5 / B1 / B3 | 50/52/61% | **81/78/85%** | parcialmente artefato |
+| **Ferro** | 29% | **40%** | **deficiência real** |
+| **Cálcio** | 42% | **50%** | **real** |
+| **Magnésio** | 37% | **47%** | **real** |
+| **Potássio** | 38% | **49%** | **real** |
+| **Vitamina C** | 26% | **33%** | **real** |
+| **Vitamina E** | 12% | **20%** | **real** |
+| **Vitamina K** | 11% | **16%** | **real** |
+| **Vitamina D** | 8% | **11%** | **real** (ver decisão do leite) |
+
+Causa a montante que nenhum ajuste de dado resolve: média de **1158 kcal/dia** em 22 dias
+registrados, com vegetais e frutas somando 6,2% das calorias.
 
 ### Decisões em aberto
 
