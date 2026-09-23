@@ -142,8 +142,27 @@ de porções da entrada, e erraria entradas como "Massa Alfredo | 0,8").
 | **Vitamina K** | 11% | **16%** | **real** |
 | **Vitamina D** | 8% | **11%** | **real** (ver decisão do leite) |
 
-Causa a montante que nenhum ajuste de dado resolve: média de **1158 kcal/dia** em 22 dias
-registrados, com vegetais e frutas somando 6,2% das calorias.
+### Backfill do leite (2026-09-22)
+
+O usuário apontou que toma **2 copos de leite por dia**, mas o diário registrava 236 ml/dia —
+cerca de um copo. Em 19 dos 22 dias havia só um registro de leite, e em 3 nenhum. Ou seja: o
+cálcio baixo não era erro de base de dados, era lançamento faltando.
+
+`scripts/backfillLeite.ts` completou cada dia até 2 copos (conta copos, não mililitros; dias que
+já tinham 2 ficaram intactos, então reexecutar não duplica). **22 entradas de 250 ml criadas.**
+
+⚠️ Isto é backfill de **hábito declarado**, não de lançamento feito — os registros de 31/08 a
+22/09 marcados como Leite Integral 250 ml incluem 22 que não vieram da rotina normal do app.
+
+Efeito: cálcio **50% → 75%** (sai do vermelho), fósforo 76 → 93%, B2 93 → 125%, zinco 68 → 77%,
+B5 81 → 100%, potássio 49 → 58%, magnésio 47 → 53%. Calorias 1190 → **1335 kcal/dia**.
+
+**Não se moveu:** ferro 40 → 41%, vitamina D 11 → 12%, vitaminas C, E, K e fibra. Leite não tem
+ferro nem vitamina D, e o cálcio ainda compete com a absorção de ferro na mesma refeição.
+
+Causa a montante que segue de pé: mesmo com o backfill, **1335 kcal/dia** com vegetais e frutas
+em ~6% das calorias. E se metade do leite não estava sendo lançada, outros alimentos também podem
+não estar — o número é um piso, não a ingestão real.
 
 ### Decisões em aberto
 
