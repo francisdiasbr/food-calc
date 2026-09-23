@@ -16,12 +16,21 @@ import { FavoriteFood } from '../models/FavoriteFood.js';
  * Conta copos, não mililitros, porque "2 copos" é uma contagem. Dias que já têm 2
  * registros de leite ficam intactos, então rodar de novo não duplica nada.
  *
- * Dry-run por padrão:  npx tsx src/scripts/backfillLeite.ts [--apply]
+ * Desfeito em 2026-09-23 a pedido do usuário: o leite responde por 61% do cálcio e 47% da B12
+ * do período, então dobrá-lo movia quase todo o painel, e o diário vale mais distinguindo o que
+ * foi medido do que foi presumido. O script fica no repositório com `--revert` pelo registro.
+ *
+ *   npx tsx src/scripts/backfillLeite.ts [--apply]    cria
+ *   npx tsx src/scripts/backfillLeite.ts --revert [--apply]   remove o que ele criou
  */
 
 const INICIO = '2026-08-24';
 const COPOS_POR_DIA = 2;
 const APPLY = process.argv.includes('--apply');
+const REVERT = process.argv.includes('--revert');
+
+/** Data em que o backfill rodou — as entradas que ele criou têm createdAt a partir daqui */
+const CRIADO_EM = new Date('2026-09-23T00:00:00Z');
 
 /** Só leite líquido conta como "copo" — queijo, iogurte e requeijão não */
 const E_COPO_DE_LEITE = /^leite (integral|semi|desnatado)/i;
@@ -29,6 +38,24 @@ const E_COPO_DE_LEITE = /^leite (integral|semi|desnatado)/i;
 async function main() {
   await mongoose.connect(process.env.MONGODB_URI!);
   console.log(APPLY ? '>>> GRAVANDO\n' : '>>> DRY-RUN (use --apply para gravar)\n');
+
+  if (REVERT) {
+    const where = {
+      date: { $gte: INICIO },
+      food: 'Leite Integral',
+      quantity: '250ml',
+      period: 'manha',
+      createdAt: { $gte: CRIADO_EM },
+    };
+    const alvos = await DailyMeal.find(where).lean() as unknown as { date: string }[];
+    const porData = new Map<string, number>();
+    for (const a of alvos) porData.set(a.date, (porData.get(a.date) ?? 0) + 1);
+    for (const [date, n] of [...porData].sort()) console.log(`  ${date}  remove ${n}`);
+    if (APPLY) await DailyMeal.deleteMany(where);
+    console.log(`\n${alvos.length} entradas ${APPLY ? 'removidas' : 'a remover'}`);
+    await mongoose.disconnect();
+    return;
+  }
 
   const modelo = await FavoriteFood
     .findOne({ food: 'Leite Integral', quantityKey: '250ml' }, { foodImage: 0, image: 0 })

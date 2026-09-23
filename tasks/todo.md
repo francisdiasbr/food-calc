@@ -142,27 +142,39 @@ de porções da entrada, e erraria entradas como "Massa Alfredo | 0,8").
 | **Vitamina K** | 11% | **16%** | **real** |
 | **Vitamina D** | 8% | **11%** | **real** (ver decisão do leite) |
 
-### Backfill do leite (2026-09-22)
+### Backfill do leite — FEITO e DESFEITO (2026-09-22 / 23)
 
-O usuário apontou que toma **2 copos de leite por dia**, mas o diário registrava 236 ml/dia —
-cerca de um copo. Em 19 dos 22 dias havia só um registro de leite, e em 3 nenhum. Ou seja: o
-cálcio baixo não era erro de base de dados, era lançamento faltando.
+O usuário apontou que toma 2 copos de leite por dia, mas o diário registrava 236 ml/dia — cerca
+de um copo, com 19 dos 22 dias tendo um só registro e 3 nenhum.
 
-`scripts/backfillLeite.ts` completou cada dia até 2 copos (conta copos, não mililitros; dias que
-já tinham 2 ficaram intactos, então reexecutar não duplica). **22 entradas de 250 ml criadas.**
+`scripts/backfillLeite.ts` completou cada dia até 2 copos (22 entradas de 250 ml) e depois foi
+**revertido a pedido do usuário** (`--revert`, que localiza pelo `createdAt`). O script fica no
+repositório pelo registro do que foi feito.
 
-⚠️ Isto é backfill de **hábito declarado**, não de lançamento feito — os registros de 31/08 a
-22/09 marcados como Leite Integral 250 ml incluem 22 que não vieram da rotina normal do app.
+Motivo da reversão: `Leite Integral` responde por **61% do cálcio, 47% da B12, 46% da B2 e 32%
+do fósforo** do período. Dobrá-lo movia quase todo o painel — cálcio 50 → 75%, B2 110 → 148%,
+B12 132 → 179% — e o diário vale mais distinguindo o que foi medido do que foi presumido.
 
-Efeito: cálcio **50% → 75%** (sai do vermelho), fósforo 76 → 93%, B2 93 → 125%, zinco 68 → 77%,
-B5 81 → 100%, potássio 49 → 58%, magnésio 47 → 53%. Calorias 1190 → **1335 kcal/dia**.
+**Conclusão prática:** os 2 copos devem ser lançados na rotina daqui pra frente, não retroagidos.
 
-**Não se moveu:** ferro 40 → 41%, vitamina D 11 → 12%, vitaminas C, E, K e fibra. Leite não tem
-ferro nem vitamina D, e o cálcio ainda compete com a absorção de ferro na mesma refeição.
+### ⚠️ Os %VD do app não são os Valores Diários genéricos
 
-Causa a montante que segue de pé: mesmo com o backfill, **1335 kcal/dia** com vegetais e frutas
-em ~6% das calorias. E se metade do leite não estava sendo lançada, outros alimentos também podem
-não estar — o número é um piso, não a ingestão real.
+`frontend/src/utils/dvTargets.ts` calcula os alvos pelo **RDA de sexo e idade do perfil**
+(mulher, 35 anos): magnésio 320 (não 400), potássio 2600 (não 3500), zinco 8 (não 11),
+manganês 1,8 (não 2,3), fósforo 700 (não 1250), vitamina A 700 (não 900), B2 1,1 (não 1,3),
+vitamina C 75 (não 90), vitamina K 90 (não 120), ferro 18 (mulher em idade fértil).
+
+Qualquer análise por script tem que usar esses alvos, não o campo `dv` do `NUTRIENT_DEFS` —
+usar o genérico subestima a adequação e produz falso alarme.
+
+### Quadro real, só com o que foi lançado (22 dias, RDA do perfil)
+
+🔴 vit. D 11% · vit. E 20% · vit. K 21% · biotina 35% · vit. C 40% · **ferro 40%** · fibra 45% · cálcio 50%
+🟡 magnésio 59% · folato 61% · potássio 66% · calorias 70% · cobre 70% · vit. A 74%
+✅ colina 76% · B5 81% · B1 85% · B6 90% · zinco 94% · B3 98% · B2 110% · manganês 115% · B12 132% · fósforo 136% · selênio 159%
+
+Padrão: tudo de origem animal está adequado ou acima; o que falta vem de vegetal, fruta,
+grão integral e oleaginosa — e vitamina D, que quase não vem de alimento no Brasil.
 
 ### Decisões em aberto
 
