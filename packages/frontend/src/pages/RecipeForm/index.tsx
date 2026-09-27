@@ -9,8 +9,6 @@ import QtySelect from '../../components/QtySelect/index.js';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
-import CategoryGrid from './CategoryGrid';
-import { UNCATEGORIZED } from './constants';
 import { useRecipeCategories } from './useRecipeCategories';
 import { Recipe } from './types';
 import { api } from '../../utils/api';
@@ -19,7 +17,7 @@ import { compressImage } from '../../utils/compressImage';
 
 function RecipeForm() {
   const dvMap = useDvMap();
-  const { sections, allCategories, addCategory, deleteCategory } = useRecipeCategories();
+  const { allCategories } = useRecipeCategories();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,7 +25,6 @@ function RecipeForm() {
   const [perServingIds, setPerServingIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -133,11 +130,6 @@ function RecipeForm() {
     setServings(1);
     setSearchQuery('');
     setEditingQtyIndex(null);
-  };
-
-  const openNewModal = () => {
-    if (selectedCategory && selectedCategory !== UNCATEGORIZED) setCategory(selectedCategory);
-    setShowModal(true);
   };
 
   const openEditModal = (recipe: Recipe) => {
@@ -443,10 +435,12 @@ function RecipeForm() {
     document.body
   ) : null;
 
-  function renderRecipeList(list: Recipe[]) {
+  const sortedRecipes = [...recipes].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+  function renderRecipeList() {
     return (
       <S.RecipeList>
-        {list.map(recipe => {
+        {sortedRecipes.map(recipe => {
           const expanded = expandedIds.has(recipe._id);
           const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
           const displayNutrients = isPerServing
@@ -562,39 +556,20 @@ function RecipeForm() {
     );
   }
 
-  const categoryRecipes = selectedCategory
-    ? recipes.filter(r => (r.category || UNCATEGORIZED) === selectedCategory)
-    : [];
-
   return (
     <S.Container>
       {error && <S.ErrorText>{error}</S.ErrorText>}
 
-      {selectedCategory && (
-        <S.CategoryHeader>
-          <S.BackButton onClick={() => setSelectedCategory(null)}>← Voltar</S.BackButton>
-          <S.CategoryTitle>{selectedCategory}</S.CategoryTitle>
-        </S.CategoryHeader>
-      )}
-
-      <S.NewRecipeButton onClick={openNewModal}>
+      <S.NewRecipeButton onClick={() => setShowModal(true)}>
         + Nova Receita
       </S.NewRecipeButton>
 
       {loading ? (
         <S.EmptyText>Carregando receitas...</S.EmptyText>
-      ) : !selectedCategory ? (
-        <CategoryGrid
-          recipes={recipes}
-          sections={sections}
-          onSelect={setSelectedCategory}
-          onAdd={addCategory}
-          onDelete={deleteCategory}
-        />
-      ) : categoryRecipes.length === 0 ? (
-        <S.EmptyText>Nenhuma receita nesta categoria.</S.EmptyText>
+      ) : recipes.length === 0 ? (
+        <S.EmptyText>Nenhuma receita cadastrada.</S.EmptyText>
       ) : (
-        renderRecipeList(categoryRecipes)
+        renderRecipeList()
       )}
 
       {modal}

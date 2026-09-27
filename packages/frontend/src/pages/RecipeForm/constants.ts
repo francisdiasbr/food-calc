@@ -1,5 +1,3 @@
-export const UNCATEGORIZED = 'Sem categoria';
-
 export enum RecipeCategory {
   Acompanhamentos = 'Acompanhamentos',
   Basics = 'Basics',
@@ -18,19 +16,3 @@ export enum RecipeCategory {
 }
 
 export const RECIPE_CATEGORIES = Object.values(RecipeCategory);
-
-export const WORLD_CATEGORIES: string[] = [
-  RecipeCategory.ThaiFood,
-  RecipeCategory.VietFood,
-  RecipeCategory.KoreanFood,
-];
-
-// Grupos da grade de categorias. "Outras" recebe tudo que não é do mundo,
-// mais "Sem categoria" quando houver receita sem categoria.
-export const CATEGORY_GROUPS = [
-  { title: 'Receitas do mundo', categories: WORLD_CATEGORIES },
-  {
-    title: 'Outras',
-    categories: RECIPE_CATEGORIES.filter(cat => !WORLD_CATEGORIES.includes(cat)),
-  },
-];
