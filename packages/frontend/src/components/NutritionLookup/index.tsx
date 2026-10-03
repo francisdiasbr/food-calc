@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { NutritionResult, Nutrient, getNutrient, withCurrentDv } from '../../types';
+import { NutritionResult, getNutrient, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
 import { api } from '../../utils/api';
+import { BOLD_KEYS, INDENT_KEYS, formatNutrientValue } from '../../utils/nutrients';
 
 function NutritionLookup() {
   const dvMap = useDvMap();
@@ -97,17 +98,6 @@ function NutritionLookup() {
     } finally {
       setFavoriting(false);
     }
-  };
-
-  // Nutrientes que aparecem em negrito (macros principais)
-  const boldKeys = new Set(['water', 'protein', 'carbs', 'fat', 'sodium']);
-  // Nutrientes que aparecem indentados (sub-items)
-  const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
-
-  const formatValue = (n: Nutrient) => {
-    if (n.key === 'calories') return String(n.value);
-    if (n.value < 10) return `${n.value.toFixed(1)} ${n.unit}`;
-    return `${Math.round(n.value)} ${n.unit}`;
   };
 
   return (
@@ -214,7 +204,7 @@ function NutritionLookup() {
                 <br />
                 <S.CalorieAmount>Calorias</S.CalorieAmount>
               </div>
-              <S.CalorieAmount>{caloriesNutrient?.value ?? 0}</S.CalorieAmount>
+              <S.CalorieAmount>{Math.round(caloriesNutrient?.value ?? 0)}</S.CalorieAmount>
             </S.CalorieRow>
             <S.MediumDivider />
 
@@ -222,15 +212,15 @@ function NutritionLookup() {
             <S.ThinDivider />
 
             {otherNutrients.map(n => {
-              const isBold = boldKeys.has(n.key);
-              const isIndent = indentKeys.has(n.key);
+              const isBold = BOLD_KEYS.has(n.key);
+              const isIndent = INDENT_KEYS.has(n.key);
               const isFirstMicro = n.key === 'vitaminA';
               return (
                 <div key={n.key}>
                   {isFirstMicro && <S.ThickDivider />}
                   <S.NutrientRow $indent={isIndent}>
                     <S.NutrientLeft $bold={isBold}>
-                      {n.label} {formatValue(n)}
+                      {n.label} {formatNutrientValue(n)}
                     </S.NutrientLeft>
                     <S.NutrientDv $bold={isBold}>
                       {n.percent > 0 ? `${n.percent} %` : '-'}
