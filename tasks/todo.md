@@ -347,11 +347,11 @@ Auditoria somente leitura sobre o branch `simplificacoes` (887e543). Nada altera
 
 - [x] `HistoryChart/index.tsx:84` divide as calorias por `7` fixo e o resto por `n` — com menos de 7 dias
       registrados a média de kcal sai menor do que é
-- [ ] Editar a quantidade de um favorito faz DELETE e depois POST (`FavoritesList/index.tsx:303-315`): se o POST
+- [x] Editar a quantidade de um favorito faz DELETE e depois POST (`FavoritesList/index.tsx:303-315`): se o POST
       falhar o favorito some (catch vazio), e o POST não reenvia `composition` nem `foodEN`, que se perdem
 - [x] `ManualFoodForm` não aceita vírgula decimal ("1,5" vira 1); o `NutritionEditor` aceita
 - [ ] Mobile: `app/food/[id].tsx:66` lê `foodImage` da listagem, que não devolve mais — fotos quebradas
-- [ ] `ShoppingList` 94-122 sem try/catch; 8 catches vazios em FavoritesList
+- [x] `ShoppingList` 94-122 sem try/catch; 8 catches vazios em FavoritesList
 
 ## Fase A — Front, validável por leitura
 
@@ -378,12 +378,12 @@ Auditoria somente leitura sobre o branch `simplificacoes` (887e543). Nada altera
 
 ## Fase C — Front, só valida gravando
 
-- [ ] `InlineEdit` (nome, marca, quantidade em FavoritesList; StockList; ShoppingList) — tira 6 estados e o hack de `stopPropagation`
-- [ ] `buildScaledFavorite()` para `handleQuantitySubmit` e `handleAltQtySubmit`; trocar DELETE+POST por operação segura
-- [ ] `DetailPanel.tsx` em FavoritesList (depende do InlineEdit)
-- [ ] Purchases: `ManualReceiptForm.tsx` e `CreditForm.tsx` (~150 linhas, 10 estados a menos)
-- [ ] `useCrudList<T>(path)` para Stock, Shopping, recibos e créditos (~60 linhas)
-- [ ] Erros visíveis no lugar dos catches vazios
+- [x] (`components/InlineEdit`: nome, marca e quantidade do favorito; quantidade da lista de compras. Despensa ficou como estava: a edição é disparada por botão externo) `InlineEdit` (nome, marca, quantidade em FavoritesList; StockList; ShoppingList) — tira 6 estados e o hack de `stopPropagation`
+- [x] (`scaleTo()` + PATCH com `quantity`/`newQuantityKey`: troca no próprio registro, 409 se a quantidade já existe; o PATCH devolve a nota recalculada e o contexto a aplica) `buildScaledFavorite()` para `handleQuantitySubmit` e `handleAltQtySubmit`; trocar DELETE+POST por operação segura
+- [ ] (não feito — o painel ainda usa ~15 estados da página; ganho seria só de linhas) `DetailPanel.tsx` em FavoritesList (depende do InlineEdit)
+- [x] Purchases: `ManualReceiptForm.tsx` e `CreditForm.tsx` (~150 linhas, 10 estados a menos)
+- [x] (`hooks/useCrudList`: Despensa e Lista de compras; Compras continua com as duas listas próprias) `useCrudList<T>(path)` para Stock, Shopping, recibos e créditos (~60 linhas)
+- [x] (FavoritesList, SearchPanel, ShoppingList; o bug de não conseguir limpar a marca apareceu aqui e foi corrigido no backend) Erros visíveis no lugar dos catches vazios
 
 ## Decisões do usuário
 
@@ -400,4 +400,11 @@ As rotas alteradas do backend só foram exercitadas em GET; POST/PATCH/DELETE e 
 Mudanças visíveis: média de kcal do Histórico corrigida; a tabela de nutrientes do item expandido no Planner agora é a
 mesma das outras telas; detecção de limite da Edamam passou a olhar o status 429 em vez do texto do erro.
 Fase C e as decisões (mobile, escala visual, react-select) seguem em aberto.
+
+## Revisão da Fase C (2026-10-06)
+
+Validada com registros de teste criados pela própria UI (prefixo "ZZ Teste Claude") e apagados por `_id` no fim:
+favorito (renomear, marca, limpar marca, quantidade incompatível, troca 100g→200g no mesmo registro com composição
+e tradução preservadas, outra quantidade, conflito 409), despensa (criar, editar nome), lista (criar, quantidade,
+Escape), compras (nota manual, crédito). Nenhuma escrita fora dos registros de teste; nenhum sobrou.
 

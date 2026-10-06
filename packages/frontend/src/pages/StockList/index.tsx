@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { StockItem } from '../../types';
-import { api } from '../../utils/api';
+import { useCrudList } from '../../hooks/useCrudList';
 import { useClickOutside } from '../../hooks/useClickOutside';
 
 const STOCK_CATEGORIES = [
@@ -12,6 +12,11 @@ const STOCK_CATEGORIES = [
 ];
 
 type EditingField = 'name' | 'qty' | null;
+
+const byCategoryAndName = (a: StockItem, b: StockItem) => {
+  const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
+  return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
+};
 
 function formatDate(iso?: string): string {
   if (!iso) return '';
@@ -28,9 +33,11 @@ function expiryStatus(iso?: string): 'expired' | 'soon' | 'upcoming' | 'ok' | nu
 }
 
 function StockList() {
-  const [items, setItems] = useState<StockItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { items, loading, error, add, update, remove } = useCrudList<StockItem>('/api/stock', {
+    loadError: 'Erro ao carregar a despensa.',
+    sort: byCategoryAndName,
+    onLoaded: (data) => setCollapsedCats(new Set(data.map(i => i.category || 'Outros'))),
+  });
   const [search, setSearch] = useState('');
   const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
   const [categoryDropdownId, setCategoryDropdownId] = useState<string | null>(null);
@@ -54,16 +61,6 @@ function StockList() {
   const [dragOverCat, setDragOverCat] = useState<string | null>(null);
 
 
-  useEffect(() => {
-    api.get<StockItem[]>('/api/stock')
-      .then((data) => {
-        setItems(data);
-        setCollapsedCats(new Set(data.map(i => i.category || 'Outros')));
-      })
-      .catch(() => setError('Erro ao carregar a despensa.'))
-      .finally(() => setLoading(false));
-  }, []);
-
   useClickOutside(dropdownRef, () => setCategoryDropdownId(null), categoryDropdownId !== null);
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -71,49 +68,27 @@ function StockList() {
     if (!addName.trim() || !addQty.trim()) return;
     setAdding(true);
     try {
-      const saved = await api.post<StockItem>('/api/stock', {
+      const saved = await add({
         name: addName.trim(),
         quantity: addQty.trim(),
         category: addCategory || undefined,
         purchaseDate: addPurchaseDate || undefined,
         expiryDate: addExpiryDate || undefined,
-      });
-      setItems(prev => [...prev, saved].sort((a, b) => {
-        const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
-        return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
-      }));
+      }, 'Erro ao adicionar item.');
+      if (!saved) return;
       setAddName('');
       setAddQty('');
       setAddCategory('');
       setAddPurchaseDate('');
       setAddExpiryDate('');
-    } catch {
-      setError('Erro ao adicionar item.');
     } finally {
       setAdding(false);
     }
   };
 
-  const patchItem = async (id: string, update: Partial<StockItem>) => {
-    try {
-      const saved = await api.patch<StockItem>(`/api/stock/${id}`, update);
-      setItems(prev => prev.map(i => i._id === id ? saved : i).sort((a, b) => {
-        const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
-        return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
-      }));
-    } catch {
-      setError('Erro ao atualizar item.');
-    }
-  };
+  const patchItem = (id: string, fields: Partial<StockItem>) => update(id, fields, 'Erro ao atualizar item.');
 
-  const handleDelete = async (id: string) => {
-    try {
-      await api.delete(`/api/stock/${id}`);
-      setItems(prev => prev.filter(i => i._id !== id));
-    } catch {
-      setError('Erro ao remover item.');
-    }
-  };
+  const handleDelete = (id: string) => remove(id, 'Erro ao remover item.');
 
   const startEdit = (item: StockItem, field: EditingField) => {
     setEditingId(item._id);

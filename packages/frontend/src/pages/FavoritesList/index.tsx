@@ -14,6 +14,7 @@ import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../ut
 import { NutriScoreWidget, NutritionLabel } from './NutritionLabel';
 import { NutritionEditor } from './NutritionEditor';
 import { SearchPanel } from './SearchPanel';
+import InlineEdit from '../../components/InlineEdit';
 
 // Toda subcategoria fora dos grupos conhecidos cai em "Outros" no menu
 const GROUP_OF_CATEGORY = new Map(CATEGORY_GROUPS.flatMap(g => g.categories.map(c => [c, g.label] as const)));
@@ -25,19 +26,13 @@ function FavoritesList() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
-  const [editingNameKey, setEditingNameKey] = useState<string | null>(null);
-  const [editNameValue, setEditNameValue] = useState('');
-  const [editingBrandKey, setEditingBrandKey] = useState<string | null>(null);
-  const [editBrandValue, setEditBrandValue] = useState('');
-  const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
-  const [editQtyValue, setEditQtyValue] = useState('');
   const [categoryDropdownKey, setCategoryDropdownKey] = useState<string | null>(null);
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const mobileCatRef = useRef<HTMLDivElement>(null);
   const [showManualForm, setShowManualForm] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoPhase, setPhotoPhase] = useState<'parse' | 'result' | null>(null);
-  const [photoError, setPhotoError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [photoInitialValues, setPhotoInitialValues] = useState<{ composition?: string; food?: string; foodImage?: string; nutrients?: Record<string, number>; quantity?: string } | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const foodImageInputRef = useRef<HTMLInputElement>(null);
@@ -111,7 +106,7 @@ function FavoritesList() {
       removeLocal(key);
       if (selectedKey === key) setSelectedKey(null);
     } catch {
-      // silently fail
+      setActionError('Não foi possível remover o favorito.');
     } finally {
       setRemovingIds(prev => {
         const next = new Set(prev);
@@ -121,110 +116,21 @@ function FavoritesList() {
     }
   };
 
-  const startEditName = (e: React.MouseEvent, fav: FavoriteEntry) => {
-    e.stopPropagation();
-    const key = composeKey(fav);
-    setEditingNameKey(key);
-    setEditNameValue(fav.food);
-  };
-
-  const handleRenameSubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
-    e?.preventDefault();
-    e?.stopPropagation();
-    const newName = editNameValue.trim();
-    if (!newName || newName === fav.food) {
-      setEditingNameKey(null);
-      return;
-    }
-
-    try {
-      await patchFavorite(fav, { food: newName });
-    } catch {
-      // silently fail
-    } finally {
-      setEditingNameKey(null);
-    }
-  };
-
-  const startEditBrand = (e: React.MouseEvent, fav: FavoriteEntry) => {
-    e.stopPropagation();
-    setEditingBrandKey(composeKey(fav));
-    setEditBrandValue(fav.brand || '');
-  };
-
-  const handleBrandSubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
-    e?.preventDefault();
-    e?.stopPropagation();
-    const newBrand = editBrandValue.trim();
-    if (newBrand === (fav.brand || '')) {
-      setEditingBrandKey(null);
-      return;
-    }
-
-    try {
-      await patchFavorite(fav, { brand: newBrand || null }, { brand: newBrand || undefined });
-    } catch {
-      // silently fail
-    } finally {
-      setEditingBrandKey(null);
-    }
-  };
-
-  const startEditQuantity = (e: React.MouseEvent, fav: FavoriteEntry) => {
-    e.stopPropagation();
-    setEditingQtyKey(composeKey(fav));
-    setEditQtyValue(fav.quantity);
-  };
-
-  const handleQuantitySubmit = async (e: React.FormEvent | null, fav: FavoriteEntry) => {
-    e?.preventDefault();
-    e?.stopPropagation();
-    const newQty = editQtyValue.trim();
-    if (!newQty || newQty === fav.quantity) {
-      setEditingQtyKey(null);
-      return;
-    }
-
+  // Reescala os nutrientes para outra quantidade; devolve a mensagem quando as unidades não batem
+  const scaleTo = (fav: FavoriteEntry, newQty: string): { error: string } | { quantityKey: string; nutrients: Nutrient[] } => {
     const ratio = calcRatio(fav.quantity, newQty);
-    if (ratio === 'incompatible') {
-      setQtyError(incompatibleQuantityMessage(fav.quantity, newQty));
-      return;
-    }
-    setQtyError(null);
+    if (ratio === 'incompatible') return { error: incompatibleQuantityMessage(fav.quantity, newQty) };
+    return { quantityKey: toKey(newQty), nutrients: ratio ? scaleNutrients(fav.nutrients, ratio) : fav.nutrients };
+  };
 
-    const newNutrients = ratio
-      ? scaleNutrients(fav.nutrients, ratio)
-      : fav.nutrients;
-
-    const oldKey = composeKey(fav);
-    const newQuantityKey = toKey(newQty);
-
-    try {
-      await api.delete('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey });
-
-      await api.post('/api/favorites', {
-        food: fav.food,
-        foodKey: fav.foodKey,
-        quantity: newQty,
-        quantityKey: newQuantityKey,
-        source: fav.source,
-        category: fav.category,
-        brand: fav.brand,
-        image: fav.image,
-        foodImage: fav.foodImage,
-        nutrients: newNutrients,
-      });
-
-      const newFav = { ...fav, quantity: newQty, quantityKey: newQuantityKey, nutrients: newNutrients };
-      const newKey = composeKey(newFav);
-
-      patchLocal(oldKey, newFav);
-      if (selectedKey === oldKey) setSelectedKey(newKey);
-    } catch {
-      // silently fail
-    } finally {
-      setEditingQtyKey(null);
-    }
+  // A troca acontece no próprio registro (PATCH), preservando foto, composição e tradução
+  const handleQuantityChange = async (fav: FavoriteEntry, newQty: string) => {
+    const scaled = scaleTo(fav, newQty);
+    if ('error' in scaled) return scaled.error;
+    const { quantityKey, nutrients } = scaled;
+    const wasSelected = selectedKey === composeKey(fav);
+    await patchFavorite(fav, { quantity: newQty, newQuantityKey: quantityKey, nutrients }, { quantity: newQty, quantityKey, nutrients });
+    if (wasSelected) setSelectedKey(composeKey({ foodKey: fav.foodKey, quantityKey }));
   };
 
   const handleCategoryChange = async (fav: FavoriteEntry, newCategory: string) => {
@@ -233,7 +139,7 @@ function FavoritesList() {
     try {
       await patchFavorite(fav, { category: newCategory });
     } catch {
-      // silently fail
+      setActionError('Não foi possível trocar a categoria.');
     }
   };
 
@@ -259,6 +165,8 @@ function FavoritesList() {
       if (data.mealsUpdated > 0) parts.push(`${data.mealsUpdated} refeição${data.mealsUpdated > 1 ? 'ões' : ''}`);
       setPropagateToast(parts.length > 0 ? `Atualizado: ${parts.join(', ')}` : 'Nenhuma ocorrência encontrada');
       setTimeout(() => setPropagateToast(null), 4000);
+    } catch {
+      setActionError('Não foi possível propagar os nutrientes.');
     } finally {
       setPropagating(false);
     }
@@ -269,18 +177,12 @@ function FavoritesList() {
     const newQty = altQtyValue.trim();
     if (!newQty) return;
 
-    const ratio = calcRatio(fav.quantity, newQty);
-    if (ratio === 'incompatible') {
-      setQtyError(incompatibleQuantityMessage(fav.quantity, newQty));
+    const scaled = scaleTo(fav, newQty);
+    if ('error' in scaled) {
+      setQtyError(scaled.error);
       return;
     }
     setQtyError(null);
-
-    const newNutrients = ratio
-      ? scaleNutrients(fav.nutrients, ratio)
-      : fav.nutrients;
-
-    const newQuantityKey = toKey(newQty);
 
     setAltQtySaving(true);
     try {
@@ -288,17 +190,19 @@ function FavoritesList() {
         food: fav.food,
         foodKey: fav.foodKey,
         quantity: newQty,
-        quantityKey: newQuantityKey,
+        quantityKey: scaled.quantityKey,
         source: fav.source,
         category: fav.category,
         brand: fav.brand,
+        composition: fav.composition,
+        foodEN: fav.foodEN,
         foodImage: fav.foodImage,
-        nutrients: newNutrients,
+        nutrients: scaled.nutrients,
       });
       upsertLocal(saved);
       setSelectedKey(composeKey(saved));
     } catch {
-      // silently fail
+      setActionError('Não foi possível salvar a quantidade.');
     } finally {
       setAltQtySaving(false);
       setAddingAltQty(false);
@@ -315,7 +219,7 @@ function FavoritesList() {
     if (!file) return;
     e.target.value = '';
 
-    setPhotoError('');
+    setActionError('');
     setPhotoLoading(true);
     setPhotoPhase('parse');
 
@@ -348,12 +252,12 @@ function FavoritesList() {
       };
 
       poll().catch(() => {
-        setPhotoError('Não foi possível processar a foto. Tente novamente.');
+        setActionError('Não foi possível processar a foto. Tente novamente.');
         setPhotoLoading(false);
         setPhotoPhase(null);
       });
     } catch {
-      setPhotoError('Não foi possível enviar a imagem.');
+      setActionError('Não foi possível enviar a imagem.');
       setPhotoLoading(false);
       setPhotoPhase(null);
     }
@@ -368,12 +272,12 @@ function FavoritesList() {
     if (!file) return;
     e.target.value = '';
 
-    setPhotoError('');
+    setActionError('');
     try {
       const base64 = await compressImage(file);
       await patchFavorite(fav, { foodImage: base64 });
     } catch {
-      setPhotoError('Não foi possível salvar a foto.');
+      setActionError('Não foi possível salvar a foto.');
     }
   };
 
@@ -485,7 +389,7 @@ function FavoritesList() {
       )}
     <S.Container>
       <SearchPanel>{searchActions}</SearchPanel>
-      {photoError && <NL.Error>{photoError}</NL.Error>}
+      {actionError && <NL.Error>{actionError}</NL.Error>}
       {showManualForm && (
         <ManualFoodForm
           initialValues={photoInitialValues ?? undefined}
@@ -644,47 +548,39 @@ function FavoritesList() {
                       >
                         ★
                       </S.UnfavoriteButton>
-                    {editingNameKey === key ? (
-                      <S.FoodNameEditForm onSubmit={(e) => handleRenameSubmit(e, selectedFav)}>
-                        <S.DetailNameInput
-                          type="text"
-                          value={editNameValue}
-                          onChange={(e) => setEditNameValue(e.target.value)}
-                          autoFocus
-                          onBlur={() => handleRenameSubmit(null, selectedFav)}
-                          onKeyDown={(e) => { if (e.key === 'Escape') { setEditingNameKey(null); } }}
-                        />
-                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                      </S.FoodNameEditForm>
-                    ) : (
-                      <S.DetailTitle onClick={() => startEditName({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)} title="Clique para renomear">
-                        {selectedFav.food}
-                        <S.DetailEditHint>&#9998;</S.DetailEditHint>
-                      </S.DetailTitle>
-                    )}
+                    <InlineEdit
+                      value={selectedFav.food}
+                      onSubmit={(name) => patchFavorite(selectedFav, { food: name })}
+                      Input={S.DetailNameInput}
+                      Form={S.FoodNameEditForm}
+                      Button={S.FoodNameEditBtn}
+                      ErrorText={S.QtyError}
+                    >
+                      {(start) => (
+                        <S.DetailTitle onClick={start} title="Clique para renomear">
+                          {selectedFav.food}
+                          <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                        </S.DetailTitle>
+                      )}
+                    </InlineEdit>
                     </S.DetailTitleRow>
-                    {editingBrandKey === key ? (
-                      <S.FoodNameEditForm onSubmit={(e) => handleBrandSubmit(e, selectedFav)}>
-                        <S.DetailBrandInput
-                          type="text"
-                          value={editBrandValue}
-                          onChange={(e) => setEditBrandValue(e.target.value)}
-                          autoFocus
-                          placeholder="Marca do produto"
-                          onBlur={() => handleBrandSubmit(null, selectedFav)}
-                          onKeyDown={(e) => { if (e.key === 'Escape') { setEditingBrandKey(null); } }}
-                        />
-                        <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                      </S.FoodNameEditForm>
-                    ) : (
-                      <S.DetailBrand
-                        onClick={() => startEditBrand({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)}
-                        title="Clique para editar marca"
-                      >
-                        {selectedFav.brand || '+ marca'}
-                        <S.DetailEditHint>&#9998;</S.DetailEditHint>
-                      </S.DetailBrand>
-                    )}
+                    <InlineEdit
+                      value={selectedFav.brand || ''}
+                      onSubmit={(brand) => patchFavorite(selectedFav, { brand: brand || null }, { brand: brand || undefined })}
+                      allowEmpty
+                      Input={S.DetailBrandInput}
+                      inputProps={{ placeholder: 'Marca do produto' }}
+                      Form={S.FoodNameEditForm}
+                      Button={S.FoodNameEditBtn}
+                      ErrorText={S.QtyError}
+                    >
+                      {(start) => (
+                        <S.DetailBrand onClick={start} title="Clique para editar marca">
+                          {selectedFav.brand || '+ marca'}
+                          <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                        </S.DetailBrand>
+                      )}
+                    </InlineEdit>
                     <S.DetailMeta>
                       {detailComputed.nutriScoreGrade ? (
                         <NutriScoreWidget grade={detailComputed.nutriScoreGrade} score={detailComputed.nutriScore} />
@@ -693,28 +589,22 @@ function FavoritesList() {
                           IND {detailComputed.nutriScore}
                         </S.NutriScoreBadge>
                       ) : null}
-                      {editingQtyKey === key ? (
-                        <>
-                        <S.FoodNameEditForm onSubmit={(e) => handleQuantitySubmit(e, selectedFav)}>
-                          <S.FoodNameInput
-                            type="text"
-                            value={editQtyValue}
-                            onChange={(e) => { setEditQtyValue(e.target.value); setQtyError(null); }}
-                            autoFocus
-                            onBlur={() => handleQuantitySubmit(null, selectedFav)}
-                            onKeyDown={(e) => { if (e.key === 'Escape') { setEditingQtyKey(null); setQtyError(null); } }}
-                            style={{ width: '140px' }}
-                          />
-                          <S.FoodNameEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</S.FoodNameEditBtn>
-                        </S.FoodNameEditForm>
-                        {qtyError && <S.QtyError>{qtyError}</S.QtyError>}
-                        </>
-                      ) : (
-                        <S.DetailQuantity onClick={() => startEditQuantity({ stopPropagation: () => {} } as React.MouseEvent, selectedFav)} title="Clique para alterar quantidade">
-                          {selectedFav.quantity}
-                          <S.DetailEditHint>&#9998;</S.DetailEditHint>
-                        </S.DetailQuantity>
-                      )}
+                      <InlineEdit
+                        value={selectedFav.quantity}
+                        onSubmit={(qty) => handleQuantityChange(selectedFav, qty)}
+                        Input={S.FoodNameInput}
+                        inputProps={{ style: { width: '140px' } }}
+                        Form={S.FoodNameEditForm}
+                        Button={S.FoodNameEditBtn}
+                        ErrorText={S.QtyError}
+                      >
+                        {(start) => (
+                          <S.DetailQuantity onClick={start} title="Clique para alterar quantidade">
+                            {selectedFav.quantity}
+                            <S.DetailEditHint>&#9998;</S.DetailEditHint>
+                          </S.DetailQuantity>
+                        )}
+                      </InlineEdit>
                       <S.SourceBadge $source={selectedFav.source || 'edamam'}>
                         {selectedFav.source === 'manual' ? 'Manual' : selectedFav.source === 'openai' || selectedFav.source === 'claude' ? 'Claude' : 'Edamam'}
                       </S.SourceBadge>

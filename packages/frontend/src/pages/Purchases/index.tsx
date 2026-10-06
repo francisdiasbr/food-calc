@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import * as S from './styles';
 import { api } from '../../utils/api';
-import { monthKey, todayISO } from '../../utils/date';
-import { ReceiptProduct, CompareResult, PaymentMethod, PAYMENT_METHODS, PAYMENT_LABELS, Store, STORE_LABELS, ParsedReceipt, Receipt, CreditEntry, CreditBalance, ManualItem } from './types';
+import { monthKey } from '../../utils/date';
+import { ReceiptProduct, CompareResult, PaymentMethod, PAYMENT_METHODS, PAYMENT_LABELS, Store, STORE_LABELS, ParsedReceipt, Receipt, CreditEntry, CreditBalance } from './types';
 import { formatMonth, formatDate, formatDateShort, getWeekOfMonth, formatBRL, formatQty, computeBalances, currentCardBalance } from './helpers';
 import { CompareSection } from './CompareSection';
 import { buildMonthlyExpenses, ExpensesChart } from './ExpensesChart';
+import { ManualReceiptForm } from './ManualReceiptForm';
+import { CreditForm } from './CreditForm';
 
 function Purchases() {
   const [url, setUrl] = useState('');
@@ -24,16 +26,8 @@ function Purchases() {
   const [starring, setStarring] = useState<string | null>(null);
 
   const [showManual, setShowManual] = useState(false);
-  const [manualStore, setManualStore] = useState('COMPANHIA ZAFFARI COMERCIO E INDUSTRIA');
-  const [manualDate, setManualDate] = useState(todayISO());
-  const [manualItems, setManualItems] = useState<ManualItem[]>([{ name: '', price: '' }]);
-  const [savingManual, setSavingManual] = useState(false);
 
   const [showCredit, setShowCredit] = useState(false);
-  const [creditDesc, setCreditDesc] = useState('Vale Alimentação');
-  const [creditDate, setCreditDate] = useState(todayISO());
-  const [creditAmount, setCreditAmount] = useState('682');
-  const [savingCredit, setSavingCredit] = useState(false);
 
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set());
 
@@ -172,79 +166,6 @@ function Purchases() {
     } catch { /* optimistic — ignore */ }
   }
 
-  function updateManualItem(idx: number, field: keyof ManualItem, value: string) {
-    setManualItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item));
-  }
-
-  function addManualItem() {
-    setManualItems(prev => [...prev, { name: '', price: '' }]);
-  }
-
-  function removeManualItem(idx: number) {
-    setManualItems(prev => prev.filter((_, i) => i !== idx));
-  }
-
-  const manualTotal = manualItems.reduce((sum, item) => {
-    const v = parseFloat(item.price.replace(',', '.'));
-    return sum + (isNaN(v) ? 0 : v);
-  }, 0);
-
-  async function handleSaveManual() {
-    const validItems = manualItems.filter(item => item.name.trim() && parseFloat(item.price.replace(',', '.')) > 0);
-    if (!validItems.length || !manualStore.trim() || !manualDate) return;
-
-    setSavingManual(true);
-    setError('');
-    try {
-      const issuedAt = new Date(manualDate + 'T12:00:00').toISOString();
-      const products = validItems.map(item => {
-        const price = parseFloat(item.price.replace(',', '.'));
-        return { name: item.name.trim().toUpperCase(), quantity: 1, unit: 'UN', unitPrice: price, total: price };
-      });
-      const total = products.reduce((s, p) => s + p.total, 0);
-
-      const saved = await api.post<Receipt>('/api/receipts', {
-        url: '',
-        store: { name: manualStore.trim().toUpperCase(), cnpj: '', address: '' },
-        issuedAt,
-        number: '',
-        series: '',
-        total,
-        discount: 0,
-        products,
-      });
-      setReceipts(prev => [saved, ...prev]);
-      setShowManual(false);
-      setManualItems([{ name: '', price: '' }]);
-      setManualDate(todayISO());
-    } catch {
-      setError('Erro ao salvar a compra.');
-    } finally {
-      setSavingManual(false);
-    }
-  }
-
-  async function handleSaveCredit() {
-    const amount = parseFloat(creditAmount.replace(',', '.'));
-    if (!amount || !creditDate) return;
-    setSavingCredit(true);
-    setError('');
-    try {
-      const saved = await api.post<CreditEntry>('/api/credits', {
-        date: new Date(creditDate + 'T00:00:00').toISOString(),
-        amount,
-        description: creditDesc.trim() || 'Vale Alimentação',
-      });
-      setCredits(prev => [saved, ...prev]);
-      setShowCredit(false);
-      setCreditDate(todayISO());
-    } catch {
-      setError('Erro ao salvar o crédito.');
-    } finally {
-      setSavingCredit(false);
-    }
-  }
-
   // Build unified timeline
   const balanceMap = computeBalances(credits, receipts);
 
@@ -308,105 +229,19 @@ function Purchases() {
       )}
 
       {showManual && (
-        <S.ManualForm>
-          <S.ManualRow>
-            <S.ManualLabel>Loja</S.ManualLabel>
-            <S.ManualInput
-              value={manualStore}
-              onChange={e => setManualStore(e.target.value)}
-              placeholder="Nome da loja"
-            />
-          </S.ManualRow>
-          <S.ManualRow>
-            <S.ManualLabel>Data</S.ManualLabel>
-            <S.ManualInput
-              type="date"
-              value={manualDate}
-              onChange={e => setManualDate(e.target.value)}
-            />
-          </S.ManualRow>
-
-          <S.ManualItemsHeader>
-            <span>Produto</span>
-            <span>Valor (R$)</span>
-          </S.ManualItemsHeader>
-
-          {manualItems.map((item, idx) => (
-            <S.ManualItemRow key={idx}>
-              <S.ManualItemName
-                placeholder="Nome do produto"
-                value={item.name}
-                onChange={e => updateManualItem(idx, 'name', e.target.value)}
-              />
-              <S.ManualItemPrice
-                placeholder="0,00"
-                value={item.price}
-                onChange={e => updateManualItem(idx, 'price', e.target.value)}
-                inputMode="decimal"
-              />
-              {manualItems.length > 1 && (
-                <S.ManualRemove type="button" onClick={() => removeManualItem(idx)}>×</S.ManualRemove>
-              )}
-            </S.ManualItemRow>
-          ))}
-
-          <S.ManualAddItem type="button" onClick={addManualItem}>+ Adicionar item</S.ManualAddItem>
-
-          {manualTotal > 0 && (
-            <S.ManualTotal>Total: {formatBRL(manualTotal)}</S.ManualTotal>
-          )}
-
-          <S.ManualActions>
-            <S.CancelButton type="button" onClick={() => setShowManual(false)}>Cancelar</S.CancelButton>
-            <S.SaveButton
-              type="button"
-              onClick={handleSaveManual}
-              disabled={savingManual || manualTotal === 0 || !manualStore.trim()}
-            >
-              {savingManual ? 'Salvando...' : 'Salvar compra'}
-            </S.SaveButton>
-          </S.ManualActions>
-        </S.ManualForm>
+        <ManualReceiptForm
+          onSaved={(saved) => { setReceipts(prev => [saved, ...prev]); setShowManual(false); }}
+          onError={setError}
+          onCancel={() => setShowManual(false)}
+        />
       )}
 
       {showCredit && (
-        <S.CreditForm>
-          <S.ManualRow>
-            <S.ManualLabel>Tipo</S.ManualLabel>
-            <S.ManualInput
-              value={creditDesc}
-              onChange={e => setCreditDesc(e.target.value)}
-              placeholder="Vale Alimentação"
-            />
-          </S.ManualRow>
-          <S.ManualRow>
-            <S.ManualLabel>Data</S.ManualLabel>
-            <S.ManualInput
-              type="date"
-              value={creditDate}
-              onChange={e => setCreditDate(e.target.value)}
-            />
-          </S.ManualRow>
-          <S.ManualRow>
-            <S.ManualLabel>Valor</S.ManualLabel>
-            <S.ManualInput
-              value={creditAmount}
-              onChange={e => setCreditAmount(e.target.value)}
-              placeholder="682,00"
-              inputMode="decimal"
-            />
-          </S.ManualRow>
-          <S.ManualActions>
-            <S.CancelButton type="button" onClick={() => setShowCredit(false)}>Cancelar</S.CancelButton>
-            <S.CreditSaveButton
-              type="button"
-              onClick={handleSaveCredit}
-              disabled={savingCredit || !creditAmount || !creditDate}
-            >
-              {savingCredit ? 'Salvando...' : 'Registrar crédito'}
-            </S.CreditSaveButton>
-          </S.ManualActions>
-        </S.CreditForm>
+        <CreditForm
+          onSaved={(saved) => { setCredits(prev => [saved, ...prev]); setShowCredit(false); }}
+          onError={setError}
+          onCancel={() => setShowCredit(false)}
+        />
       )}
 
       {error && <S.ErrorMsg>{error}</S.ErrorMsg>}

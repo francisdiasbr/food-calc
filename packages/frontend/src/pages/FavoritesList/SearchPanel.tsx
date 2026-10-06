@@ -107,7 +107,7 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
         upsertLocal(saved);
       }
     } catch {
-      // silently fail
+      setSearchError('Não foi possível atualizar o favorito.');
     } finally {
       setSearchFavoriting(false);
     }

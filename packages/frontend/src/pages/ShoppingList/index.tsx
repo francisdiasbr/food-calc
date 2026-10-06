@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { UNCATEGORIZED } from '../../constants/categories';
 import { ShoppingItem } from '../../types';
 import { CATEGORIES } from './constants';
 import { api } from '../../utils/api';
+import { useCrudList } from '../../hooks/useCrudList';
+import InlineEdit from '../../components/InlineEdit';
 import { useFavorites } from '../../favorites/FavoritesContext';
 import { normalizeText as normalize } from '../../utils/text';
 
@@ -20,8 +22,9 @@ function findCategory(name: string, favMap: Map<string, string>): string {
 }
 
 export default function ShoppingList() {
-  const [items, setItems] = useState<ShoppingItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { items, setItems, loading, error, setError, add, update, remove } = useCrudList<ShoppingItem>('/api/shopping-list', {
+    loadError: 'Erro ao carregar a lista.',
+  });
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [category, setCategory] = useState('');
@@ -37,21 +40,7 @@ export default function ShoppingList() {
     }
     return map;
   }, [favorites]);
-  const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
-  const [editingQtyValue, setEditingQtyValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const qtyEditRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    api.get<ShoppingItem[]>('/api/shopping-list')
-      .then(setItems)
-      .finally(() => setLoading(false));
-
-  }, []);
-
-  useEffect(() => {
-    if (editingQtyId) qtyEditRef.current?.select();
-  }, [editingQtyId]);
 
   function handleNameChange(value: string) {
     setName(value);
@@ -72,10 +61,10 @@ export default function ShoppingList() {
     if (!name.trim()) return;
     setAdding(true);
     try {
-      const item = await api.post<ShoppingItem>('/api/shopping-list', {
+      const item = await add({
         name: name.trim(), quantity: quantity.trim(), category: category || 'Outros',
-      });
-      setItems(prev => [...prev, item]);
+      }, 'Erro ao adicionar item.');
+      if (!item) return;
       setName('');
       setQuantity('');
       setCategory('');
@@ -86,33 +75,23 @@ export default function ShoppingList() {
     }
   }
 
-  async function handleToggle(id: string) {
-    const updated = await api.patch<ShoppingItem>(`/api/shopping-list/${id}`);
-    setItems(prev => prev.map(i => i._id === id ? updated : i));
-  }
+  const handleToggle = (id: string) => update(id, undefined, 'Erro ao marcar o item.');
 
-  async function handleDelete(id: string) {
-    await api.delete(`/api/shopping-list/${id}`);
-    setItems(prev => prev.filter(i => i._id !== id));
-  }
+  const handleDelete = (id: string) => remove(id, 'Erro ao remover o item.');
 
   async function handleClearChecked() {
-    await api.delete('/api/shopping-list/checked');
-    setItems(prev => prev.filter(i => !i.checked));
+    setError('');
+    try {
+      await api.delete('/api/shopping-list/checked');
+      setItems(prev => prev.filter(i => !i.checked));
+    } catch {
+      setError('Erro ao limpar os comprados.');
+    }
   }
 
-  function startEditQty(item: ShoppingItem) {
-    setEditingQtyId(item._id);
-    setEditingQtyValue(item.quantity);
-  }
-
-  async function commitEditQty(id: string) {
-    setEditingQtyId(null);
-    const item = items.find(i => i._id === id);
-    if (!item || editingQtyValue === item.quantity) return;
-    const updated = await api.patch<ShoppingItem>(`/api/shopping-list/${id}`, { quantity: editingQtyValue });
-    setItems(prev => prev.map(i => i._id === id ? updated : i));
-  }
+  const handleQtySubmit = async (item: ShoppingItem, quantity: string) => {
+    if (!(await update(item._id, { quantity }, 'Erro ao salvar a quantidade.'))) return 'Erro ao salvar a quantidade.';
+  };
 
   const unchecked = items.filter(i => !i.checked);
   const checked = items.filter(i => i.checked);
@@ -125,30 +104,24 @@ export default function ShoppingList() {
   const sortedCategories = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
   function renderQty(item: ShoppingItem) {
-    if (editingQtyId === item._id) {
-      return (
-        <S.QtyInput
-          ref={qtyEditRef}
-          value={editingQtyValue}
-          onChange={e => setEditingQtyValue(e.target.value)}
-          onBlur={() => commitEditQty(item._id)}
-          onKeyDown={e => {
-            if (e.key === 'Enter') commitEditQty(item._id);
-            if (e.key === 'Escape') setEditingQtyId(null);
-          }}
-          placeholder="qtd."
-          onClick={e => e.stopPropagation()}
-        />
-      );
-    }
     return (
-      <S.QtyBadge
-        onClick={e => { e.stopPropagation(); startEditQty(item); }}
-        $empty={!item.quantity}
-        title="Clique para editar a quantidade"
+      <InlineEdit
+        value={item.quantity}
+        allowEmpty
+        onSubmit={(qty) => handleQtySubmit(item, qty)}
+        Input={S.QtyInput}
+        inputProps={{ placeholder: 'qtd.', onClick: (e) => e.stopPropagation(), onFocus: (e) => e.currentTarget.select() }}
       >
-        {item.quantity || '—'}
-      </S.QtyBadge>
+        {(start) => (
+          <S.QtyBadge
+            onClick={e => { e.stopPropagation(); start(); }}
+            $empty={!item.quantity}
+            title="Clique para editar a quantidade"
+          >
+            {item.quantity || '—'}
+          </S.QtyBadge>
+        )}
+      </InlineEdit>
     );
   }
 
@@ -181,6 +154,7 @@ export default function ShoppingList() {
         </S.AddButton>
       </S.AddForm>
 
+      {error && <S.EmptyMsg>{error}</S.EmptyMsg>}
       {loading && <S.EmptyMsg>Carregando...</S.EmptyMsg>}
 
       {!loading && items.length === 0 && (

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { calculateScore } from '../utils/nutriScore.js';
+import { toKey } from '../utils/keys.js';
 import type { Nutrient } from '../models/shared.js';
 import { propagateFavorite } from '../services/propagate.js';
 import { handle } from '../utils/handle.js';
@@ -104,10 +105,10 @@ router.post('/', handle('[Favorites] Error saving:', 'Failed to save favorite', 
   res.json(saved);
 }));
 
-router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favorite', async (req: Request<{}, {}, Partial<FavoriteRequest> & { foodKey: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand, nutrients } = req.body;
+router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favorite', async (req: Request<{}, {}, Partial<FavoriteRequest> & { foodKey: string; newQuantityKey?: string }>, res: Response) => {
+  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand, nutrients, quantity, newQuantityKey } = req.body;
 
-  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && !brand && !nutrients)) {
+  if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && brand === undefined && !nutrients && !quantity)) {
     res.status(400).json({ error: 'foodKey and at least one field to update are required' });
     return;
   }
@@ -121,12 +122,24 @@ router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favori
   if (brand !== undefined) update.brand = brand || null;
   if (nutrients) update.nutrients = nutrients;
 
-  if (category || nutrients) {
+  // Trocar a quantidade muda a chave do registro; feito aqui, no mesmo documento,
+  // preserva imagem, composição e tradução (antes o front apagava e recriava).
+  if (quantity) {
+    const nextKey = newQuantityKey ?? toKey(quantity);
+    if (nextKey !== quantityKey && await FavoriteFood.exists({ foodKey, quantityKey: nextKey })) {
+      res.status(409).json({ error: 'Já existe este alimento com essa quantidade.' });
+      return;
+    }
+    update.quantity = quantity;
+    update.quantityKey = nextKey;
+  }
+
+  if (category || nutrients || quantity) {
     const existing = await FavoriteFood.findOne({ foodKey, quantityKey });
     if (existing) {
       const effectiveNutrients = nutrients ?? existing.nutrients;
       const effectiveCategory = category ?? existing.category;
-      const { nutriScore, nutriScoreGrade } = calculateScore(effectiveNutrients, effectiveCategory, existing.quantity);
+      const { nutriScore, nutriScoreGrade } = calculateScore(effectiveNutrients, effectiveCategory, quantity ?? existing.quantity);
       update.nutriScore = nutriScore;
       update.nutriScoreGrade = nutriScoreGrade ?? null;
     }
@@ -144,7 +157,7 @@ router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favori
   }
 
   cache = null;
-  res.json({ success: true });
+  res.json({ success: true, nutriScore: updated.nutriScore, nutriScoreGrade: updated.nutriScoreGrade ?? null });
 }));
 
 router.delete('/', handle('[Favorites] Error removing:', 'Failed to remove favorite', async (req: Request<{}, {}, KeyRequest>, res: Response) => {

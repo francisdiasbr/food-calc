@@ -10,6 +10,7 @@ export interface FavoriteEntry {
   foodImage?: string;
   brand?: string;
   composition?: string;
+  foodEN?: string;
   nutriScore?: number;
   nutriScoreGrade?: string | null;
   createdAt?: string;

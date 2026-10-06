@@ -48,8 +48,15 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const patchFavorite = useCallback(async (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => {
-    await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, ...fields });
-    patchLocal(favoriteKey(fav), local ?? (fields as Partial<FavoriteEntry>));
+    const score = await api.patch<Pick<FavoriteEntry, 'nutriScore' | 'nutriScoreGrade'>>(
+      '/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, ...fields },
+    );
+    // O backend recalcula a nota quando categoria, nutrientes ou quantidade mudam
+    patchLocal(favoriteKey(fav), {
+      ...(local ?? (fields as Partial<FavoriteEntry>)),
+      nutriScore: score.nutriScore,
+      nutriScoreGrade: score.nutriScoreGrade,
+    });
   }, [patchLocal]);
 
   const upsertLocal = useCallback((saved: FavoriteEntry) => {
