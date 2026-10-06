@@ -8,6 +8,7 @@ import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
 import { api } from '../../utils/api';
+import { useFavorites, favoriteKey as composeKey } from '../../favorites/FavoritesContext';
 import { normalizeText } from '../../utils/text';
 import { BOLD_KEYS, INDENT_KEYS, NUTRIENT_ORDER } from '../../utils/nutrients';
 import { useClickOutside } from '../../hooks/useClickOutside';
@@ -240,14 +241,8 @@ function NutritionEditor({ fav, onSave, onCancel }: {
   );
 }
 
-interface FavoritesListProps {
-  favorites: FavoriteEntry[];
-  loading: boolean;
-  error: string;
-  setFavorites: React.Dispatch<React.SetStateAction<FavoriteEntry[]>>;
-}
-
-function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesListProps) {
+function FavoritesList() {
+  const { favorites, loading, error, patchFavorite, patchLocal, upsertLocal, removeLocal } = useFavorites();
   // --- UI state ---
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -316,8 +311,6 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
   useClickOutside(mobileCatRef, () => setMobileCatOpen(false), mobileCatOpen);
 
-  const composeKey = (f: FavoriteEntry) => `${f.foodKey}::${f.quantityKey}`;
-
   // Carrega a imagem do item selecionado sob demanda e mescla no estado, para que
   // editar/duplicar quantidade (que reenviam fav.foodImage) preservem a foto.
   useEffect(() => {
@@ -333,7 +326,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       .then(({ foodImage }) => {
         fetchedImageKeys.current.add(selectedKey);
         if (cancelled || !foodImage) return;
-        setFavorites(prev => prev.map(f => composeKey(f) === selectedKey ? { ...f, foodImage } : f));
+        patchLocal(selectedKey, { foodImage });
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setImageLoadingKey(null); });
@@ -399,9 +392,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         // Unfavorite: delete and remove from list
         await api.delete('/api/favorites', { foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey });
         setSearchResult({ ...searchResult, favorited: false });
-        setFavorites(prev => prev.filter(f =>
-          !(f.foodKey === searchResult.foodKey && f.quantityKey === searchResult.quantityKey)
-        ));
+        removeLocal(`${searchResult.foodKey}::${searchResult.quantityKey}`);
       } else {
         const saved = await api.post<FavoriteEntry>('/api/favorites', {
           food: searchResult.food,
@@ -414,11 +405,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         });
         setSearchResult({ ...searchResult, favorited: true });
         setShowToast(true);
-        setFavorites(prev => {
-          const key = `${saved.foodKey}::${saved.quantityKey}`;
-          const without = prev.filter(f => composeKey(f) !== key);
-          return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-        });
+        upsertLocal(saved);
       }
     } catch {
       // silently fail
@@ -445,7 +432,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
     try {
       await api.delete('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey });
-      setFavorites(prev => prev.filter(f => composeKey(f) !== key));
+      removeLocal(key);
       if (selectedKey === key) setSelectedKey(null);
     } catch {
       // silently fail
@@ -475,9 +462,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, food: newName });
-      const key = composeKey(fav);
-      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, food: newName } : f));
+      await patchFavorite(fav, { food: newName });
     } catch {
       // silently fail
     } finally {
@@ -501,9 +486,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     }
 
     try {
-      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, brand: newBrand || null });
-      const k = composeKey(fav);
-      setFavorites(prev => prev.map(f => composeKey(f) === k ? { ...f, brand: newBrand || undefined } : f));
+      await patchFavorite(fav, { brand: newBrand || null }, { brand: newBrand || undefined });
     } catch {
       // silently fail
     } finally {
@@ -559,7 +542,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
       const newFav = { ...fav, quantity: newQty, quantityKey: newQuantityKey, nutrients: newNutrients };
       const newKey = composeKey(newFav);
 
-      setFavorites(prev => prev.map(f => composeKey(f) === oldKey ? newFav : f));
+      patchLocal(oldKey, newFav);
       if (selectedKey === oldKey) setSelectedKey(newKey);
     } catch {
       // silently fail
@@ -569,12 +552,10 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   };
 
   const handleCategoryChange = async (fav: FavoriteEntry, newCategory: string) => {
-    const key = composeKey(fav);
     setCategoryDropdownKey(null);
 
     try {
-      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, category: newCategory });
-      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, category: newCategory } : f));
+      await patchFavorite(fav, { category: newCategory });
     } catch {
       // silently fail
     }
@@ -584,12 +565,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
   const handleNutrientSave = async (nutrients: Nutrient[], composition: string) => {
     const fav = favorites.find(f => composeKey(f) === selectedKey);
     if (!fav) return;
-    await api.patch('/api/favorites', {
-      foodKey: fav.foodKey, quantityKey: fav.quantityKey, nutrients, composition: composition || undefined,
-    });
-    setFavorites(prev => prev.map(f =>
-      composeKey(f) === selectedKey ? { ...f, nutrients, composition: composition || undefined } : f
-    ));
+    await patchFavorite(fav, { nutrients, composition: composition || undefined });
     setEditingNutrients(false);
   };
 
@@ -644,12 +620,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
         foodImage: fav.foodImage,
         nutrients: newNutrients,
       });
-      setFavorites(prev => {
-        const newKey = `${saved.foodKey}::${saved.quantityKey}`;
-        const without = prev.filter(f => composeKey(f) !== newKey);
-        return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-      });
-      setSelectedKey(`${saved.foodKey}::${saved.quantityKey}`);
+      upsertLocal(saved);
+      setSelectedKey(composeKey(saved));
     } catch {
       // silently fail
     } finally {
@@ -724,9 +696,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     setPhotoError('');
     try {
       const base64 = await compressImage(file);
-      await api.patch('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, foodImage: base64 });
-      const key = composeKey(fav);
-      setFavorites(prev => prev.map(f => composeKey(f) === key ? { ...f, foodImage: base64 } : f));
+      await patchFavorite(fav, { foodImage: base64 });
     } catch {
       setPhotoError('Não foi possível salvar a foto.');
     }
@@ -954,11 +924,7 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
 
 
   const handleManualSaved = (saved: FavoriteEntry) => {
-    setFavorites(prev => {
-      const key = `${saved.foodKey}::${saved.quantityKey}`;
-      const without = prev.filter(f => composeKey(f) !== key);
-      return [...without, saved].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-    });
+    upsertLocal(saved);
     setShowManualForm(false);
   };
 

@@ -2,12 +2,13 @@ import { Router, Request, Response } from 'express';
 import { Meal } from '../models/Meal.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { toKey } from '../utils/keys.js';
+import { invalidateFavoritesCache } from './favorites.js';
 import { handle } from '../utils/handle.js';
 
 const router = Router();
 
 router.get('/', handle('[Meals] Error listing:', 'Failed to list meals', async (_req: Request, res: Response) => {
-  const meals = await Meal.find().sort({ updatedAt: -1 });
+  const meals = await Meal.find().sort({ updatedAt: -1 }).lean();
   res.json(meals);
 }));
 
@@ -42,6 +43,7 @@ router.post('/', handle('[Meals] Error creating:', 'Failed to create meal', asyn
       { upsert: true, new: true }
     );
     console.log(`[Meals] Saved as favorite: "${name}"`);
+    invalidateFavoritesCache();
   }
 
   res.status(201).json(meal);
@@ -81,6 +83,7 @@ router.patch('/:id', handle('[Meals] Error updating:', 'Failed to update meal', 
     );
   }
 
+  invalidateFavoritesCache();
   console.log(`[Meals] Updated: ${req.params.id}`);
   res.json(meal);
 }));
@@ -91,6 +94,7 @@ router.delete('/:id', handle('[Meals] Error deleting:', 'Failed to delete meal',
     const foodKey = toKey(meal.name);
     await FavoriteFood.deleteOne({ foodKey, category: 'Refeições' });
   }
+  invalidateFavoritesCache();
   console.log(`[Meals] Deleted: ${req.params.id}`);
   res.json({ success: true });
 }));

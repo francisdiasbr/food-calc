@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './components/App';
 import { DvProvider } from './dv/DvContext';
+import { FavoritesProvider } from './favorites/FavoritesContext';
 import { GlobalStyle } from './styles/global';
 
 // O PWA foi removido, mas service workers instalados por versões anteriores
@@ -21,8 +22,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <DvProvider>
-        <GlobalStyle />
-        <App />
+        <FavoritesProvider>
+          <GlobalStyle />
+          <App />
+        </FavoritesProvider>
       </DvProvider>
     </BrowserRouter>
   </StrictMode>

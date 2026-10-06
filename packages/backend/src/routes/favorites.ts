@@ -25,6 +25,11 @@ const PROJECTION = {
 
 let cache: unknown[] | null = null;
 
+// Para quem grava FavoriteFood fora deste arquivo (ex.: meals.ts)
+export function invalidateFavoritesCache() {
+  cache = null;
+}
+
 async function loadCache() {
   cache = await FavoriteFood.find({}, PROJECTION).lean();
 }

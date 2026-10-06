@@ -259,19 +259,22 @@ O `handle()` cobriu 31 handlers; `credits.ts`, `calories.ts` e os catches especi
 
 ## Fase 3 — Dados: fluxo e carga
 
-- [ ] **`/api/favorites` buscado em 5 lugares** (App, MealForm, RecipeForm, ShoppingList, foodSuggestions),
+- [x] **`/api/favorites` buscado em 5 lugares** (App, MealForm, RecipeForm, ShoppingList, foodSuggestions),
       só o App normaliza o `dv`. Um `FavoritesContext` nos moldes de `dv/DvContext.tsx`
-- [ ] **Cache de favoritos fica velho:** `meals.ts` e `recipes.ts` gravam `FavoriteFood` sem invalidar o
+- [x] **Cache de favoritos fica velho:** `meals.ts` e `recipes.ts` gravam `FavoriteFood` sem invalidar o
       cache em memória de `favorites.ts`
-- [ ] **Payloads:** `GET /api/recipes` devolve base64 da imagem + nutrientes de cada ingrediente, sem
+- [x] **Payloads:** `GET /api/recipes` devolve base64 da imagem + nutrientes de cada ingrediente, sem
       `.lean()`/projeção; idem resumo do diário (`dailyMeals.ts:60`) e `calories.ts` (4 `findOne` em série)
-- [ ] **Meal × Recipe no backend:** rotas quase iguais → fábrica `createIngredientCrudRouter` (~120 linhas)
-- [ ] **Meal × Recipe no front (lógica):** `MealForm:18-185` ≈ `RecipeForm:21-242` → hook
+- [ ] (descartado — depois da Fase 0 as duas rotas divergem: refeição espelha favorito, receita propaga porções) **Meal × Recipe no backend:** rotas quase iguais → fábrica `createIngredientCrudRouter` (~120 linhas)
+- [ ] (movido para a Fase 5, junto com a tela única) **Meal × Recipe no front (lógica):** `MealForm:18-185` ≈ `RecipeForm:21-242` → hook
       `useIngredientForm` (~250 linhas)
-- [ ] **FavoritesList:** padrão PATCH-e-map 6 vezes, upsert-e-sort 3 vezes, derivação da lista sem
+- [x] **FavoritesList:** padrão PATCH-e-map 6 vezes, upsert-e-sort 3 vezes, derivação da lista sem
       `useMemo` (~120 linhas)
-- [ ] Hooks pequenos: `useApiList`, `useToast`, `useBodyScrollLock` (~60 linhas)
-- [ ] `routes/receipts.ts` (774): mover parsers NFe e scrapers para `services/` (legibilidade, não linhas)
+- [ ] (movido para a Fase 5) Hooks pequenos: `useApiList`, `useToast`, `useBodyScrollLock` (~60 linhas)
+- [x] `routes/receipts.ts` (774): mover parsers NFe e scrapers para `services/` (legibilidade, não linhas)
+
+Nota: `foodSuggestions.ts` (autocomplete do Planner) ainda busca `/api/favorites` por conta própria, com cache de módulo.
+`GET /api/recipes` ganhou `.lean()` mas continua devolvendo a imagem — a lista de receitas exibe a capa.
 
 ## Fase 4 — UI: base
 

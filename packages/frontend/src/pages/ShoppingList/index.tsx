@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
 import { api } from '../../utils/api';
+import { useFavorites } from '../../favorites/FavoritesContext';
 import { normalizeText as normalize } from '../../utils/text';
-import { FavoriteEntry } from '../../types';
 
 
 interface ShoppingItem {
@@ -34,7 +34,16 @@ export default function ShoppingList() {
   const [category, setCategory] = useState('');
   const [categoryManual, setCategoryManual] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [favMap, setFavMap] = useState<Map<string, string>>(new Map());
+  const { favorites } = useFavorites();
+  const favMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of favorites) {
+      if (f.category && f.category !== 'Não categorizado') {
+        map.set(normalize(f.food), f.category);
+      }
+    }
+    return map;
+  }, [favorites]);
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editingQtyValue, setEditingQtyValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,17 +54,6 @@ export default function ShoppingList() {
       .then(setItems)
       .finally(() => setLoading(false));
 
-    api.get<FavoriteEntry[]>('/api/favorites')
-      .then((data) => {
-        const map = new Map<string, string>();
-        for (const f of data) {
-          if (f.category && f.category !== 'Não categorizado') {
-            map.set(normalize(f.food), f.category);
-          }
-        }
-        setFavMap(map);
-      })
-      .catch(() => {});
   }, []);
 
   useEffect(() => {

@@ -11,6 +11,7 @@ import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { useRecipeCategories } from './useRecipeCategories';
 import { api } from '../../utils/api';
+import { useFavorites } from '../../favorites/FavoritesContext';
 import { normalizeText } from '../../utils/text';
 import { compressImage } from '../../utils/compressImage';
 
@@ -41,7 +42,7 @@ function RecipeForm() {
   const [editQtyValue, setEditQtyValue] = useState('');
   const [qtyError, setQtyError] = useState<string | null>(null);
 
-  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const { favorites } = useFavorites();
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -60,15 +61,6 @@ function RecipeForm() {
       }
     };
     fetchRecipes();
-  }, []);
-
-  useEffect(() => {
-    const fetchFavorites = async () => {
-      try {
-        setFavorites(await api.get<FavoriteEntry[]>('/api/favorites'));
-      } catch { /* ignore */ }
-    };
-    fetchFavorites();
   }, []);
 
   useClickOutside(dropdownRef, () => setShowDropdown(false), showDropdown);

@@ -1,11 +1,8 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Home from '../../pages/Home/index';
-import { FavoriteEntry, withCurrentDv } from '../../types';
-import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
 import { TABS } from './constants';
-import { api } from '../../utils/api';
 
 // Cada página vira um chunk próprio; só a Home entra no bundle inicial.
 const Profile = lazy(() => import('../../pages/Profile/index'));
@@ -22,29 +19,7 @@ const ShoppingList = lazy(() => import('../../pages/ShoppingList/index'));
 function App() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const dvMap = useDvMap();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
-  const [favoritesLoading, setFavoritesLoading] = useState(true);
-  const [favoritesError, setFavoritesError] = useState('');
-
-  useEffect(() => {
-    api.get<FavoriteEntry[]>('/api/favorites')
-      .then((data) => {
-        const sorted = [...data].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-        setFavorites(sorted);
-      })
-      .catch(() => setFavoritesError('Erro ao carregar favoritos.'))
-      .finally(() => setFavoritesLoading(false));
-  }, []);
-
-  // Os nutrientes salvos carregam o dv de quando foram gravados — re-normaliza
-  // na leitura, para que mudar o perfil repinte os percentuais na hora.
-  const favoritesWithDv = useMemo(
-    () => favorites.map(f => ({ ...f, nutrients: withCurrentDv(f.nutrients, dvMap) })),
-    [favorites, dvMap]
-  );
-
   const handleNav = (path: string) => {
     navigate(path);
     setMobileMenuOpen(false);
@@ -87,14 +62,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
-          <Route path="/alimentos" element={
-            <FavoritesList
-              favorites={favoritesWithDv}
-              loading={favoritesLoading}
-              error={favoritesError}
-              setFavorites={setFavorites}
-            />
-          } />
+          <Route path="/alimentos" element={<FavoritesList />} />
           <Route path="/diario"    element={<DailyTracker />} />
           <Route path="/historico" element={<HistoryChart />} />
           <Route path="/receitas"  element={<RecipeForm />} />

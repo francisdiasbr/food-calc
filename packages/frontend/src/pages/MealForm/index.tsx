@@ -9,6 +9,7 @@ import QtySelect from '../../components/QtySelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { api } from '../../utils/api';
+import { useFavorites } from '../../favorites/FavoritesContext';
 import { normalizeText } from '../../utils/text';
 
 function MealForm() {
@@ -26,7 +27,7 @@ function MealForm() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
+  const { favorites, refresh: refreshFavorites } = useFavorites();
   const [editingQtyIndex, setEditingQtyIndex] = useState<number | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
   const [qtyError, setQtyError] = useState<string | null>(null);
@@ -45,15 +46,6 @@ function MealForm() {
       }
     };
     fetchMeals();
-  }, []);
-
-  useEffect(() => {
-    const fetchFavorites = async () => {
-      try {
-        setFavorites(await api.get<FavoriteEntry[]>('/api/favorites'));
-      } catch { /* ignore */ }
-    };
-    fetchFavorites();
   }, []);
 
   useClickOutside(dropdownRef, () => setShowDropdown(false), showDropdown);
@@ -163,6 +155,7 @@ function MealForm() {
         const saved = await api.post<Meal>('/api/meals', payload);
         setMeals(prev => [saved, ...prev]);
       }
+      refreshFavorites(); // o backend espelha a refeição como favorito
       closeModal();
       setToastVisible(true);
       setTimeout(() => setToastVisible(false), 2500);
@@ -177,6 +170,7 @@ function MealForm() {
     try {
       await api.delete(`/api/meals/${id}`);
       setMeals(prev => prev.filter(m => m._id !== id));
+      refreshFavorites();
       setExpandedIds(prev => {
         const next = new Set(prev);
         next.delete(id);

@@ -7,7 +7,7 @@ import { handle } from '../utils/handle.js';
 const router = Router();
 
 router.get('/', handle('[Recipes] Error listing:', 'Failed to list recipes', async (_req: Request, res: Response) => {
-  const recipes = await Recipe.find().sort({ updatedAt: -1 });
+  const recipes = await Recipe.find().sort({ updatedAt: -1 }).lean();
   res.json(recipes);
 }));
 

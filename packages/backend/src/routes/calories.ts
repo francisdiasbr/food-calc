@@ -25,7 +25,8 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
   try {
     // 0. Checa cache no MongoDB (favoritos primeiro, depois cache geral)
     try {
-      const favorite = await FavoriteFood.findOne({ foodKey, quantityKey });
+      // Sem as imagens: foodImage pode ter ~1 MB de base64 e não entra na resposta
+      const favorite = await FavoriteFood.findOne({ foodKey, quantityKey }, { image: 0, foodImage: 0 }).lean();
       if (favorite) {
         console.log(`[Calories] Fonte: cache (favorito) para "${food}"`);
         // O favorito é a única fonte que conhece a categoria — usa o score gravado
@@ -46,7 +47,7 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
         });
       }
 
-      const cached = await NutritionCache.findOne({ foodKey, quantityKey });
+      const cached = await NutritionCache.findOne({ foodKey, quantityKey }).lean();
       if (cached) {
         console.log(`[Calories] Fonte: cache para "${food}"`);
         return res.json({
@@ -68,11 +69,11 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
     // 1. Busca tradução existente (de qualquer doc com mesmo foodKey)
     let foodEN: string | undefined;
     try {
-      const anyDoc = await FavoriteFood.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } });
+      const anyDoc = await FavoriteFood.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } }, { foodEN: 1 }).lean();
       if (anyDoc?.foodEN) {
         foodEN = anyDoc.foodEN;
       } else {
-        const anyCached = await NutritionCache.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } });
+        const anyCached = await NutritionCache.findOne({ foodKey, foodEN: { $exists: true, $ne: '' } }, { foodEN: 1 }).lean();
         if (anyCached?.foodEN) foodEN = anyCached.foodEN;
       }
     } catch {

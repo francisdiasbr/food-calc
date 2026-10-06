@@ -57,7 +57,7 @@ router.get('/summary', handle('[DailyMeals] Error fetching summary:', 'Failed to
     }
   }
 
-  const meals = await DailyMeal.find({ date: { $in: dates } });
+  const meals = await DailyMeal.find({ date: { $in: dates } }).select('date nutrients').lean();
 
   // Group by date and sum ALL nutrients
   const byDate = new Map<string, Record<string, number>>();
@@ -109,7 +109,7 @@ router.get('/', handle('[DailyMeals] Error listing:', 'Failed to list daily meal
   // Intervalo devolve a lista plana ordenada por dia; o consumidor agrupa por date/period
   const filter = range ? { date: { $in: range.dates } } : { date };
 
-  const meals = await DailyMeal.find(filter).sort({ date: 1, createdAt: 1 });
+  const meals = await DailyMeal.find(filter).sort({ date: 1, createdAt: 1 }).lean();
   res.json(meals);
 }));
 
