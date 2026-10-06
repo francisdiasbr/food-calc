@@ -2,8 +2,8 @@ import { NUTRIENT_DEFS } from '../services/edamamApi.js';
 import type { UsdaFood } from './usdaFetch.js';
 
 /**
- * Motor de aplicação dos valores do USDA sobre um favorito. Compartilhado por
- * `fixMeatsDairyUsda.ts` e `auditFoods.ts`.
+ * Motor de aplicação dos valores do USDA sobre um favorito. Usado por
+ * `auditFoods.ts`.
  *
  * Modos:
  *   'fill'    — só escreve onde o favorito não tem o nutriente OU tem exatamente 0.

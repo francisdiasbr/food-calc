@@ -96,17 +96,6 @@ router.get('/summary', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/dates', async (_req: Request, res: Response) => {
-  try {
-    const dates = await DailyMeal.distinct('date');
-    dates.sort((a: string, b: string) => b.localeCompare(a));
-    res.json(dates);
-  } catch (error) {
-    console.error('[DailyMeals] Error listing dates:', error);
-    res.status(500).json({ error: 'Failed to list dates' });
-  }
-});
-
 router.get('/', async (req: Request, res: Response) => {
   const { date } = req.query;
 

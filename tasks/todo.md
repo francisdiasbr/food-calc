@@ -225,16 +225,16 @@ Nada foi alterado ainda — aguardando aprovação.
 
 ## Fase 1 — Dados: remoção de peso morto (risco baixo)
 
-- [ ] Apagar `components/NutritionLookup/index.tsx` (246 linhas, não importado); manter só os
+- [x] Apagar `components/NutritionLookup/index.tsx` (246 linhas, não importado); manter só os
       estilos ainda usados por `NutrientTable` e `FavoritesList`
-- [ ] Remover dependências sem uso: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`,
+- [x] Remover dependências sem uso: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`,
       `@types/styled-components`
-- [ ] Backend sem chamador: `routes/foodImage.ts` (49), `GET /daily-meals/dates`,
+- [x] Backend sem chamador: `routes/foodImage.ts` (49), `GET /daily-meals/dates`,
       POST/DELETE de `recipeCategories.ts`
-- [ ] Scripts de execução única: `fixProteinsUsda.ts`, `fixMeatsDairyUsda.ts`, `backfillLeite.ts`
+- [x] Scripts de execução única: `fixProteinsUsda.ts`, `fixMeatsDairyUsda.ts`, `backfillLeite.ts`
       (473 linhas), `packages/backend/scripts/*.mjs` (62, dois já quebrados), `scripts/seed-favorites.sh`
-- [ ] Campo legado `FavoriteFood.image`: o front lê em `FavoritesList:555, 1280` mas a API nunca devolve
-- [ ] `React.lazy` por rota em `App/index.tsx:3-13` (Articles tem 123 KB estáticos; recharts em 4 páginas)
+- [ ] (adiado — a imagem da tabela é gravada mas nunca devolvida; decidir se volta a ser exibida) Campo legado `FavoriteFood.image`: o front lê em `FavoritesList:555, 1280` mas a API nunca devolve
+- [x] `React.lazy` por rota em `App/index.tsx:3-13` (Articles tem 123 KB estáticos; recharts em 4 páginas)
 
 ## Fase 2 — Dados: fonte única por conceito
 

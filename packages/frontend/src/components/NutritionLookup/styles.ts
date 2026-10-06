@@ -1,15 +1,6 @@
 import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
 
-export const Container = styled.div`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
-  border-radius: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  padding: 24px;
-  width: 100%;
-`;
-
 export const SearchForm = styled.form`
   align-items: center;
   display: flex;

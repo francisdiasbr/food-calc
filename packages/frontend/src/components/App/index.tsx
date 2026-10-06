@@ -1,21 +1,23 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Home from '../../pages/Home/index';
-import Profile from '../../pages/Profile/index';
-import DailyTracker from '../../pages/DailyTracker/index';
-import HistoryChart from '../../pages/HistoryChart/index';
-import FavoritesList from '../../pages/FavoritesList/index';
-import MealForm from '../../pages/MealForm/index';
-import RecipeForm from '../../pages/RecipeForm/index';
-import StockList from '../../pages/StockList/index';
-import Articles from '../../pages/Articles/index';
-import Purchases from '../../pages/Purchases/index';
-import ShoppingList from '../../pages/ShoppingList/index';
 import { FavoriteEntry, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import * as S from './styles';
 import { TABS } from './constants';
 import { api } from '../../utils/api';
+
+// Cada página vira um chunk próprio; só a Home entra no bundle inicial.
+const Profile = lazy(() => import('../../pages/Profile/index'));
+const DailyTracker = lazy(() => import('../../pages/DailyTracker/index'));
+const HistoryChart = lazy(() => import('../../pages/HistoryChart/index'));
+const FavoritesList = lazy(() => import('../../pages/FavoritesList/index'));
+const MealForm = lazy(() => import('../../pages/MealForm/index'));
+const RecipeForm = lazy(() => import('../../pages/RecipeForm/index'));
+const StockList = lazy(() => import('../../pages/StockList/index'));
+const Articles = lazy(() => import('../../pages/Articles/index'));
+const Purchases = lazy(() => import('../../pages/Purchases/index'));
+const ShoppingList = lazy(() => import('../../pages/ShoppingList/index'));
 
 function App() {
   const navigate = useNavigate();
@@ -81,6 +83,7 @@ function App() {
         </S.MobileMenu>
       </S.TopBar>
       <S.ContentArea>
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
@@ -105,6 +108,7 @@ function App() {
           <Route path="/estoque"   element={<Navigate to="/despensa" replace />} />
           <Route path="*"          element={<Navigate to="/home" replace />} />
         </Routes>
+        </Suspense>
       </S.ContentArea>
     </S.AppContainer>
   );
