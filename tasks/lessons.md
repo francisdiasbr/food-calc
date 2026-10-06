@@ -78,3 +78,17 @@ Só percebi porque o `git status` mostrou `M` em vez de `??`.
 `grep -rn "<nome>" packages/frontend/src` e `ls` na pasta. Se existir, adaptar o existente
 (e migrar todos os consumidores, ver lição acima). Depois de criar, conferir no `git status`
 que o arquivo aparece como novo.
+
+## Seletor por texto solto quase clicou em "Excluir receita" (out/2026)
+
+Num teste de fumaça do modal de receitas usei `page.get_by_text('×').first.click()` para fechar o
+modal. O `.first` resolveu para o botão **Excluir receita** do primeiro cartão, atrás do modal. Só não
+apagou porque o overlay interceptou o clique até o timeout. É a mesma classe de erro da lição do
+"Limpar" acima.
+
+**Regras:**
+1. Nunca usar `.first` em seletor por texto ou símbolo genérico (`×`, `✎`, `+`). Ancorar no
+   contêiner (o título do modal, o `title=` do botão) e exigir `count() == 1` antes de clicar.
+2. Em teste contra o banco real, registrar toda requisição que não seja GET e falhar se a lista
+   não estiver vazia no fim.
+

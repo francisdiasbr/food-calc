@@ -303,10 +303,10 @@ Verificação: fluxo de modal de receita e de refeição exercitado no navegador
 
 ## Fase 6 — UI: arquivos grandes
 
-- [ ] `Articles/index.tsx` (2.074): um arquivo por artigo + `data/`
-- [ ] `FavoritesList/index.tsx` (1.310): separar `NutritionEditor`, painel de busca, painel de detalhe, sidebar
-- [ ] `Purchases` (1.007 + 1.242 de estilos, 26 `useState`): extrair `CompareSection`, `ExpensesChart`, formatadores
-- [ ] `DailyTracker` (672): linha de entrada duplicada entre lista e grade
+- [x] `Articles/index.tsx` (2.074 → 181): um arquivo por artigo em `articles/`, cada um carregado sob demanda
+- [x] (parcial — `NutritionLabel` e `NutritionEditor` saíram, index em 1.048; busca, detalhe e sidebar seguem juntos porque compartilham ~40 estados) `FavoritesList/index.tsx` (1.310): separar `NutritionEditor`, painel de busca, painel de detalhe, sidebar
+- [x] (index em 674; `types.ts`, `helpers.ts`, `CompareSection.tsx`, `ExpensesChart.tsx`) `Purchases` (1.007 + 1.242 de estilos, 26 `useState`): extrair `CompareSection`, `ExpensesChart`, formatadores
+- [ ] (não feito) `DailyTracker` (672): linha de entrada duplicada entre lista e grade
 
 ## Totais estimados
 
@@ -319,3 +319,19 @@ Verificação: fluxo de modal de receita e de refeição exercitado no navegador
 
 Não verificado: sobreposição entre `NutritionEditor` (`FavoritesList:97-250`) e `ManualFoodForm`;
 abas de Purchases/Articles contra as do App.
+
+## Revisão (2026-10-06)
+
+Feito no branch `simplificacoes`, um commit por fase (0 a 6). `src` foi de 21.657 para 19.383 linhas (-2.274).
+Verificação: `tsc` limpo nos dois pacotes, `vite build` ok, 11 páginas + 10 artigos + modais de receita e
+refeição + detalhe de alimento abertos no navegador sem erros e sem nenhuma escrita no banco.
+
+Ficou em aberto:
+- Unificar botões e inputs (decisão visual: qual raio, padding e fonte valem para todos)
+- `InlineEdit`/`EditableQty` em FavoritesList e StockList; `CategoryPicker`; `ImageUploadButton`
+- Chaves de favorito com e sem underscore (precisa de migração do banco)
+- `FavoriteFood.image`: gravado, nunca devolvido pela API; editar quantidade o perde (`FavoritesList` reenvia `fav.image` vazio)
+- Refeição ainda é espelhada como favorito ("Refeições") e aparece duas vezes no autocomplete do Planner — mesmo problema que as receitas tinham
+- Aviso de `key` ausente em `ArticleDecocao` (já existia)
+- Conferir no banco se sobrou favorito na categoria "Receitas" ou entrada de diário com quantidade "N ingredientes"
+
