@@ -1,3 +1,4 @@
+import type { Nutrient } from '../models/shared.js';
 // Edamam Nutrition Analysis API Service
 // Docs: https://developer.edamam.com/edamam-nutrition-api
 
@@ -70,15 +71,6 @@ export const NUTRIENT_DEFS: NutrientDef[] = [
 
 // Lookup rápido: edamamKey → definição
 const EDAMAM_KEY_MAP = new Map(NUTRIENT_DEFS.map(d => [d.edamamKey, d]));
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
 
 interface EdamamNutrient {
   label: string;

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { FavoriteEntry, Ingredient, withCurrentDv } from '../../types';
+import { FavoriteEntry, Ingredient, Recipe, withCurrentDv } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
@@ -10,8 +10,8 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { useRecipeCategories } from './useRecipeCategories';
-import { Recipe } from './types';
 import { api } from '../../utils/api';
+import { normalizeText } from '../../utils/text';
 import { compressImage } from '../../utils/compressImage';
 
 
@@ -161,9 +161,9 @@ function RecipeForm() {
   };
 
   const getFilteredFavorites = () => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeText(searchQuery);
     if (!q) return [...favorites].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-    return favorites.filter(f => f.food.toLowerCase().includes(q));
+    return favorites.filter(f => normalizeText(f.food).includes(q));
   };
 
   const addFavorite = (fav: FavoriteEntry) => {
@@ -444,11 +444,7 @@ function RecipeForm() {
           const expanded = expandedIds.has(recipe._id);
           const isPerServing = perServingIds.has(recipe._id) && recipe.servings > 1;
           const displayNutrients = isPerServing
-            ? (recipe.totalNutrients ?? []).map(n => {
-                const value = parseFloat((n.value / recipe.servings).toFixed(2));
-                const dv = dvMap[n.key] ?? 0;
-                return { ...n, value, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
-              })
+            ? scaleNutrients(recipe.totalNutrients ?? [], 1 / recipe.servings, dvMap)
             : (recipe.totalNutrients ?? []);
           const displayCalories = isPerServing
             ? Math.round((recipe.totalCalories ?? 0) / recipe.servings)

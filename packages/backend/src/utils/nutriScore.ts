@@ -1,3 +1,5 @@
+import { parseGrams } from './quantity.js';
+
 interface Nutrient {
   key: string;
   value: number;
@@ -62,16 +64,6 @@ const T_SODIUM   = [90, 180, 270, 360, 450, 540, 630, 720, 810, 900];
 const T_FIBER    = [0.9, 1.9, 2.8, 3.7, 4.7];
 const T_PROTEIN  = [1.6, 3.2, 4.8, 6.4, 8.0];
 
-export function parseQuantityGrams(quantity: string): number | null {
-  const gMatch = quantity.match(/(\d+(?:[.,]\d+)?)\s*g(?:ram[s]?)?\b/i);
-  if (gMatch) return parseFloat(gMatch[1].replace(',', '.'));
-  const mlMatch = quantity.match(/(\d+(?:[.,]\d+)?)\s*ml\b/i);
-  if (mlMatch) return parseFloat(mlMatch[1].replace(',', '.'));
-  const kgMatch = quantity.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
-  if (kgMatch) return parseFloat(kgMatch[1].replace(',', '.')) * 1000;
-  return null;
-}
-
 function get(nutrients: Nutrient[], key: string, factor: number): number {
   const v = nutrients.find(n => n.key === key)?.value ?? 0;
   return v * factor;
@@ -124,7 +116,7 @@ export function calculateScore(
   quantity?: string,
 ): ScoreResult {
   if (category && NUTRI_SCORE_CATEGORIES.has(category)) {
-    const quantityG = parseQuantityGrams(quantity ?? '');
+    const quantityG = parseGrams(quantity ?? '');
     return calculateNutriScoreIndustrializado(nutrients, quantityG);
   }
   return { nutriScore: calculateNutriScore(nutrients) };

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
-import { VITAMIN_KEYS, MINERAL_KEYS } from './constants';
+import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../constants/chartNutrients';
 import { ADEQUACY_LEVELS, getAdequacyColor, isAdequate } from '../../utils/adequacy';
 import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
@@ -145,12 +145,6 @@ function HistoryChart() {
         </S.ChartHeader>
 
         {historyMode === 'macros' && (() => {
-          const MACRO_KEYS = [
-            { key: 'protein', label: 'Proteína',     color: '#ef4444' },
-            { key: 'carbs',   label: 'Carboidratos', color: '#f59e0b' },
-            { key: 'fat',     label: 'Gordura',      color: '#6366f1' },
-            { key: 'fiber',   label: 'Fibra',        color: '#22c55e' },
-          ];
           const macroPctData = historyData.map(d => {
             const [, m, day] = d.date.split('-');
             const row: Record<string, string | number> = { name: `${day}/${m}` };

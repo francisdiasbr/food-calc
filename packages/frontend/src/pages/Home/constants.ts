@@ -7,11 +7,4 @@ export const RANGE_PRESETS = [
   { days: 90, label: '90 dias' },
 ];
 
-export const MACRO_KEYS = [
-  { key: 'protein', label: 'Proteína',     color: '#ef4444' },
-  { key: 'carbs',   label: 'Carboidratos', color: '#f59e0b' },
-  { key: 'fat',     label: 'Gordura',      color: '#6366f1' },
-  { key: 'fiber',   label: 'Fibra',        color: '#22c55e' },
-];
-
 export const CALORIES_COLOR = '#64748b';

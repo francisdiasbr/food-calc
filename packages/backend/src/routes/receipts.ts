@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { parse } from 'node-html-parser';
 import { PAYMENT_METHODS, Receipt } from '../models/Receipt.js';
 import { ChaveInfo, extractChave, formatCnpj, parseChave } from '../utils/nfeKey.js';
+import { handle } from '../utils/handle.js';
 
 const router = Router();
 
@@ -685,18 +686,13 @@ router.post('/fetch', async (req: Request, res: Response) => {
 });
 
 // GET /api/receipts
-router.get('/', async (_req: Request, res: Response) => {
-  try {
-    const receipts = await Receipt.find().sort({ issuedAt: -1 });
-    res.json(receipts);
-  } catch (error) {
-    console.error('[Receipts] Error listing:', error);
-    res.status(500).json({ error: 'Failed to list receipts' });
-  }
-});
+router.get('/', handle('[Receipts] Error listing:', 'Failed to list receipts', async (_req: Request, res: Response) => {
+  const receipts = await Receipt.find().sort({ issuedAt: -1 });
+  res.json(receipts);
+}));
 
 // POST /api/receipts — save a receipt
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', handle('[Receipts] Error saving:', 'Failed to save receipt', async (req: Request, res: Response) => {
   const { url, chave, store, issuedAt, number, series, total, discount, products } = req.body;
 
   if (!store?.name || !issuedAt || !products || !Array.isArray(products)) {
@@ -704,40 +700,35 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    // A mesma nota pode ser colada duas vezes — devolve a existente em vez de duplicar
-    if (chave) {
-      const existing = await Receipt.findOne({ chave });
-      if (existing) {
-        console.log(`[Receipts] Já salva: ${chave}`);
-        res.status(200).json(existing);
-        return;
-      }
+  // A mesma nota pode ser colada duas vezes — devolve a existente em vez de duplicar
+  if (chave) {
+    const existing = await Receipt.findOne({ chave });
+    if (existing) {
+      console.log(`[Receipts] Já salva: ${chave}`);
+      res.status(200).json(existing);
+      return;
     }
-
-    const date = new Date(issuedAt);
-    const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-
-    const receipt = await Receipt.create({
-      url,
-      chave: chave || undefined,
-      store,
-      issuedAt: date,
-      number: number || '',
-      series: series || '',
-      total,
-      discount: discount || 0,
-      products,
-      month,
-    });
-
-    console.log(`[Receipts] Saved: "${store.name}" — ${products.length} products — R$ ${total}`);
-    res.status(201).json(receipt);
-  } catch (error) {
-    console.error('[Receipts] Error saving:', error);
-    res.status(500).json({ error: 'Failed to save receipt' });
   }
-});
+
+  const date = new Date(issuedAt);
+  const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+  const receipt = await Receipt.create({
+    url,
+    chave: chave || undefined,
+    store,
+    issuedAt: date,
+    number: number || '',
+    series: series || '',
+    total,
+    discount: discount || 0,
+    products,
+    month,
+  });
+
+  console.log(`[Receipts] Saved: "${store.name}" — ${products.length} products — R$ ${total}`);
+  res.status(201).json(receipt);
+}));
 
 // PATCH /api/receipts/:id — update paymentMethod
 router.patch('/:id', async (req: Request, res: Response) => {
@@ -760,15 +751,10 @@ router.patch('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/receipts/:id
-router.delete('/:id', async (req: Request, res: Response) => {
-  try {
-    await Receipt.findByIdAndDelete(req.params.id);
-    console.log(`[Receipts] Deleted: ${req.params.id}`);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('[Receipts] Error deleting:', error);
-    res.status(500).json({ error: 'Failed to delete receipt' });
-  }
-});
+router.delete('/:id', handle('[Receipts] Error deleting:', 'Failed to delete receipt', async (req: Request, res: Response) => {
+  await Receipt.findByIdAndDelete(req.params.id);
+  console.log(`[Receipts] Deleted: ${req.params.id}`);
+  res.json({ success: true });
+}));
 
 export default router;

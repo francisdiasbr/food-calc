@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { DailyMeal } from '../models/DailyMeal.js';
+import { handle } from '../utils/handle.js';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ function parseRangeQuery(from: unknown, to: unknown): ParsedRange | null {
   return { dates };
 }
 
-router.get('/summary', async (req: Request, res: Response) => {
+router.get('/summary', handle('[DailyMeals] Error fetching summary:', 'Failed to fetch summary', async (req: Request, res: Response) => {
   const range = parseRangeQuery(req.query.from, req.query.to);
   if (range && 'error' in range) {
     res.status(400).json({ error: range.error });
@@ -56,47 +57,42 @@ router.get('/summary', async (req: Request, res: Response) => {
     }
   }
 
-  try {
-    const meals = await DailyMeal.find({ date: { $in: dates } });
+  const meals = await DailyMeal.find({ date: { $in: dates } });
 
-    // Group by date and sum ALL nutrients
-    const byDate = new Map<string, Record<string, number>>();
-    for (const date of dates) {
-      byDate.set(date, {});
-    }
-    for (const meal of meals) {
-      const entry = byDate.get(meal.date);
-      if (!entry) continue;
-      for (const n of meal.nutrients) {
-        entry[n.key] = (entry[n.key] || 0) + n.value;
-      }
-    }
-
-    // Return oldest-first, only dates that have data
-    const result = [...dates]
-      .sort((a, b) => a.localeCompare(b))
-      .filter(d => {
-        const e = byDate.get(d)!;
-        return (e.calories || 0) > 0;
-      })
-      .map(d => {
-        const e = byDate.get(d)!;
-        // Round all values
-        const rounded: Record<string, number> = {};
-        for (const [key, val] of Object.entries(e)) {
-          rounded[key] = Math.round(val * 100) / 100;
-        }
-        return { date: d, nutrients: rounded };
-      });
-
-    res.json(result);
-  } catch (error) {
-    console.error('[DailyMeals] Error fetching summary:', error);
-    res.status(500).json({ error: 'Failed to fetch summary' });
+  // Group by date and sum ALL nutrients
+  const byDate = new Map<string, Record<string, number>>();
+  for (const date of dates) {
+    byDate.set(date, {});
   }
-});
+  for (const meal of meals) {
+    const entry = byDate.get(meal.date);
+    if (!entry) continue;
+    for (const n of meal.nutrients) {
+      entry[n.key] = (entry[n.key] || 0) + n.value;
+    }
+  }
 
-router.get('/', async (req: Request, res: Response) => {
+  // Return oldest-first, only dates that have data
+  const result = [...dates]
+    .sort((a, b) => a.localeCompare(b))
+    .filter(d => {
+      const e = byDate.get(d)!;
+      return (e.calories || 0) > 0;
+    })
+    .map(d => {
+      const e = byDate.get(d)!;
+      // Round all values
+      const rounded: Record<string, number> = {};
+      for (const [key, val] of Object.entries(e)) {
+        rounded[key] = Math.round(val * 100) / 100;
+      }
+      return { date: d, nutrients: rounded };
+    });
+
+  res.json(result);
+}));
+
+router.get('/', handle('[DailyMeals] Error listing:', 'Failed to list daily meals', async (req: Request, res: Response) => {
   const { date } = req.query;
 
   const range = parseRangeQuery(req.query.from, req.query.to);
@@ -113,17 +109,12 @@ router.get('/', async (req: Request, res: Response) => {
   // Intervalo devolve a lista plana ordenada por dia; o consumidor agrupa por date/period
   const filter = range ? { date: { $in: range.dates } } : { date };
 
-  try {
-    const meals = await DailyMeal.find(filter).sort({ date: 1, createdAt: 1 });
-    res.json(meals);
-  } catch (error) {
-    console.error('[DailyMeals] Error listing:', error);
-    res.status(500).json({ error: 'Failed to list daily meals' });
-  }
-});
+  const meals = await DailyMeal.find(filter).sort({ date: 1, createdAt: 1 });
+  res.json(meals);
+}));
 
 // Insere várias entradas de uma vez; usado ao soltar uma seleção em outra célula da grade
-router.post('/bulk', async (req: Request, res: Response) => {
+router.post('/bulk', handle('[DailyMeals] Error adding in bulk:', 'Failed to add daily meals in bulk', async (req: Request, res: Response) => {
   const { entries } = req.body;
 
   if (!Array.isArray(entries) || entries.length === 0) {
@@ -145,26 +136,21 @@ router.post('/bulk', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    const meals = await DailyMeal.insertMany(
-      entries.map((e: Record<string, unknown>) => ({
-        date: e.date,
-        period: e.period || 'manha',
-        food: e.food,
-        quantity: e.quantity,
-        source: e.source,
-        nutrients: e.nutrients,
-      }))
-    );
-    console.log(`[DailyMeals] Added ${meals.length} entries in bulk`);
-    res.status(201).json(meals);
-  } catch (error) {
-    console.error('[DailyMeals] Error adding in bulk:', error);
-    res.status(500).json({ error: 'Failed to add daily meals in bulk' });
-  }
-});
+  const meals = await DailyMeal.insertMany(
+    entries.map((e: Record<string, unknown>) => ({
+      date: e.date,
+      period: e.period || 'manha',
+      food: e.food,
+      quantity: e.quantity,
+      source: e.source,
+      nutrients: e.nutrients,
+    }))
+  );
+  console.log(`[DailyMeals] Added ${meals.length} entries in bulk`);
+  res.status(201).json(meals);
+}));
 
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', handle('[DailyMeals] Error adding:', 'Failed to add daily meal', async (req: Request, res: Response) => {
   const { date, period, food, quantity, source, nutrients } = req.body;
 
   if (!date || !food || !nutrients) {
@@ -172,18 +158,13 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    const meal = await DailyMeal.create({ date, period: period || 'manha', food, quantity, source, nutrients });
-    console.log(`[DailyMeals] Added: "${food}" (${quantity}) on ${date} [${period || 'manha'}]`);
-    res.status(201).json(meal);
-  } catch (error) {
-    console.error('[DailyMeals] Error adding:', error);
-    res.status(500).json({ error: 'Failed to add daily meal' });
-  }
-});
+  const meal = await DailyMeal.create({ date, period: period || 'manha', food, quantity, source, nutrients });
+  console.log(`[DailyMeals] Added: "${food}" (${quantity}) on ${date} [${period || 'manha'}]`);
+  res.status(201).json(meal);
+}));
 
 // Move várias entradas de uma vez; usado ao soltar com Shift em outra célula da grade
-router.patch('/bulk', async (req: Request, res: Response) => {
+router.patch('/bulk', handle('[DailyMeals] Error moving in bulk:', 'Failed to move daily meals', async (req: Request, res: Response) => {
   const { ids, date, period } = req.body;
 
   if (!Array.isArray(ids) || ids.length === 0) {
@@ -203,53 +184,38 @@ router.patch('/bulk', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    await DailyMeal.updateMany({ _id: { $in: ids } }, { date, period });
-    const meals = await DailyMeal.find({ _id: { $in: ids } });
-    console.log(`[DailyMeals] Moved ${meals.length} entries to ${date} [${period}]`);
-    res.json(meals);
-  } catch (error) {
-    console.error('[DailyMeals] Error moving in bulk:', error);
-    res.status(500).json({ error: 'Failed to move daily meals' });
-  }
-});
+  await DailyMeal.updateMany({ _id: { $in: ids } }, { date, period });
+  const meals = await DailyMeal.find({ _id: { $in: ids } });
+  console.log(`[DailyMeals] Moved ${meals.length} entries to ${date} [${period}]`);
+  res.json(meals);
+}));
 
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch('/:id', handle('[DailyMeals] Error updating:', 'Failed to update daily meal', async (req: Request, res: Response) => {
   const { id } = req.params;
   const { quantity, nutrients } = req.body;
 
-  try {
-    const meal = await DailyMeal.findById(id);
-    if (!meal) {
-      res.status(404).json({ error: 'Meal not found' });
-      return;
-    }
-    if (quantity !== undefined) meal.quantity = quantity;
-    if (nutrients !== undefined) meal.nutrients = nutrients;
-    await meal.save();
-    console.log(`[DailyMeals] Updated qty: "${meal.food}" → ${quantity}`);
-    res.json(meal);
-  } catch (error) {
-    console.error('[DailyMeals] Error updating:', error);
-    res.status(500).json({ error: 'Failed to update daily meal' });
+  const meal = await DailyMeal.findById(id);
+  if (!meal) {
+    res.status(404).json({ error: 'Meal not found' });
+    return;
   }
-});
+  if (quantity !== undefined) meal.quantity = quantity;
+  if (nutrients !== undefined) meal.nutrients = nutrients;
+  await meal.save();
+  console.log(`[DailyMeals] Updated qty: "${meal.food}" → ${quantity}`);
+  res.json(meal);
+}));
 
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', handle('[DailyMeals] Error removing:', 'Failed to remove daily meal', async (req: Request, res: Response) => {
   const { id } = req.params;
 
-  try {
-    const deleted = await DailyMeal.findByIdAndDelete(id);
-    if (!deleted) {
-      res.status(404).json({ error: 'Meal not found' });
-      return;
-    }
-    console.log(`[DailyMeals] Removed: "${deleted.food}" from ${deleted.date}`);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('[DailyMeals] Error removing:', error);
-    res.status(500).json({ error: 'Failed to remove daily meal' });
+  const deleted = await DailyMeal.findByIdAndDelete(id);
+  if (!deleted) {
+    res.status(404).json({ error: 'Meal not found' });
+    return;
   }
-});
+  console.log(`[DailyMeals] Removed: "${deleted.food}" from ${deleted.date}`);
+  res.json({ success: true });
+}));
 
 export default router;

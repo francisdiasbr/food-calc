@@ -42,6 +42,21 @@ export interface Meal {
   createdAt: string;
 }
 
+/** `totalNutrients` é da receita inteira; a porção é o total dividido por `servings`. */
+export interface Recipe {
+  _id: string;
+  name: string;
+  category?: string;
+  ingredients: Ingredient[];
+  instructions: string;
+  url?: string;
+  image?: string | null;
+  servings: number;
+  totalCalories?: number;
+  totalNutrients?: Nutrient[];
+  createdAt: string;
+}
+
 export interface NutritionResult {
   food: string;
   quantity: string;

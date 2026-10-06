@@ -4,7 +4,13 @@ import { DailyMeal } from '../models/DailyMeal.js';
 import { Meal } from '../models/Meal.js';
 import { Recipe } from '../models/Recipe.js';
 import { calculateScore } from '../utils/nutriScore.js';
-import { Nutrient, propagateRecipeToDiary, scaleNutrients } from '../utils/servings.js';
+import type { Model } from 'mongoose';
+import type { Ingredient, Nutrient } from '../models/shared.js';
+import { propagateRecipeToDiary } from '../utils/servings.js';
+import { scaleNutrients, sumNutrients } from '../utils/nutrients.js';
+import { parseGrams } from '../utils/quantity.js';
+import { toKey } from '../utils/keys.js';
+import { handle } from '../utils/handle.js';
 
 const router = Router();
 
@@ -38,14 +44,7 @@ interface FavoriteRequest {
   quantityKey?: string;
   composition?: string;
   brand?: string;
-  nutrients: Array<{
-    key: string;
-    label: string;
-    value: number;
-    unit: string;
-    dv: number;
-    percent: number;
-  }>;
+  nutrients: Nutrient[];
 }
 
 interface DeleteRequest {
@@ -53,17 +52,12 @@ interface DeleteRequest {
   quantityKey?: string;
 }
 
-router.get('/', async (_req: Request, res: Response) => {
-  try {
-    if (!cache) await loadCache();
-    res.json(cache);
-  } catch (error) {
-    console.error('[Favorites] Error listing:', error);
-    res.status(500).json({ error: 'Failed to list favorites' });
-  }
-});
+router.get('/', handle('[Favorites] Error listing:', 'Failed to list favorites', async (_req: Request, res: Response) => {
+  if (!cache) await loadCache();
+  res.json(cache);
+}));
 
-router.get('/image', async (req: Request<{}, {}, {}, { foodKey?: string; quantityKey?: string }>, res: Response) => {
+router.get('/image', handle('[Favorites] Error loading image:', 'Failed to load image', async (req: Request<{}, {}, {}, { foodKey?: string; quantityKey?: string }>, res: Response) => {
   const { foodKey, quantityKey } = req.query;
 
   if (!foodKey) {
@@ -71,20 +65,15 @@ router.get('/image', async (req: Request<{}, {}, {}, { foodKey?: string; quantit
     return;
   }
 
-  try {
-    const fav = await FavoriteFood.findOne({ foodKey, quantityKey }, { foodImage: 1 }).lean();
-    if (!fav) {
-      res.status(404).json({ error: 'Favorite not found' });
-      return;
-    }
-    res.json({ foodImage: fav.foodImage ?? null });
-  } catch (error) {
-    console.error('[Favorites] Error loading image:', error);
-    res.status(500).json({ error: 'Failed to load image' });
+  const fav = await FavoriteFood.findOne({ foodKey, quantityKey }, { foodImage: 1 }).lean();
+  if (!fav) {
+    res.status(404).json({ error: 'Favorite not found' });
+    return;
   }
-});
+  res.json({ foodImage: fav.foodImage ?? null });
+}));
 
-router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
+router.post('/', handle('[Favorites] Error saving:', 'Failed to save favorite', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
   const { food, quantity, source, category, image, foodImage, foodEN, nutrients, composition, brand } = req.body;
 
   if (!food || !nutrients) {
@@ -95,34 +84,29 @@ router.post('/', async (req: Request<{}, {}, FavoriteRequest>, res: Response) =>
   const foodKey = req.body.foodKey || food.trim().toLowerCase();
   const quantityKey = req.body.quantityKey ?? (quantity || '').trim().toLowerCase();
 
-  try {
-    // Only include fields that are actually provided, so we don't overwrite
-    // existing values (e.g. foodImage populated by /populate-food-images skill)
-    const { nutriScore, nutriScoreGrade } = calculateScore(nutrients, category, quantity);
-    const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore, nutriScoreGrade: nutriScoreGrade ?? null };
-    if (category) updateFields.category = category;
-    if (image) updateFields.image = image;
-    if (foodImage) updateFields.foodImage = foodImage;
-    if (foodEN) updateFields.foodEN = foodEN;
-    if (composition) updateFields.composition = composition;
-    if (brand) updateFields.brand = brand;
+  // Only include fields that are actually provided, so we don't overwrite
+  // existing values (e.g. foodImage populated by /populate-food-images skill)
+  const { nutriScore, nutriScoreGrade } = calculateScore(nutrients, category, quantity);
+  const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore, nutriScoreGrade: nutriScoreGrade ?? null };
+  if (category) updateFields.category = category;
+  if (image) updateFields.image = image;
+  if (foodImage) updateFields.foodImage = foodImage;
+  if (foodEN) updateFields.foodEN = foodEN;
+  if (composition) updateFields.composition = composition;
+  if (brand) updateFields.brand = brand;
 
-    const saved = await FavoriteFood.findOneAndUpdate(
-      { foodKey, quantityKey },
-      updateFields,
-      { upsert: true, new: true }
-    );
+  const saved = await FavoriteFood.findOneAndUpdate(
+    { foodKey, quantityKey },
+    updateFields,
+    { upsert: true, new: true }
+  );
 
-    cache = null;
-    console.log(`[Favorites] Saved: "${food}" (${quantity})`);
-    res.json(saved);
-  } catch (error) {
-    console.error('[Favorites] Error saving:', error);
-    res.status(500).json({ error: 'Failed to save favorite' });
-  }
-});
+  cache = null;
+  console.log(`[Favorites] Saved: "${food}" (${quantity})`);
+  res.json(saved);
+}));
 
-router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string; brand?: string; nutrients?: FavoriteRequest['nutrients'] }>, res: Response) => {
+router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favorite', async (req: Request<{}, {}, { foodKey: string; quantityKey?: string; food?: string; category?: string; foodImage?: string; foodEN?: string; composition?: string; brand?: string; nutrients?: FavoriteRequest['nutrients'] }>, res: Response) => {
   const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand, nutrients } = req.body;
 
   if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && !brand && !nutrients)) {
@@ -139,39 +123,34 @@ router.patch('/', async (req: Request<{}, {}, { foodKey: string; quantityKey?: s
   if (brand !== undefined) update.brand = brand || null;
   if (nutrients) update.nutrients = nutrients;
 
-  try {
-    if (category || nutrients) {
-      const existing = await FavoriteFood.findOne({ foodKey, quantityKey });
-      if (existing) {
-        const effectiveNutrients = nutrients ?? existing.nutrients;
-        const effectiveCategory = category ?? existing.category;
-        const { nutriScore, nutriScoreGrade } = calculateScore(effectiveNutrients, effectiveCategory, existing.quantity);
-        update.nutriScore = nutriScore;
-        update.nutriScoreGrade = nutriScoreGrade ?? null;
-      }
+  if (category || nutrients) {
+    const existing = await FavoriteFood.findOne({ foodKey, quantityKey });
+    if (existing) {
+      const effectiveNutrients = nutrients ?? existing.nutrients;
+      const effectiveCategory = category ?? existing.category;
+      const { nutriScore, nutriScoreGrade } = calculateScore(effectiveNutrients, effectiveCategory, existing.quantity);
+      update.nutriScore = nutriScore;
+      update.nutriScoreGrade = nutriScoreGrade ?? null;
     }
-
-    const updated = await FavoriteFood.findOneAndUpdate(
-      { foodKey, quantityKey },
-      update,
-      { new: true }
-    );
-
-    if (!updated) {
-      res.status(404).json({ error: 'Favorite not found' });
-      return;
-    }
-
-    cache = null;
-    console.log(`[Favorites] Updated: "${foodKey}"${food ? ` → "${food}"` : ''}${nutrients ? ' (nutrients)' : ''}`);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('[Favorites] Error updating:', error);
-    res.status(500).json({ error: 'Failed to update favorite' });
   }
-});
 
-router.delete('/', async (req: Request<{}, {}, DeleteRequest>, res: Response) => {
+  const updated = await FavoriteFood.findOneAndUpdate(
+    { foodKey, quantityKey },
+    update,
+    { new: true }
+  );
+
+  if (!updated) {
+    res.status(404).json({ error: 'Favorite not found' });
+    return;
+  }
+
+  cache = null;
+  console.log(`[Favorites] Updated: "${foodKey}"${food ? ` → "${food}"` : ''}${nutrients ? ' (nutrients)' : ''}`);
+  res.json({ success: true });
+}));
+
+router.delete('/', handle('[Favorites] Error removing:', 'Failed to remove favorite', async (req: Request<{}, {}, DeleteRequest>, res: Response) => {
   const { foodKey, quantityKey } = req.body;
 
   if (!foodKey) {
@@ -179,46 +158,52 @@ router.delete('/', async (req: Request<{}, {}, DeleteRequest>, res: Response) =>
     return;
   }
 
-  try {
-    await FavoriteFood.deleteOne({ foodKey, quantityKey });
-    cache = null;
-    console.log(`[Favorites] Removed: "${foodKey}" (${quantityKey})`);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('[Favorites] Error removing:', error);
-    res.status(500).json({ error: 'Failed to remove favorite' });
-  }
-});
+  await FavoriteFood.deleteOne({ foodKey, quantityKey });
+  cache = null;
+  console.log(`[Favorites] Removed: "${foodKey}" (${quantityKey})`);
+  res.json({ success: true });
+}));
 
-// Parse grams or ml from a quantity string, e.g. "100g", "200ml", "1 unidade (50g)"
-function parseGrams(quantity: string): number | null {
-  const parenG = quantity.match(/\((\d+(?:\.\d+)?)g\)/i);
-  if (parenG) return parseFloat(parenG[1]);
-  const gMatch = quantity.match(/(\d+(?:\.\d+)?)\s*g\b/i);
-  if (gMatch) return parseFloat(gMatch[1]);
-  const mlMatch = quantity.match(/(\d+(?:\.\d+)?)\s*ml\b/i);
-  if (mlMatch) return parseFloat(mlMatch[1]);
-  return null;
+function escapeRegex(text: string): RegExp {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 }
 
-function sumNutrients(all: Nutrient[][]): Nutrient[] {
-  const map = new Map<string, Nutrient>();
-  for (const nutrients of all) {
-    for (const n of nutrients) {
-      const existing = map.get(n.key);
-      if (existing) {
-        const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, percent });
-      } else {
-        map.set(n.key, { ...n });
-      }
-    }
-  }
-  return Array.from(map.values());
+interface Composition {
+  _id: unknown;
+  name: string;
+  ingredients: Ingredient[];
+  totalCalories?: number;
 }
 
-router.post('/propagate', async (req: Request<{}, {}, { foodKey: string; quantityKey: string }>, res: Response) => {
+// Reaplica os nutrientes de um favorito nos ingredientes de receitas ou refeições que o usam
+// e recalcula os totais. `onUpdated` recebe cada documento alterado com o novo total.
+async function recomputeIngredients<T extends Composition>(
+  model: Model<any>,
+  fav: { food: string; quantity: string; nutrients: Nutrient[] },
+  onUpdated: (doc: T, total: Nutrient[]) => Promise<void>,
+): Promise<number> {
+  const baseGrams = parseGrams(fav.quantity);
+  const foodNameLower = fav.food.trim().toLowerCase();
+  const docs = await model.find({ 'ingredients.food': escapeRegex(foodNameLower) }).lean<T[]>();
+
+  for (const doc of docs) {
+    const ingredients = doc.ingredients.map(ing => {
+      if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
+      const ingGrams = parseGrams(ing.quantity);
+      const nutrients = scaleNutrients(fav.nutrients, baseGrams && ingGrams ? ingGrams / baseGrams : 1);
+      const cal = nutrients.find(n => n.key === 'calories');
+      return { food: ing.food, quantity: ing.quantity, nutrients, calories: cal ? Math.round(cal.value) : ing.calories };
+    });
+    const total = sumNutrients(ingredients.map(ing => ing.nutrients ?? []));
+    const calTotal = total.find(n => n.key === 'calories');
+    const totalCalories = calTotal ? Math.round(calTotal.value) : doc.totalCalories;
+    await model.updateOne({ _id: doc._id }, { $set: { ingredients, totalNutrients: total, totalCalories } });
+    await onUpdated(doc, total);
+  }
+  return docs.length;
+}
+
+router.post('/propagate', handle('[Favorites] Error propagating:', 'Failed to propagate nutrients', async (req: Request<{}, {}, { foodKey: string; quantityKey: string }>, res: Response) => {
   const { foodKey, quantityKey } = req.body;
 
   if (!foodKey || !quantityKey) {
@@ -226,102 +211,44 @@ router.post('/propagate', async (req: Request<{}, {}, { foodKey: string; quantit
     return;
   }
 
-  try {
-    const fav = await FavoriteFood.findOne({ foodKey, quantityKey }).lean();
-    if (!fav) {
-      res.status(404).json({ error: 'Favorite not found' });
-      return;
-    }
-
-    const baseGrams = parseGrams(fav.quantity);
-    const baseNutrients = fav.nutrients as Nutrient[];
-    const foodNameLower = fav.food.trim().toLowerCase();
-
-    let dailyMealsUpdated = 0;
-    let recipesUpdated = 0;
-    let mealsUpdated = 0;
-
-    // Helper: update DailyMeal entries by food name with new nutrients (scaled by gram ratio)
-    async function updateDailyMealsForFood(name: string, nutrients: Nutrient[], gramBase: number | null) {
-      const nameRe = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-      const matches = await DailyMeal.find({ food: nameRe });
-      for (const entry of matches) {
-        const entryGrams = parseGrams(entry.quantity);
-        const scale = gramBase && entryGrams ? entryGrams / gramBase : 1;
-        const scaled = scaleNutrients(nutrients, scale);
-        await DailyMeal.updateOne({ _id: entry._id }, { $set: { nutrients: scaled } });
-        dailyMealsUpdated++;
-      }
-    }
-
-    // 1. Direct DailyMeal entries for this food
-    await updateDailyMealsForFood(fav.food, baseNutrients, baseGrams);
-
-    // 2. Update Recipe ingredients → recompute totals → update diary entries for the recipe
-    const recipes = await Recipe.find({ 'ingredients.food': { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
-    for (const recipe of recipes) {
-      let changed = false;
-      const updatedIngredients = recipe.ingredients.map(ing => {
-        if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
-        const ingGrams = parseGrams(ing.quantity);
-        const scale = baseGrams && ingGrams ? ingGrams / baseGrams : 1;
-        const newNutrients = scaleNutrients(baseNutrients, scale);
-        const cal = newNutrients.find(n => n.key === 'calories');
-        changed = true;
-        return { food: ing.food, quantity: ing.quantity, nutrients: newNutrients, calories: cal ? Math.round(cal.value) : ing.calories };
-      });
-
-      if (changed) {
-        const total = sumNutrients(updatedIngredients.map(ing => (ing.nutrients ?? []) as Nutrient[]));
-        const calTotal = total.find(n => n.key === 'calories');
-        const totalCalories = calTotal ? Math.round(calTotal.value) : recipe.totalCalories;
-        await Recipe.updateOne({ _id: recipe._id }, { $set: { ingredients: updatedIngredients, totalNutrients: total, totalCalories } });
-
-        // Update diary entries of this recipe, scaled by the servings of each one
-        dailyMealsUpdated += await propagateRecipeToDiary(recipe.name, scaleNutrients(total, 1 / recipe.servings));
-        recipesUpdated++;
-      }
-    }
-
-    // 3. Update Meal ingredients → recompute totals → sync FavoriteFood → update diary entries
-    const meals = await Meal.find({ 'ingredients.food': { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
-    for (const meal of meals) {
-      let changed = false;
-      const updatedIngredients = meal.ingredients.map(ing => {
-        if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
-        const ingGrams = parseGrams(ing.quantity);
-        const scale = baseGrams && ingGrams ? ingGrams / baseGrams : 1;
-        const newNutrients = scaleNutrients(baseNutrients, scale);
-        const cal = newNutrients.find(n => n.key === 'calories');
-        changed = true;
-        return { food: ing.food, quantity: ing.quantity, nutrients: newNutrients, calories: cal ? Math.round(cal.value) : ing.calories };
-      });
-
-      if (changed) {
-        const total = sumNutrients(updatedIngredients.map(ing => (ing.nutrients ?? []) as Nutrient[]));
-        const calTotal = total.find(n => n.key === 'calories');
-        const totalCalories = calTotal ? Math.round(calTotal.value) : meal.totalCalories;
-        await Meal.updateOne({ _id: meal._id }, { $set: { ingredients: updatedIngredients, totalNutrients: total, totalCalories } });
-
-        const mealFoodKey = meal.name.trim().toLowerCase();
-        await FavoriteFood.findOneAndUpdate(
-          { foodKey: mealFoodKey, category: 'Refeições' },
-          { $set: { nutrients: total } },
-        );
-
-        // Update diary entries that reference this meal by name
-        await updateDailyMealsForFood(meal.name, total, null);
-        mealsUpdated++;
-      }
-    }
-
-    cache = null;
-    console.log(`[Favorites] Propagated "${fav.food}": ${dailyMealsUpdated} daily, ${recipesUpdated} recipes, ${mealsUpdated} meals`);
-    res.json({ dailyMealsUpdated, recipesUpdated, mealsUpdated });
-  } catch (error) {
-    console.error('[Favorites] Error propagating:', error);
-    res.status(500).json({ error: 'Failed to propagate nutrients' });
+  const fav = await FavoriteFood.findOne({ foodKey, quantityKey }).lean();
+  if (!fav) {
+    res.status(404).json({ error: 'Favorite not found' });
+    return;
   }
-});
+
+  const baseGrams = parseGrams(fav.quantity);
+  let dailyMealsUpdated = 0;
+
+  // Update DailyMeal entries by food name with new nutrients (scaled by gram ratio)
+  async function updateDailyMealsForFood(name: string, nutrients: Nutrient[], gramBase: number | null) {
+    const matches = await DailyMeal.find({ food: escapeRegex(name) }).select('quantity').lean();
+    if (matches.length === 0) return;
+    await DailyMeal.bulkWrite(matches.map(entry => {
+      const entryGrams = parseGrams(entry.quantity);
+      const scale = gramBase && entryGrams ? entryGrams / gramBase : 1;
+      return { updateOne: { filter: { _id: entry._id }, update: { $set: { nutrients: scaleNutrients(nutrients, scale) } } } };
+    }));
+    dailyMealsUpdated += matches.length;
+  }
+
+  // 1. Direct DailyMeal entries for this food
+  await updateDailyMealsForFood(fav.food, fav.nutrients, baseGrams);
+
+  // 2. Recipes that use it → diary entries of the recipe, scaled by the servings of each one
+  const recipesUpdated = await recomputeIngredients<Composition & { servings: number }>(Recipe, fav, async (recipe, total) => {
+    dailyMealsUpdated += await propagateRecipeToDiary(recipe.name, scaleNutrients(total, 1 / recipe.servings));
+  });
+
+  // 3. Meals that use it → sync the meal's FavoriteFood → diary entries of the meal
+  const mealsUpdated = await recomputeIngredients(Meal, fav, async (meal, total) => {
+    await FavoriteFood.updateOne({ foodKey: toKey(meal.name), category: 'Refeições' }, { $set: { nutrients: total } });
+    await updateDailyMealsForFood(meal.name, total, null);
+  });
+
+  cache = null;
+  console.log(`[Favorites] Propagated "${fav.food}": ${dailyMealsUpdated} daily, ${recipesUpdated} recipes, ${mealsUpdated} meals`);
+  res.json({ dailyMealsUpdated, recipesUpdated, mealsUpdated });
+}));
 
 export default router;

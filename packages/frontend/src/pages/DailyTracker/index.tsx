@@ -6,7 +6,9 @@ import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../ut
 import { BOLD_KEYS, INDENT_KEYS, NUTRIENT_ORDER, RED_KEYS, VITAMIN_KEYS as TABLE_VITAMIN_KEYS, formatNutrientValue, sumNutrients } from '../../utils/nutrients';
 import QtySelect from '../../components/QtySelect/index.js';
 import * as S from './styles';
-import { type Period, PERIODS, PERIOD_LABELS, MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from './constants';
+import { type Period, PERIODS, PERIOD_LABELS } from './constants';
+import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../constants/chartNutrients';
+import { toISODate, todayISO, shiftDays } from '../../utils/date';
 import { api } from '../../utils/api';
 import { fetchFoodSuggestions, SuggestionItem } from '../../utils/foodSuggestions';
 import FoodAutocomplete from './FoodAutocomplete';
@@ -21,23 +23,9 @@ interface DailyMealEntry {
   nutrients: Nutrient[];
 }
 
-function toDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function getTodayDate(): string {
-  return toDateStr(new Date());
-}
-
-function shiftDate(dateStr: string, days: number): string {
-  const d = new Date(dateStr + 'T12:00:00');
-  d.setDate(d.getDate() + days);
-  return toDateStr(d);
-}
-
 function formatDateLabel(dateStr: string): string {
-  const today = getTodayDate();
-  const yesterday = shiftDate(today, -1);
+  const today = todayISO();
+  const yesterday = shiftDays(today, -1);
   if (dateStr === today) return 'Hoje';
   if (dateStr === yesterday) return 'Ontem';
   const [y, m, d] = dateStr.split('-');
@@ -64,7 +52,7 @@ function getWeekWindow(selectedDate: string, today: string): WeekDay[] {
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(windowStart);
     day.setDate(windowStart.getDate() + i);
-    return { dateStr: toDateStr(day), name: DAY_NAMES[day.getDay()], num: day.getDate() };
+    return { dateStr: toISODate(day), name: DAY_NAMES[day.getDay()], num: day.getDate() };
   });
 }
 
@@ -76,7 +64,7 @@ function DailyTracker() {
   const [loadingEntries, setLoadingEntries] = useState(true);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
-  const [selectedDate, setSelectedDate] = useState(getTodayDate());
+  const [selectedDate, setSelectedDate] = useState(todayISO());
   const [viewMode, setViewMode] = useState<'dia' | 'semana'>('semana');
   const [activeCell, setActiveCell] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -89,7 +77,7 @@ function DailyTracker() {
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [editQtyValue, setEditQtyValue] = useState('');
 
-  const today = getTodayDate();
+  const today = todayISO();
   const isToday = selectedDate === today;
 
   const weekDays = useMemo(() => getWeekWindow(selectedDate, today), [selectedDate, today]);
@@ -274,10 +262,10 @@ function DailyTracker() {
   const step = viewMode === 'dia' ? 1 : 7;
   const atLatest = viewMode === 'dia' ? isToday : weekEnd >= today;
 
-  const goToPreviousDate = () => setSelectedDate(shiftDate(selectedDate, -step));
+  const goToPreviousDate = () => setSelectedDate(shiftDays(selectedDate, -step));
 
   const goToNextDate = () => {
-    if (!atLatest) setSelectedDate(shiftDate(selectedDate, step));
+    if (!atLatest) setSelectedDate(shiftDays(selectedDate, step));
   };
 
   const shortDate = (dateStr: string) => dateStr.split('-').reverse().slice(0, 2).join('/');
@@ -305,7 +293,7 @@ function DailyTracker() {
         <S.DateNavCenter>
           <S.DateNavLabel>{navLabel}</S.DateNavLabel>
           {!atLatest && (
-            <S.DateNavToday onClick={() => setSelectedDate(getTodayDate())}>
+            <S.DateNavToday onClick={() => setSelectedDate(todayISO())}>
               Ir para hoje
             </S.DateNavToday>
           )}

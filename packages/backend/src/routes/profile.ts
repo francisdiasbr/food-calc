@@ -1,23 +1,19 @@
 import { Router, Request, Response } from 'express';
 import { Profile } from '../models/Profile.js';
+import { handle } from '../utils/handle.js';
 
 const router = Router();
 
 const KEY = 'default';
 
 // Get the profile (null quando ainda não foi preenchido)
-router.get('/', async (_req: Request, res: Response) => {
-  try {
-    const profile = await Profile.findOne({ key: KEY });
-    res.json(profile);
-  } catch (error) {
-    console.error('[Profile] Error fetching:', error);
-    res.status(500).json({ error: 'Failed to fetch profile' });
-  }
-});
+router.get('/', handle('[Profile] Error fetching:', 'Failed to fetch profile', async (_req: Request, res: Response) => {
+  const profile = await Profile.findOne({ key: KEY });
+  res.json(profile);
+}));
 
 // Create or update the profile (upsert)
-router.put('/', async (req: Request, res: Response) => {
+router.put('/', handle('[Profile] Error saving:', 'Failed to save profile', async (req: Request, res: Response) => {
   const { sex, birthDate, heightCm, weightKg, activityLevel, goal, macroSplit, overrides } = req.body;
 
   if (!sex || !birthDate || !heightCm || !weightKg || !activityLevel || !goal || !macroSplit) {
@@ -31,18 +27,13 @@ router.put('/', async (req: Request, res: Response) => {
     return;
   }
 
-  try {
-    const profile = await Profile.findOneAndUpdate(
-      { key: KEY },
-      { key: KEY, sex, birthDate, heightCm, weightKg, activityLevel, goal, macroSplit, overrides: overrides ?? {} },
-      { upsert: true, new: true, runValidators: true }
-    );
-    console.log('[Profile] Saved');
-    res.json(profile);
-  } catch (error) {
-    console.error('[Profile] Error saving:', error);
-    res.status(500).json({ error: 'Failed to save profile' });
-  }
-});
+  const profile = await Profile.findOneAndUpdate(
+    { key: KEY },
+    { key: KEY, sex, birthDate, heightCm, weightKg, activityLevel, goal, macroSplit, overrides: overrides ?? {} },
+    { upsert: true, new: true, runValidators: true }
+  );
+  console.log('[Profile] Saved');
+  res.json(profile);
+}));
 
 export default router;

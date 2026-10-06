@@ -9,6 +9,7 @@ import QtySelect from '../../components/QtySelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { api } from '../../utils/api';
+import { normalizeText } from '../../utils/text';
 
 function MealForm() {
   const dvMap = useDvMap();
@@ -88,9 +89,9 @@ function MealForm() {
   };
 
   const getFilteredFavorites = () => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeText(searchQuery);
     if (!q) return [...favorites].sort((a, b) => a.food.localeCompare(b.food, 'pt-BR'));
-    return favorites.filter(f => f.food.toLowerCase().includes(q));
+    return favorites.filter(f => normalizeText(f.food).includes(q));
   };
 
   const addFavorite = (fav: FavoriteEntry) => {

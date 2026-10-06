@@ -1,13 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
+import { Nutrient, NutrientSchema } from './shared.js';
 
 export interface IFavoriteFood extends Document {
   foodKey: string;
@@ -43,16 +35,7 @@ const FavoriteFoodSchema = new Schema<IFavoriteFood>(
     brand: { type: String },
     nutriScore: { type: Number },
     nutriScoreGrade: { type: String },
-    nutrients: [
-      {
-        key: String,
-        label: String,
-        value: Number,
-        unit: String,
-        dv: Number,
-        percent: Number,
-      },
-    ],
+    nutrients: [NutrientSchema],
   },
   { timestamps: true }
 );

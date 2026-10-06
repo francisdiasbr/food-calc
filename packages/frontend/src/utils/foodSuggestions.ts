@@ -1,4 +1,5 @@
-import { FavoriteEntry, Nutrient } from '../types';
+import { FavoriteEntry, Meal, Nutrient, Recipe } from '../types';
+import { scaleNutrients } from './quantity';
 import { api } from './api';
 
 export interface SuggestionItem {
@@ -9,29 +10,14 @@ export interface SuggestionItem {
   nutrients: Nutrient[];
 }
 
-interface SavedMeal {
-  _id: string;
-  name: string;
-  ingredients: unknown[];
-  totalNutrients?: Nutrient[];
-}
-
-interface SavedRecipe {
-  _id: string;
-  name: string;
-  servings: number;
-  ingredients: unknown[];
-  totalNutrients?: Nutrient[];
-}
-
 // Fontes do autocomplete de ingestão: favoritos, refeições e receitas (por porção)
 export async function fetchFoodSuggestions(): Promise<SuggestionItem[]> {
   const items: SuggestionItem[] = [];
   try {
     const [favs, meals, recipes] = await Promise.all([
       api.get<FavoriteEntry[]>('/api/favorites'),
-      api.get<SavedMeal[]>('/api/meals'),
-      api.get<SavedRecipe[]>('/api/recipes'),
+      api.get<Meal[]>('/api/meals'),
+      api.get<Recipe[]>('/api/recipes'),
     ]);
 
     for (const f of favs) {
@@ -45,11 +31,7 @@ export async function fetchFoodSuggestions(): Promise<SuggestionItem[]> {
 
     for (const r of recipes) {
       const servings = r.servings && r.servings > 1 ? r.servings : 1;
-      const perServingNutrients = (r.totalNutrients || []).map(n => ({
-        ...n,
-        value: parseFloat((n.value / servings).toFixed(2)),
-        percent: n.percent > 0 ? Math.round(n.percent / servings) : 0,
-      }));
+      const perServingNutrients = scaleNutrients(r.totalNutrients || [], 1 / servings);
       items.push({ id: `recipe-${r._id}`, name: r.name, quantity: '1 porção', type: 'receita', nutrients: perServingNutrients });
     }
   } catch { /* ignore */ }

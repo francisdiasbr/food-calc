@@ -1,14 +1,6 @@
 import { DailyMeal } from '../models/DailyMeal.js';
-
-export type Nutrient = { key: string; label: string; value: number; unit: string; dv: number; percent: number };
-
-export function scaleNutrients(base: Nutrient[], scale: number): Nutrient[] {
-  return base.map(n => {
-    const value = parseFloat((n.value * scale).toFixed(2));
-    const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-    return { ...n, value, percent };
-  });
-}
+import type { Nutrient } from '../models/shared.js';
+import { scaleNutrients } from './nutrients.js';
 
 // Porções de uma entrada de receita no diário: "1 porção", "2 porções", "0,5".
 // Qualquer outro formato (ex.: o legado "7 ingredientes") conta como 1 porção.

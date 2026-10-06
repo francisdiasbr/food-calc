@@ -1,25 +1,10 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
-
-interface RecipeIngredient {
-  food: string;
-  quantity: string;
-  calories?: number;
-  nutrients?: Nutrient[];
-}
+import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
 
 export interface IRecipe extends Document {
   name: string;
   category?: string;
-  ingredients: RecipeIngredient[];
+  ingredients: Ingredient[];
   instructions: string;
   url?: string;
   image?: string;
@@ -34,38 +19,13 @@ const RecipeSchema = new Schema<IRecipe>(
   {
     name: { type: String, required: true },
     category: { type: String },
-    ingredients: [
-      {
-        food: { type: String, required: true },
-        quantity: { type: String, required: true },
-        calories: { type: Number },
-        nutrients: [
-          {
-            key: String,
-            label: String,
-            value: Number,
-            unit: String,
-            dv: Number,
-            percent: Number,
-          },
-        ],
-      },
-    ],
+    ingredients: [IngredientSchema],
     instructions: { type: String, default: '' },
     url: { type: String },
     image: { type: String },
     servings: { type: Number, default: 1, min: 1 },
     totalCalories: { type: Number },
-    totalNutrients: [
-      {
-        key: String,
-        label: String,
-        value: Number,
-        unit: String,
-        dv: Number,
-        percent: Number,
-      },
-    ],
+    totalNutrients: [NutrientSchema],
   },
   { timestamps: true }
 );

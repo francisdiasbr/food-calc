@@ -1,13 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
+import { Nutrient, NutrientSchema } from './shared.js';
 
 export interface IDailyMeal extends Document {
   date: string;
@@ -27,16 +19,7 @@ const DailyMealSchema = new Schema<IDailyMeal>(
     food: { type: String, required: true },
     quantity: { type: String, required: true },
     source: { type: String },
-    nutrients: [
-      {
-        key: String,
-        label: String,
-        value: Number,
-        unit: String,
-        dv: Number,
-        percent: Number,
-      },
-    ],
+    nutrients: [NutrientSchema],
   },
   { timestamps: true }
 );

@@ -238,21 +238,24 @@ Nada foi alterado ainda — aguardando aprovação.
 
 ## Fase 2 — Dados: fonte única por conceito
 
-- [ ] **Chaves:** três convenções de `foodKey`/`quantityKey` (com e sem underscore). Bug: `/propagate`
+- [x] (parcial — `utils/keys.ts` cobre refeições e o `/propagate`; os favoritos gravados sem underscore pelo POST continuam como estão, unificar exige migração do banco) **Chaves:** três convenções de `foodKey`/`quantityKey` (com e sem underscore). Bug: `/propagate`
       (`favorites.ts:289, 322`) não casa nomes com mais de uma palavra. Criar `utils/keys.ts`
       (risco médio — dados existentes)
-- [ ] **Nutrient/Ingredient no backend:** shape declarado 16 vezes (7 sub-schemas + 9 interfaces).
+- [x] **Nutrient/Ingredient no backend:** shape declarado 16 vezes (7 sub-schemas + 9 interfaces).
       Um `models/shared.ts` (~110 linhas)
-- [ ] **Parser de quantidade:** 3 no backend (`parseGrams`, `parseQuantityGrams`, `parseAmount`) → 1 em `utils/`
-- [ ] **Tratamento de erro:** 39 blocos `try/catch → 500` → `asyncHandler` + middleware (~120 linhas)
-- [ ] **`/propagate`:** bloco de receitas e de refeições idênticos (`favorites.ts:270-332`) e script gêmeo
+- [x] **Parser de quantidade:** 3 no backend (`parseGrams`, `parseQuantityGrams`, `parseAmount`) → 1 em `utils/`
+- [x] **Tratamento de erro:** 39 blocos `try/catch → 500` → `asyncHandler` + middleware (~120 linhas)
+- [x] **`/propagate`:** bloco de receitas e de refeições idênticos (`favorites.ts:270-332`) e script gêmeo
       (`propagateFavorites.ts`). Um helper compartilhado; escapar o nome no regex; `bulkWrite` no diário
-- [ ] **Front — utils ignorados:** `boldKeys`/`indentKeys`/`NUTRIENT_ORDER` em `FavoritesList:93-95`;
+- [x] **Front — utils ignorados:** `boldKeys`/`indentKeys`/`NUTRIENT_ORDER` em `FavoritesList:93-95`;
       `MACRO_KEYS`/`VITAMIN_KEYS`/`MINERAL_KEYS` em 3 arquivos de constantes; `perServing` em 2 lugares;
       normalizador de acentos em 2 (busca de Meal/Recipe é sensível a acento) (~70 linhas)
-- [ ] **Datas:** helpers copiados em Home, DailyTracker, Purchases, StockList → `utils/date.ts` (~35 linhas)
-- [ ] **Tipos:** `Recipe`, `DailyMealEntry`, `DaySummary` locais às páginas; `foodSuggestions.ts` redeclara
+- [x] **Datas:** helpers copiados em Home, DailyTracker, Purchases, StockList → `utils/date.ts` (~35 linhas)
+- [x] **Tipos:** `Recipe`, `DailyMealEntry`, `DaySummary` locais às páginas; `foodSuggestions.ts` redeclara
       `SavedMeal`/`SavedRecipe` → tudo em `types.ts`
+
+Nota: `MINERAL_KEYS` do Histórico passou a usar as cores do Planner (as antigas repetiam ciano em sódio e zinco).
+O `handle()` cobriu 31 handlers; `credits.ts`, `calories.ts` e os catches especiais de `receipts.ts` ficaram como estavam.
 
 ## Fase 3 — Dados: fluxo e carga
 

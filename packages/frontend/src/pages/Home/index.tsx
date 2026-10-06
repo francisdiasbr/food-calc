@@ -5,7 +5,9 @@ import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 import NutrientRing from './NutrientRing';
 import * as S from './styles';
-import { CALORIES_COLOR, MACRO_KEYS, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
+import { CALORIES_COLOR, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
+import { MACRO_KEYS } from '../../constants/chartNutrients';
+import { shiftDays, todayISO } from '../../utils/date';
 import { ADEQUACY_LEVELS } from '../../utils/adequacy';
 
 interface DaySummary {
@@ -25,17 +27,8 @@ interface NutrientPercent {
 // "Vitamina B5 (Ác. Pantotênico)" -> "Vitamina B5", para caber no card
 const shortenLabel = (label: string) => label.replace(/\s*\(.*\)\s*$/, '');
 
-const todayISO = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
 // Data de N dias atrás, incluindo hoje (N=7 -> hoje e os 6 anteriores)
-const daysAgoISO = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - (n - 1));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const daysAgoISO = (n: number) => shiftDays(todayISO(), -(n - 1));
 
 const formatBR = (iso: string) => iso.split('-').reverse().join('/');
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import * as S from './styles';
 import { api } from '../../utils/api';
+import { monthKey, todayISO } from '../../utils/date';
 
 
 interface ReceiptProduct {
@@ -123,11 +124,6 @@ function formatBRL(value: number): string {
 function formatQty(quantity: number, unit: string): string {
   const n = unit === 'KG' ? quantity.toFixed(3) : String(quantity);
   return `${n} ${unit}`;
-}
-
-function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<string, CreditBalance> {
@@ -280,7 +276,7 @@ function buildMonthlyExpenses(receipts: Receipt[]): MonthPoint[] {
 
   receipts.forEach(r => {
     const d = new Date(r.issuedAt);
-    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const month = monthKey(d);
     const entry = byMonth.get(month) ?? { total: 0, count: 0 };
     byMonth.set(month, { total: entry.total + r.total, count: entry.count + 1 });
   });
@@ -392,12 +388,12 @@ function Purchases() {
   useEffect(() => {
     if (loading) return;
     const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonth = monthKey(now);
     const pastMonths = new Set<string>();
     [...receipts, ...credits].forEach(item => {
       const dateStr = 'issuedAt' in item ? item.issuedAt : item.date;
       const d = new Date(dateStr);
-      const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const m = monthKey(d);
       if (m < currentMonth) pastMonths.add(m);
     });
     setCollapsedMonths(pastMonths);
@@ -597,7 +593,7 @@ function Purchases() {
 
   const eventsByMonth = allEvents.reduce<Record<string, TimelineEvent[]>>((acc, e) => {
     const d = new Date(e.date);
-    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const month = monthKey(d);
     acc[month] = [...(acc[month] || []), e];
     return acc;
   }, {});

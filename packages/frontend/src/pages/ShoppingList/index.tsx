@@ -3,6 +3,7 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { CATEGORIES } from './constants';
 import { api } from '../../utils/api';
+import { normalizeText as normalize } from '../../utils/text';
 import { FavoriteEntry } from '../../types';
 
 
@@ -13,10 +14,6 @@ interface ShoppingItem {
   category: string;
   checked: boolean;
   createdAt: string;
-}
-
-function normalize(s: string) {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
 function findCategory(name: string, favMap: Map<string, string>): string {

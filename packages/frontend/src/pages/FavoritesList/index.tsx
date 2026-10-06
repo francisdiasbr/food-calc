@@ -8,6 +8,8 @@ import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, GRADE_ORDER } from './constants';
 import { api } from '../../utils/api';
+import { normalizeText } from '../../utils/text';
+import { BOLD_KEYS, INDENT_KEYS, NUTRIENT_ORDER } from '../../utils/nutrients';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
 
@@ -90,9 +92,6 @@ function NutritionLabel({ food, quantity, calories, nutrients, composition, onEd
   );
 }
 
-const boldKeys = new Set(['protein', 'carbs', 'fat', 'sodium']);
-const indentKeys = new Set(['saturatedFat', 'transFat', 'monoFat', 'polyFat', 'omega3', 'netCarbs', 'fiber', 'sugar', 'addedSugar', 'sugarAlcohol', 'folateFood', 'folicAcid']);
-const NUTRIENT_ORDER = new Map(NUTRIENT_DEFS.map((d, i) => [d.key, i]));
 
 function NutritionEditor({ fav, onSave, onCancel }: {
   fav: FavoriteEntry;
@@ -196,8 +195,8 @@ function NutritionEditor({ fav, onSave, onCancel }: {
         <NL.ThinDivider />
 
         {visibleNutrients.map(def => {
-          const isBold = boldKeys.has(def.key);
-          const isIndent = indentKeys.has(def.key);
+          const isBold = BOLD_KEYS.has(def.key);
+          const isIndent = INDENT_KEYS.has(def.key);
           const isFirstMicro = def.key === 'vitaminA';
           return (
             <div key={def.key}>
@@ -928,9 +927,8 @@ function FavoritesList({ favorites, loading, error, setFavorites }: FavoritesLis
     ...Array.from(grouped.keys()).filter(cat => cat !== 'Refeições'),
   ])).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
-  const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const filterTerm = normalize(tableFilter.trim());
-  const filteredItems = filterTerm ? listable.filter(f => normalize(f.food).includes(filterTerm)) : listable;
+  const filterTerm = normalizeText(tableFilter);
+  const filteredItems = filterTerm ? listable.filter(f => normalizeText(f.food).includes(filterTerm)) : listable;
 
   // Sem grupo escolhido, a lista abre nos últimos alimentos inseridos — antes
   // caía na maior categoria (Industrializado), que não mostra nada de novo.

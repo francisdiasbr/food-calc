@@ -1,24 +1,9 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
-
-interface MealIngredient {
-  food: string;
-  quantity: string;
-  calories?: number;
-  nutrients?: Nutrient[];
-}
+import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
 
 export interface IMeal extends Document {
   name: string;
-  ingredients: MealIngredient[];
+  ingredients: Ingredient[];
   totalCalories?: number;
   totalNutrients?: Nutrient[];
   createdAt: Date;
@@ -28,34 +13,9 @@ export interface IMeal extends Document {
 const MealSchema = new Schema<IMeal>(
   {
     name: { type: String, required: true },
-    ingredients: [
-      {
-        food: { type: String, required: true },
-        quantity: { type: String, required: true },
-        calories: { type: Number },
-        nutrients: [
-          {
-            key: String,
-            label: String,
-            value: Number,
-            unit: String,
-            dv: Number,
-            percent: Number,
-          },
-        ],
-      },
-    ],
+    ingredients: [IngredientSchema],
     totalCalories: { type: Number },
-    totalNutrients: [
-      {
-        key: String,
-        label: String,
-        value: Number,
-        unit: String,
-        dv: Number,
-        percent: Number,
-      },
-    ],
+    totalNutrients: [NutrientSchema],
   },
   { timestamps: true }
 );

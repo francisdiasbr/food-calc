@@ -6,6 +6,9 @@ import mongoose from 'mongoose';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { DailyMeal } from '../models/DailyMeal.js';
 import { Recipe } from '../models/Recipe.js';
+import type { Nutrient } from '../models/shared.js';
+import { parseAmount } from '../utils/quantity.js';
+import { parseServings } from '../utils/servings.js';
 
 /**
  * Propaga os favoritos corrigidos pela auditoria USDA para o histórico, que guarda
@@ -32,10 +35,6 @@ const CATEGORIES = [
 ];
 const APPLY = process.argv.includes('--apply');
 
-interface Nutrient {
-  key: string; label: string; value: number; unit: string; dv: number; percent: number;
-}
-
 /**
  * Peso real da porção para alimentos cuja string de quantidade não traz grama nem ml.
  * Compartilhado com `matchUsda.ts` e `auditFoods.ts`.
@@ -50,37 +49,6 @@ export const GRAMS_BY_FOOD: Record<string, number> = {
 /** Resolve a quantidade de um alimento, caindo no peso conhecido quando a string não diz */
 export function resolveAmount(food: string, quantity: string): number | null {
   return GRAMS_BY_FOOD[food] ?? parseAmount(quantity);
-}
-
-/** Gramas/ml de uma string de quantidade: "1 unidade (43g)", "250 ml", "100 gram (100g)", "600" */
-export function parseAmount(quantity: string): number | null {
-  const q = quantity.trim();
-  // "(43g)" / "(100 ml)" — o valor entre parênteses é o peso real da porção
-  const paren = q.match(/\((\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)/i);
-  if (paren) return num(paren[1]);
-
-  const kg = q.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
-  if (kg) return num(kg[1]) * 1000;
-
-  const g = q.match(/(\d+(?:[.,]\d+)?)\s*g(?:ram[s]?)?\b/i);
-  if (g) return num(g[1]);
-
-  const ml = q.match(/(\d+(?:[.,]\d+)?)\s*ml\b/i);
-  if (ml) return num(ml[1]);
-
-  // número solto: mesma unidade do favorito
-  const bare = q.match(/^(\d+(?:[.,]\d+)?)$/);
-  return bare ? num(bare[1]) : null;
-}
-
-/** Número de porções de uma entrada de receita no diário: "1 porção", "0,5", "2 porções" */
-function parseServings(quantity: string): number {
-  const m = quantity.trim().match(/^(\d+(?:[.,]\d+)?)/);
-  return m ? num(m[1]) : 1;
-}
-
-function num(s: string): number {
-  return parseFloat(s.replace(',', '.'));
 }
 
 function scale(nutrients: Nutrient[], factor: number): Nutrient[] {

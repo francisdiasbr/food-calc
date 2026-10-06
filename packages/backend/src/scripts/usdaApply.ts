@@ -16,9 +16,8 @@ import type { UsdaFood } from './usdaFetch.js';
  */
 export type ApplyMode = 'fill' | 'micros' | 'replace';
 
-export interface Nutrient {
-  key: string; label: string; value: number; unit: string; dv: number; percent: number;
-}
+export type { Nutrient } from '../models/shared.js';
+import type { Nutrient } from '../models/shared.js';
 
 /**
  * Em 'fill'/'micros' o rótulo manda nos carboidratos: puxar `sugar` de um análogo genérico

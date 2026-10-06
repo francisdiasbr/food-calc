@@ -1,13 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
-interface Nutrient {
-  key: string;
-  label: string;
-  value: number;
-  unit: string;
-  dv: number;
-  percent: number;
-}
+import { Nutrient, NutrientSchema } from './shared.js';
 
 export interface INutritionCache extends Document {
   foodKey: string;
@@ -31,16 +23,7 @@ const NutritionCacheSchema = new Schema<INutritionCache>(
     quantity: { type: String, required: true },
     source: { type: String },
     brand: { type: String },
-    nutrients: [
-      {
-        key: String,
-        label: String,
-        value: Number,
-        unit: String,
-        dv: Number,
-        percent: Number,
-      },
-    ],
+    nutrients: [NutrientSchema],
   },
   { timestamps: true }
 );
