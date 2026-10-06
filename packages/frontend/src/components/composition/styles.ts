@@ -1,9 +1,20 @@
 import styled from 'styled-components';
-import * as ui from '../../components/ui';
+import * as ui from '../ui';
+
+// Estilos da tela de composição (lista de cartões + modal com ingredientes),
+// usada por Refeições e Receitas.
 
 export const Container = ui.PageContainer;
+export const ModalTitle = ui.PanelTitle;
+export const EditButton = ui.EditButton;
+export const DeleteButton = ui.DeleteButton;
+export const ChevronIcon = ui.ChevronIcon;
+export const EmptyText = ui.EmptyText;
+export const ErrorText = ui.ErrorText;
+export const CalorieBadge = ui.CalorieBadge;
+export const NutritionCardBody = ui.NutritionCardBody;
 
-export const NewMealButton = styled.button`
+export const NewButton = styled.button`
   align-self: flex-start;
   background: var(--primary);
   border: none;
@@ -22,14 +33,13 @@ export const NewMealButton = styled.button`
 `;
 
 export const ModalOverlay = styled.div`
-  align-items: flex-start;
+  align-items: center;
   background: rgba(15, 23, 42, 0.5);
   bottom: 0;
   display: flex;
   justify-content: center;
   left: 0;
-  overflow-y: auto;
-  padding: 40px 16px;
+  padding: 24px 16px;
   position: fixed;
   right: 0;
   top: 0;
@@ -37,11 +47,12 @@ export const ModalOverlay = styled.div`
 `;
 
 export const ModalBox = styled.div`
-  background: #FDFAF8;
+  background: var(--surface);
   border-radius: 20px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
+  max-height: calc(100vh - 48px);
   max-width: 560px;
   padding: 0;
   width: 100%;
@@ -54,8 +65,6 @@ export const ModalHeader = styled.div`
   justify-content: space-between;
   padding: 20px 24px;
 `;
-
-export const ModalTitle = ui.PanelTitle;
 
 export const ModalClose = styled.button`
   background: none;
@@ -76,9 +85,9 @@ export const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-y: auto;
   padding: 24px;
 `;
-
 
 export const FormGroup = styled.div`
   display: flex;
@@ -93,8 +102,8 @@ export const FormGroup = styled.div`
     text-transform: uppercase;
   }
 
-  input {
-    background: #FDFAF8;
+  input, textarea {
+    background: var(--surface);
     border: 1px solid var(--border-strong);
     border-radius: 12px;
     font-family: inherit;
@@ -106,6 +115,11 @@ export const FormGroup = styled.div`
       border-color: var(--primary);
       outline: none;
     }
+  }
+
+  textarea {
+    min-height: 120px;
+    resize: vertical;
   }
 `;
 
@@ -147,23 +161,24 @@ export const SelectedItemQty = styled.span`
 `;
 
 export const AutocompleteWrapper = styled.div`
-  flex: 2;
   position: relative;
+  width: 100%;
 
   input {
+    box-sizing: border-box;
     width: 100%;
   }
 `;
 
 export const Dropdown = styled.ul`
-  background: #FDFAF8;
-  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   left: 0;
   list-style: none;
   margin: 4px 0 0;
-  max-height: 240px;
+  max-height: 280px;
   overflow-y: auto;
   padding: 4px 0;
   position: absolute;
@@ -177,6 +192,7 @@ export const DropdownItem = styled.li`
   cursor: pointer;
   display: flex;
   font-size: 0.85rem;
+  gap: 10px;
   justify-content: space-between;
   padding: 8px 14px;
   transition: background 0.15s;
@@ -184,39 +200,25 @@ export const DropdownItem = styled.li`
   &:hover {
     background: #d6f5e8;
   }
-
-  span:first-child {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  span:last-child {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
 `;
 
-export const DropdownItemMeta = styled.div`
-  align-items: center;
+export const DropdownItemMeta = styled.span`
+  color: var(--text-muted);
   display: flex;
+  flex-shrink: 0;
+  font-size: 0.8rem;
   gap: 8px;
-
-  span {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
 `;
 
 export const DropdownEmpty = styled.li`
   color: var(--text-faint);
   font-size: 0.85rem;
-  padding: 10px 14px;
-  text-align: center;
+  padding: 8px 14px;
 `;
 
 export const RemoveButton = styled.button`
   background: none;
-  border: 1px solid #e0c8c0;
+  border: 1px solid #fecaca;
   border-radius: 10px;
   color: var(--danger);
   cursor: pointer;
@@ -229,7 +231,6 @@ export const RemoveButton = styled.button`
     background: #fef2f2;
   }
 `;
-
 
 export const SubmitButton = styled.button`
   align-self: flex-start;
@@ -254,7 +255,7 @@ export const SubmitButton = styled.button`
   }
 `;
 
-export const MealCard = styled.div`
+export const Card = styled.div`
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -262,7 +263,7 @@ export const MealCard = styled.div`
   overflow: hidden;
 `;
 
-export const MealHeader = styled.div`
+export const CardHeader = styled.div`
   align-items: center;
   cursor: pointer;
   display: flex;
@@ -275,23 +276,17 @@ export const MealHeader = styled.div`
   }
 `;
 
-export const MealName = styled.span`
+export const CardName = styled.span`
   color: var(--text);
   flex: 1;
   font-size: 1rem;
   font-weight: 600;
 `;
 
-export const MealMeta = styled.span`
+export const CardMeta = styled.span`
   color: var(--text-muted);
   font-size: 0.8rem;
 `;
-
-export const EditButton = ui.EditButton;
-
-export const DeleteButton = ui.DeleteButton;
-
-export const ChevronIcon = ui.ChevronIcon;
 
 export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
   border-top: ${props => props.$expanded ? '1px solid var(--border)' : 'none'};
@@ -301,7 +296,7 @@ export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
   transition: max-height 0.3s ease, opacity 0.2s ease;
 `;
 
-export const MealDetails = styled.div`
+export const CardDetails = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -325,15 +320,13 @@ export const IngredientList = styled.ul`
   gap: 4px;
   list-style: none;
   margin: 0;
+  margin-top: 8px;
   padding: 0;
 `;
 
 export const IngredientItem = styled.li`
-  align-items: center;
   color: var(--text);
-  display: flex;
   font-size: 0.9rem;
-  gap: 8px;
 
   span {
     color: var(--text-muted);
@@ -347,21 +340,14 @@ export const IngredientCalorieBadge = styled.span`
   border-radius: 20px;
   color: #065f46;
   font-size: 0.7rem;
-  font-style: normal !important;
   font-weight: 600;
-  margin-left: 4px;
-  padding: 1px 8px;
+  padding: 2px 8px;
   white-space: nowrap;
 `;
 
-export const EmptyText = ui.EmptyText;
-
-export const ErrorText = ui.ErrorText;
-
-
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
-  background: ${props => props.$highlight ? '#f0f7f0' : '#ffffff'};
-  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid var(--border)'};
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   margin: 6px 0 12px;
   overflow: hidden;
@@ -371,6 +357,7 @@ export const NutritionCardHeader = styled.div`
   align-items: center;
   background: #f8f9fa;
   display: flex;
+  gap: 10px;
   justify-content: space-between;
   padding: 10px 14px;
 `;
@@ -380,12 +367,6 @@ export const NutritionCardTitle = styled.span`
   font-size: 0.85rem;
   font-weight: 600;
 `;
-
-export const NutritionCardCalories = ui.CalorieBadge;
-
-export const NutritionCardBody = ui.NutritionCardBody;
-
-export const MealCalorieBadge = ui.CalorieBadge;
 
 export const Toast = styled.div<{ $visible?: boolean }>`
   background: #f0fdf4;

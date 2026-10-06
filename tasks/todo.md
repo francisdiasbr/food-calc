@@ -290,13 +290,16 @@ Verificação: capturas das 11 páginas (desktop e celular) idênticas pixel a p
 
 ## Fase 5 — UI: componentes compostos
 
-- [ ] **MealForm + RecipeForm = uma tela:** 28 de 44 styled idênticos, 272 de 350 linhas de JSX iguais →
+- [x] (feito em `components/composition`: `useComposition`, `CompositionModal`, `IngredientPicker`, `CompositionCard`, `NutritionTotalCard`; o modal de Refeições adotou o visual do de Receitas) **MealForm + RecipeForm = uma tela:** 28 de 44 styled idênticos, 272 de 350 linhas de JSX iguais →
       `FoodCompositionForm` + `CompositionCard` com slots para os extras de receita (~610 linhas)
-- [ ] `FoodAutocomplete` promovido a `components/` (Meal e Recipe refazem inline) + `CategoryPicker`
+- [ ] (não feito — os três dropdowns têm marcação e dados diferentes; ganho pequeno para o risco) `FoodAutocomplete` promovido a `components/` (Meal e Recipe refazem inline) + `CategoryPicker`
       (StockList, RecipeForm, FavoritesList) (~250 linhas)
-- [ ] `InlineEdit` e `EditableQty`: 5 edições inline em FavoritesList (41 `useState`), 2 em StockList,
+- [ ] (não feito — mexe na ordem de blur/submit das edições de favoritos, que só dá para validar gravando no banco) `InlineEdit` e `EditableQty`: 5 edições inline em FavoritesList (41 `useState`), 2 em StockList,
       toggle do `QtySelect` 4 vezes (~200 linhas)
-- [ ] `ImageUploadButton` (2 em FavoritesList, 1 em RecipeForm); cromo de gráfico DailyTracker/HistoryChart
+- [ ] (não feito) `ImageUploadButton` (2 em FavoritesList, 1 em RecipeForm); cromo de gráfico DailyTracker/HistoryChart
+
+Também entraram aqui `hooks/useToast.ts` e `hooks/useBodyScrollLock.ts` (vindos da Fase 3).
+Verificação: fluxo de modal de receita e de refeição exercitado no navegador (buscar sem acento, adicionar, remover, fechar) sem nenhuma escrita; lista de receitas igual à linha de base a menos de antialiasing de texto.
 
 ## Fase 6 — UI: arquivos grandes
 
