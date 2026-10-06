@@ -408,3 +408,13 @@ favorito (renomear, marca, limpar marca, quantidade incompatível, troca 100g→
 e tradução preservadas, outra quantidade, conflito 409), despensa (criar, editar nome), lista (criar, quantidade,
 Escape), compras (nota manual, crédito). Nenhuma escrita fora dos registros de teste; nenhum sobrou.
 
+## PWA offline (2026-10-06)
+
+- [x] Cache de leitura em IndexedDB (`offline/kv.ts`) para favoritos, refeições, receitas, perfil, diário e categorias
+- [x] Fila local para criar, editar quantidade e remover lançamentos do diário (`offline/index.ts`), reenviada ao voltar a rede com o app aberto
+- [x] Indicador "Sem conexão · N pendentes" na barra e marca "pendente" no Planner; recarga do diário ao esvaziar a fila
+- Fora de escopo, por decisão: cadastro de alimento e busca Edamam offline; mover lançamentos entre células (bulk) continua só online
+- Verificação: no preview de produção (service worker ativo), com a rede desligada pelo Playwright: 2 lançamentos offline,
+  remoção de um pendente, reload offline com app e dados do cache, religar → 1 lançamento no servidor e badge some;
+  remoção offline de item já salvo sincronizada. Registros de teste apagados no fim.
+

@@ -5,6 +5,7 @@ import App from './components/App';
 import { DvProvider } from './dv/DvContext';
 import { FavoritesProvider } from './favorites/FavoritesContext';
 import { GlobalStyle } from './styles/global';
+import { initOffline } from './offline';
 
 // Em dev, nenhum service worker deve controlar a origem: um SW de build antigo
 // serviria assets em cache e esconderia componentes novos. Em produção o SW
@@ -17,6 +18,8 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
   }
 }
+
+initOffline();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

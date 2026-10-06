@@ -12,6 +12,8 @@ import { useFoodSuggestions } from '../../hooks/useFoodSuggestions';
 import { DailyMealEntry, SuggestionItem } from '../../types';
 import FoodAutocomplete from './FoodAutocomplete';
 import { DayChart } from './DayChart';
+import { useOffline } from '../../hooks/useOffline';
+import { isLocalId } from '../../offline';
 
 function formatDateLabel(dateStr: string): string {
   const today = todayISO();
@@ -60,6 +62,7 @@ function DailyTracker() {
   const draggedRef = useRef<DailyMealEntry[]>([]);
 
   const suggestions = useFoodSuggestions();
+  const { pending } = useOffline();
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [qtyError, setQtyError] = useState<string | null>(null);
 
@@ -82,6 +85,16 @@ function DailyTracker() {
     };
     fetchEntries();
   }, [weekStart, weekEnd]);
+
+  // Fila esvaziada: os lançamentos provisórios viraram registros do servidor — recarrega
+  const hadPending = useRef(false);
+  useEffect(() => {
+    if (pending > 0) hadPending.current = true;
+    else if (hadPending.current) {
+      hadPending.current = false;
+      api.get<DailyMealEntry[]>(`/api/daily-meals?from=${weekStart}&to=${weekEnd}`).then(setEntries).catch(() => {});
+    }
+  }, [pending, weekStart, weekEnd]);
 
   const handleSelect = async (date: string, period: Period, item: SuggestionItem) => {
     setActiveCell(null);
@@ -335,6 +348,7 @@ function DailyTracker() {
                   <S.EntryCard key={entry._id}>
                     <S.EntryHeader onClick={() => toggleExpand(entry._id)}>
                       <S.EntryName>{entry.food}</S.EntryName>
+                      {isLocalId(entry._id) && <S.TypeBadge title="Guardado no aparelho; será enviado quando a conexão voltar">pendente</S.TypeBadge>}
                       {editingQtyId === entry._id ? (
                         <S.EntryQtyForm onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.preventDefault()}>
                           <QtySelect
@@ -441,7 +455,7 @@ function DailyTracker() {
                           title={`${entry.food} — ${entry.quantity}\nClique para selecionar, arraste para copiar, Shift+arraste para mover`}
                         >
                           <S.GridEntryRow>
-                            <S.GridEntryName>{entry.food}</S.GridEntryName>
+                            <S.GridEntryName>{isLocalId(entry._id) && '⏳ '}{entry.food}</S.GridEntryName>
                             <S.GridEntryRemove
                               onClick={(e) => { e.stopPropagation(); handleRemove(entry._id); }}
                               title="Remover"

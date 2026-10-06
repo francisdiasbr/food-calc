@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-
 import Home from '../../pages/Home/index';
 import * as S from './styles';
 import { TABS } from './constants';
+import { useOffline } from '../../hooks/useOffline';
 
 // Cada página vira um chunk próprio; só a Home entra no bundle inicial.
 const Profile = lazy(() => import('../../pages/Profile/index'));
@@ -20,6 +21,7 @@ function App() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { offline, pending } = useOffline();
   const handleNav = (path: string) => {
     navigate(path);
     setMobileMenuOpen(false);
@@ -40,6 +42,11 @@ function App() {
               <span />
               <span />
             </S.HamburgerButton>
+            {(offline || pending > 0) && (
+              <S.OfflineBadge $offline={offline} title={offline ? 'Sem conexão: os lançamentos ficam guardados no aparelho' : 'Enviando lançamentos pendentes'}>
+                {offline ? 'Sem conexão' : 'Sincronizando'}{pending > 0 && ` · ${pending} pendente${pending > 1 ? 's' : ''}`}
+              </S.OfflineBadge>
+            )}
           </S.TitleRow>
           <S.TabBar>
             {TABS.map(({ path, label }) => (

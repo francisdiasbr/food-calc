@@ -144,3 +144,13 @@ export const ContentArea = styled.main`
     padding: 24px 20px 40px;
   }
 `;
+
+export const OfflineBadge = styled.span<{ $offline: boolean }>`
+  background: ${props => props.$offline ? '#fef3c7' : 'var(--surface-alt)'};
+  border-radius: 20px;
+  color: ${props => props.$offline ? '#92400e' : 'var(--text-muted)'};
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  white-space: nowrap;
+`;
