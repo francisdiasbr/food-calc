@@ -278,13 +278,15 @@ Nota: `foodSuggestions.ts` (autocomplete do Planner) ainda busca `/api/favorites
 
 ## Fase 4 — UI: base
 
-- [ ] Estilos mortos (~250 linhas): Purchases `Compare*`/`PPU*`, DailyTracker `History*`/`EntryQty*`,
+- [x] Estilos mortos (~250 linhas): Purchases `Compare*`/`PPU*`, DailyTracker `History*`/`EntryQty*`,
       FavoritesList `ExpandedRow`/`FoodImageCircle`/`EditIcon`, App `TitleEmoji`
-- [ ] `styles/tokens.ts`: 1.239 hex literais, 198 distintos (`#c05470` ×135 em 17 arquivos), 21 raios,
+- [x] (feito como variáveis CSS em `styles/global.ts`, 423 ocorrências) `styles/tokens.ts`: 1.239 hex literais, 198 distintos (`#c05470` ×135 em 17 arquivos), 21 raios,
       29 font-sizes. Pré-requisito das próximas
-- [ ] Primitivos em `components/ui`: `PageContainer` (×6), `SectionTitle` (×5), `StatusText`
+- [x] (15 primitivos, só cópias byte a byte) Primitivos em `components/ui`: `PageContainer` (×6), `SectionTitle` (×5), `StatusText`
       (ErrorText ×6, Empty ×15), `Badge` (×20), `Chevron` (×10), `Toast` (×4) (~350 linhas)
-- [ ] Controles: `Button` (12 primários + 8 ícone), `Input` (23), `Field` (~400 linhas)
+- [ ] (não feito — os 12 botões e 14 inputs divergem em raio, padding e fonte; unificar é redesenho visual e precisa de decisão) Controles: `Button` (12 primários + 8 ícone), `Input` (23), `Field` (~400 linhas)
+
+Verificação: capturas das 11 páginas (desktop e celular) idênticas pixel a pixel antes e depois.
 
 ## Fase 5 — UI: componentes compostos
 

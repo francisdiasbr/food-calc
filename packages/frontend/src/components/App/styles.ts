@@ -1,15 +1,14 @@
 import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
 
-const PRIMARY = '#C05470';
-const PRIMARY_DARK = '#A84560';
+const PRIMARY = 'var(--primary)';
 
 // Em telas largas o conteúdo para de esticar e centraliza — linhas muito longas
 // (tabelas, listas, gráficos) ficam ilegíveis quando ocupam 2000px de largura.
 const CONTENT_MAX_WIDTH = '1440px';
 
 export const AppContainer = styled.div`
-  background: #F0ECF8;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -44,32 +43,6 @@ export const TitleRow = styled.div`
   align-items: center;
   display: flex;
   justify-content: space-between;
-`;
-
-export const Title = styled.h1`
-  color: ${PRIMARY_DARK};
-  font-family: "SF Pro Text", system-ui, sans-serif;
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  margin: 0;
-  text-transform: lowercase;
-  white-space: nowrap;
-  display: none;
-
-  ${up(bp.xl)} {
-    display: block;
-  }
-`;
-
-export const TitleEmoji = styled.span`
-  cursor: pointer;
-  font-size: 1.4rem;
-  line-height: 1;
-
-  ${up(bp.xl)} {
-    display: none;
-  }
 `;
 
 export const HamburgerButton = styled.button`
@@ -140,7 +113,7 @@ export const MobileMenu = styled.div<{ $open: boolean }>`
 export const MobileTab = styled.button<{ $active?: boolean }>`
   background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
   border: none;
-  border-bottom: 1px solid #EDE7F5;
+  border-bottom: 1px solid var(--surface-alt);
   color: ${props => props.$active ? PRIMARY : '#475569'};
   cursor: pointer;
   font-family: inherit;
@@ -156,7 +129,7 @@ export const MobileTab = styled.button<{ $active?: boolean }>`
   }
 
   &:hover {
-    background: #EDE7F5;
+    background: var(--surface-alt);
     color: ${props => props.$active ? PRIMARY : '#334155'};
   }
 `;

@@ -1,15 +1,11 @@
 import styled from 'styled-components';
+import * as ui from '../../components/ui';
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-`;
+export const Container = ui.PageContainer;
 
 export const NewMealButton = styled.button`
   align-self: flex-start;
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 24px;
   color: white;
@@ -53,23 +49,18 @@ export const ModalBox = styled.div`
 
 export const ModalHeader = styled.div`
   align-items: center;
-  border-bottom: 1px solid #E0D8EC;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   padding: 20px 24px;
 `;
 
-export const ModalTitle = styled.h3`
-  color: #1e293b;
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const ModalTitle = ui.PanelTitle;
 
 export const ModalClose = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 1.4rem;
   line-height: 1;
@@ -77,7 +68,7 @@ export const ModalClose = styled.button`
   transition: color 0.2s;
 
   &:hover {
-    color: #ef4444;
+    color: var(--danger);
   }
 `;
 
@@ -104,7 +95,7 @@ export const FormGroup = styled.div`
 
   input {
     background: #FDFAF8;
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 12px;
     font-family: inherit;
     font-size: 0.9rem;
@@ -112,7 +103,7 @@ export const FormGroup = styled.div`
     transition: border-color 0.2s;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
@@ -121,7 +112,7 @@ export const FormGroup = styled.div`
 export const SelectedItem = styled.div`
   align-items: center;
   background: #EDE8DF;
-  border: 1px solid #E0D8EC;
+  border: 1px solid var(--border);
   border-radius: 12px;
   display: flex;
   gap: 8px;
@@ -138,33 +129,20 @@ export const SelectedItemInfo = styled.div`
 `;
 
 export const SelectedItemName = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.9rem;
   font-weight: 500;
 `;
 
 export const SelectedItemQty = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.8rem;
   font-style: italic;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
     text-decoration: underline;
-  }
-`;
-
-export const EditQtyInput = styled.input`
-  border: 1px solid #C05470;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 0.8rem;
-  padding: 2px 6px;
-  width: 80px;
-
-  &:focus {
-    outline: none;
   }
 `;
 
@@ -179,7 +157,7 @@ export const AutocompleteWrapper = styled.div`
 
 export const Dropdown = styled.ul`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   left: 0;
@@ -208,12 +186,12 @@ export const DropdownItem = styled.li`
   }
 
   span:first-child {
-    color: #1e293b;
+    color: var(--text);
     font-weight: 500;
   }
 
   span:last-child {
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 0.8rem;
   }
 `;
@@ -224,13 +202,13 @@ export const DropdownItemMeta = styled.div`
   gap: 8px;
 
   span {
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 0.8rem;
   }
 `;
 
 export const DropdownEmpty = styled.li`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.85rem;
   padding: 10px 14px;
   text-align: center;
@@ -240,7 +218,7 @@ export const RemoveButton = styled.button`
   background: none;
   border: 1px solid #e0c8c0;
   border-radius: 10px;
-  color: #ef4444;
+  color: var(--danger);
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
@@ -255,7 +233,7 @@ export const RemoveButton = styled.button`
 
 export const SubmitButton = styled.button`
   align-self: flex-start;
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 24px;
   color: white;
@@ -277,8 +255,8 @@ export const SubmitButton = styled.button`
 `;
 
 export const MealCard = styled.div`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   overflow: hidden;
@@ -298,55 +276,25 @@ export const MealHeader = styled.div`
 `;
 
 export const MealName = styled.span`
-  color: #1e293b;
+  color: var(--text);
   flex: 1;
   font-size: 1rem;
   font-weight: 600;
 `;
 
 export const MealMeta = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.8rem;
 `;
 
-export const EditButton = styled.button`
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 0.9rem;
-  padding: 2px 4px;
-  transition: color 0.2s;
+export const EditButton = ui.EditButton;
 
-  &:hover {
-    color: #C05470;
-  }
-`;
+export const DeleteButton = ui.DeleteButton;
 
-export const DeleteButton = styled.button`
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 0.85rem;
-  padding: 2px 4px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: #ef4444;
-  }
-`;
-
-export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
-  color: #94a3b8;
-  display: inline-block;
-  font-size: 0.7rem;
-  transition: transform 0.25s ease;
-  transform: rotate(${props => props.$expanded ? '180deg' : '0deg'});
-`;
+export const ChevronIcon = ui.ChevronIcon;
 
 export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
-  border-top: ${props => props.$expanded ? '1px solid #E0D8EC' : 'none'};
+  border-top: ${props => props.$expanded ? '1px solid var(--border)' : 'none'};
   max-height: ${props => props.$expanded ? '2000px' : '0'};
   opacity: ${props => props.$expanded ? 1 : 0};
   overflow: hidden;
@@ -361,7 +309,7 @@ export const MealDetails = styled.div`
 `;
 
 export const SectionTitle = styled.h4`
-  border-bottom: 1px solid #E0D8EC;
+  border-bottom: 1px solid var(--border);
   color: #5a5750;
   font-size: 0.75rem;
   font-weight: 600;
@@ -382,13 +330,13 @@ export const IngredientList = styled.ul`
 
 export const IngredientItem = styled.li`
   align-items: center;
-  color: #1e293b;
+  color: var(--text);
   display: flex;
   font-size: 0.9rem;
   gap: 8px;
 
   span {
-    color: #64748b;
+    color: var(--text-muted);
     font-style: italic;
   }
 `;
@@ -406,26 +354,14 @@ export const IngredientCalorieBadge = styled.span`
   white-space: nowrap;
 `;
 
-export const EmptyText = styled.div`
-  color: #64748b;
-  font-size: 0.9rem;
-  padding: 10px 0;
-  text-align: center;
-`;
+export const EmptyText = ui.EmptyText;
 
-export const ErrorText = styled.div`
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #991b1b;
-  padding: 12px;
-  text-align: center;
-`;
+export const ErrorText = ui.ErrorText;
 
 
 export const NutritionCard = styled.div<{ $highlight?: boolean }>`
   background: ${props => props.$highlight ? '#f0f7f0' : '#ffffff'};
-  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid #E0D8EC'};
+  border: ${props => props.$highlight ? '2px solid #a7f3d0' : '1px solid var(--border)'};
   border-radius: 12px;
   margin: 6px 0 12px;
   overflow: hidden;
@@ -440,60 +376,16 @@ export const NutritionCardHeader = styled.div`
 `;
 
 export const NutritionCardTitle = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 600;
 `;
 
-export const NutritionCardCalories = styled.span`
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  border-radius: 20px;
-  color: #065f46;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 3px 10px;
-  white-space: nowrap;
-`;
+export const NutritionCardCalories = ui.CalorieBadge;
 
-export const NutritionCardBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 8px 14px;
-`;
+export const NutritionCardBody = ui.NutritionCardBody;
 
-export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean }>`
-  align-items: baseline;
-  border-top: 1px solid #E0D8EC;
-  color: #1e293b;
-  display: flex;
-  font-size: 0.8rem;
-  font-weight: ${props => props.$bold ? '600' : '400'};
-  justify-content: space-between;
-  padding: 3px 0;
-  padding-left: ${props => props.$indent ? '14px' : '0'};
-
-  &:first-child {
-    border-top: none;
-  }
-
-  span:last-child {
-    color: #64748b;
-    white-space: nowrap;
-  }
-`;
-
-
-export const MealCalorieBadge = styled.span`
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  border-radius: 20px;
-  color: #065f46;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 3px 10px;
-  white-space: nowrap;
-`;
+export const MealCalorieBadge = ui.CalorieBadge;
 
 export const Toast = styled.div<{ $visible?: boolean }>`
   background: #f0fdf4;

@@ -1,11 +1,7 @@
 import styled from 'styled-components';
+import * as ui from '../../components/ui';
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-`;
+export const Container = ui.PageContainerCompact;
 
 export const Header = styled.div`
   align-items: baseline;
@@ -15,21 +11,16 @@ export const Header = styled.div`
   justify-content: space-between;
 `;
 
-export const Title = styled.h2`
-  color: #1e293b;
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const Title = ui.PageTitle;
 
 export const AvgLabel = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.85rem;
 `;
 
 export const Section = styled.section`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
@@ -38,12 +29,7 @@ export const Section = styled.section`
   padding: 18px;
 `;
 
-export const SectionTitle = styled.h3`
-  color: #1e293b;
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const SectionTitle = ui.SectionTitle;
 
 export const Legend = styled.div`
   display: flex;
@@ -79,13 +65,13 @@ export const PresetButton = styled.button<{ $active?: boolean }>`
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 
   &:hover {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 `;
 
 export const DateInput = styled.input`
-  background: #fff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   color: #5a5750;
   font-family: inherit;
@@ -93,13 +79,13 @@ export const DateInput = styled.input`
   padding: 5px 12px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 `;
 
 export const RangeSeparator = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.8rem;
 `;
 
@@ -127,14 +113,14 @@ export const RingWrapper = styled.div`
 `;
 
 export const RingValue = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 700;
   position: absolute;
 `;
 
 export const RingLabel = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.78rem;
   font-weight: 600;
   margin-top: 6px;
@@ -142,23 +128,16 @@ export const RingLabel = styled.span`
 `;
 
 export const RingAmount = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.68rem;
   text-align: center;
 `;
 
 export const EmptyText = styled.div`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.9rem;
   padding: 24px 0;
   text-align: center;
 `;
 
-export const ErrorText = styled.div`
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #991b1b;
-  padding: 12px;
-  text-align: center;
-`;
+export const ErrorText = ui.ErrorText;

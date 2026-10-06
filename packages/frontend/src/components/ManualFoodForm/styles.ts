@@ -3,14 +3,14 @@ import { bp, up } from '../../styles/breakpoints';
 
 export const FormCard = styled.div`
   background: #F7F3ED;
-  border: 1px solid #E0D8EC;
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 20px;
 `;
 
 export const FormTitle = styled.h3`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1rem;
   font-weight: 600;
   margin: 0 0 16px;
@@ -33,7 +33,7 @@ export const FieldGroup = styled.div`
   gap: 4px;
 
   label {
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.5px;
@@ -42,7 +42,7 @@ export const FieldGroup = styled.div`
 
   textarea {
     background: #FDFAF8;
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 10px;
     font-family: inherit;
     font-size: 0.9rem;
@@ -50,21 +50,21 @@ export const FieldGroup = styled.div`
     resize: vertical;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
 
   input, select {
     background: #FDFAF8;
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 10px;
     font-family: inherit;
     font-size: 0.9rem;
     padding: 8px 10px;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
@@ -93,12 +93,12 @@ export const SectionHeader = styled.button`
   width: 100%;
 
   &:hover {
-    color: #1e293b;
+    color: var(--text);
   }
 `;
 
 export const SectionChevron = styled.span<{ $expanded: boolean }>`
-  color: #C05470;
+  color: var(--primary);
   display: inline-block;
   font-size: 0.65rem;
   transition: transform 0.2s ease;
@@ -126,7 +126,7 @@ export const NutrientField = styled.div`
   gap: 6px;
 
   label {
-    color: #64748b;
+    color: var(--text-muted);
     flex: 1;
     font-size: 0.75rem;
     min-width: 0;
@@ -137,7 +137,7 @@ export const NutrientField = styled.div`
 
   input {
     background: #FDFAF8;
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     font-family: inherit;
     font-size: 0.8rem;
@@ -146,7 +146,7 @@ export const NutrientField = styled.div`
     width: 70px;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
@@ -166,7 +166,7 @@ export const Actions = styled.div`
 `;
 
 export const SaveButton = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 24px;
   color: white;
@@ -189,9 +189,9 @@ export const SaveButton = styled.button`
 
 export const CancelButton = styled.button`
   background: transparent;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 24px;
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
@@ -199,7 +199,7 @@ export const CancelButton = styled.button`
   transition: background 0.2s;
 
   &:hover {
-    background: #EDE7F5;
+    background: var(--surface-alt);
   }
 `;
 

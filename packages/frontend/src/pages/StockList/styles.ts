@@ -1,16 +1,12 @@
 import styled from 'styled-components';
+import * as ui from '../../components/ui';
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-`;
+export const Container = ui.PageContainer;
 
 export const AddForm = styled.form`
   align-items: flex-end;
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
   flex-wrap: wrap;
@@ -20,7 +16,7 @@ export const AddForm = styled.form`
 
 export const AddInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: inherit;
   font-size: 0.9rem;
@@ -28,7 +24,7 @@ export const AddInput = styled.input`
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -48,7 +44,7 @@ export const QtyInput = styled(AddInput)`
 `;
 
 export const AddButton = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 10px;
   color: white;
@@ -71,7 +67,7 @@ export const AddButton = styled.button`
 
 export const SearchInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: inherit;
   font-size: 0.85rem;
@@ -80,7 +76,7 @@ export const SearchInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -132,8 +128,8 @@ export const Chevron = styled.span<{ $collapsed: boolean }>`
 
 export const StockRow = styled.div<{ $dragging?: boolean }>`
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   display: flex;
   gap: 10px;
@@ -160,12 +156,12 @@ export const DragHandle = styled.span`
   }
 
   &:hover {
-    color: #94a3b8;
+    color: var(--text-faint);
   }
 `;
 
 export const ItemName = styled.span`
-  color: #1e293b;
+  color: var(--text);
   flex: 2;
   font-size: 0.9rem;
   font-weight: 500;
@@ -173,21 +169,21 @@ export const ItemName = styled.span`
 `;
 
 export const ItemQty = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.85rem;
   font-style: italic;
   min-width: 60px;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
     text-decoration: underline;
   }
 `;
 
 export const InlineInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #C05470;
+  border: 1px solid var(--primary);
   border-radius: 6px;
   font-family: inherit;
   font-size: 0.85rem;
@@ -232,7 +228,7 @@ export const CategoryBadge = styled.span<{ $hasCategory?: boolean }>`
 
 export const CategoryDropdown = styled.div`
   background: #FDFAF8;
-  border: 1px solid #E0D8EC;
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   left: 0;
@@ -245,21 +241,10 @@ export const CategoryDropdown = styled.div`
   z-index: 50;
 `;
 
-export const CategoryOption = styled.div<{ $active?: boolean }>`
-  background: ${props => props.$active ? '#FBF0F3' : 'transparent'};
-  color: ${props => props.$active ? '#8A3048' : '#1e293b'};
-  cursor: pointer;
-  font-size: 0.82rem;
-  padding: 7px 14px;
-  transition: background 0.15s;
-
-  &:hover {
-    background: #d6f5e8;
-  }
-`;
+export const CategoryOption = ui.CategoryOption;
 
 export const NotesText = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.78rem;
   font-style: italic;
   overflow: hidden;
@@ -271,49 +256,25 @@ export const NotesText = styled.span`
 export const EditButton = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 0.85rem;
   padding: 2px 4px;
   transition: color 0.2s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
-export const DeleteButton = styled.button`
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 0.85rem;
-  padding: 2px 4px;
-  transition: color 0.2s;
+export const DeleteButton = ui.DeleteButton;
 
-  &:hover {
-    color: #ef4444;
-  }
-`;
+export const EmptyText = ui.EmptyText;
 
-export const EmptyText = styled.div`
-  color: #64748b;
-  font-size: 0.9rem;
-  padding: 10px 0;
-  text-align: center;
-`;
-
-export const ErrorText = styled.div`
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #991b1b;
-  padding: 12px;
-  text-align: center;
-`;
+export const ErrorText = ui.ErrorText;
 
 export const Count = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.78rem;
 `;
 
@@ -330,7 +291,7 @@ export const DateField = styled.label`
 
 export const DateInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   color: #5a5750;
   font-family: inherit;
@@ -339,7 +300,7 @@ export const DateInput = styled.input`
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 `;

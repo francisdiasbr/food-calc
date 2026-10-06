@@ -10,7 +10,7 @@ export const Container = styled.div`
 export const AddForm = styled.form`
   align-items: center;
   background: #F7F3ED;
-  border: 1px solid #E0D8EC;
+  border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
   gap: 8px;
@@ -25,7 +25,7 @@ export const AddForm = styled.form`
 
 export const AddInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   flex: 1;
   font-family: inherit;
@@ -34,7 +34,7 @@ export const AddInput = styled.input`
   padding: 9px 12px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -54,7 +54,7 @@ export const CategoryWrap = styled.div`
 
 export const QtyAddInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #D4C8E0;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   flex-shrink: 0;
   font-family: inherit;
@@ -64,7 +64,7 @@ export const QtyAddInput = styled.input`
   width: 72px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -75,7 +75,7 @@ export const QtyAddInput = styled.input`
 
 export const AddButton = styled.button`
   align-items: center;
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 10px;
   color: white;
@@ -100,7 +100,7 @@ export const AddButton = styled.button`
 `;
 
 export const EmptyMsg = styled.p`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.9rem;
   padding: 32px 0;
   text-align: center;
@@ -111,7 +111,7 @@ export const CategoryGroup = styled.div`
 `;
 
 export const CategoryLabel = styled.div`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.8px;
@@ -133,7 +133,7 @@ export const ItemRow = styled.div<{ $checked?: boolean }>`
 `;
 
 export const Checkbox = styled.input`
-  accent-color: #C05470;
+  accent-color: var(--primary);
   cursor: pointer;
   flex-shrink: 0;
   height: 17px;
@@ -160,7 +160,7 @@ export const QtyBadge = styled.span<{ $empty?: boolean; $checked?: boolean }>`
 
 export const QtyInput = styled.input`
   background: #FDFAF8;
-  border: 1px solid #C05470;
+  border: 1px solid var(--primary);
   border-radius: 6px;
   flex-shrink: 0;
   font-family: inherit;
@@ -204,7 +204,7 @@ export const DeleteBtn = styled.button`
   transition: color 0.15s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
@@ -221,7 +221,7 @@ export const CheckedHeader = styled.div`
   margin-bottom: 10px;
 
   span {
-    color: #94a3b8;
+    color: var(--text-faint);
     font-size: 0.8rem;
     font-weight: 600;
     letter-spacing: 0.5px;
@@ -231,16 +231,16 @@ export const CheckedHeader = styled.div`
 
 export const ClearBtn = styled.button`
   background: none;
-  border: 1px solid #E0D8EC;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 0.75rem;
   padding: 4px 10px;
   transition: all 0.15s;
 
   &:hover {
-    border-color: #C05470;
-    color: #C05470;
+    border-color: var(--primary);
+    color: var(--primary);
   }
 `;

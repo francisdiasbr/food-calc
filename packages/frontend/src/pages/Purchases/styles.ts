@@ -22,7 +22,7 @@ export const AddForm = styled.form`
 `;
 
 export const UrlInput = styled.input`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 10px;
   color: #1a1a1a;
@@ -33,7 +33,7 @@ export const UrlInput = styled.input`
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 
   &::placeholder {
@@ -42,10 +42,10 @@ export const UrlInput = styled.input`
 `;
 
 export const FetchButton = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: var(--surface);
   cursor: pointer;
   font-size: 0.88rem;
   font-weight: 600;
@@ -103,7 +103,7 @@ export const CreditToggle = styled.button`
 `;
 
 export const ManualForm = styled.div`
-  background: #FBF0F3;
+  background: var(--primary-soft);
   border: 1.5px solid #EFBDCA;
   border-radius: 14px;
   display: flex;
@@ -119,14 +119,14 @@ export const ManualRow = styled.div`
 `;
 
 export const ManualLabel = styled.label`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-weight: 600;
   min-width: 40px;
 `;
 
 export const ManualInput = styled.input`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 8px;
   color: #1a1a1a;
@@ -137,12 +137,12 @@ export const ManualInput = styled.input`
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 `;
 
 export const ManualItemsHeader = styled.div`
-  color: #94a3b8;
+  color: var(--text-faint);
   display: grid;
   font-size: 0.7rem;
   font-weight: 600;
@@ -162,7 +162,7 @@ export const ManualItemRow = styled.div`
 `;
 
 export const ManualItemName = styled.input`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 8px;
   color: #1a1a1a;
@@ -172,7 +172,7 @@ export const ManualItemName = styled.input`
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 
   &::placeholder {
@@ -181,10 +181,10 @@ export const ManualItemName = styled.input`
 `;
 
 export const ManualItemPrice = styled.input`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 8px;
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.88rem;
   font-weight: 600;
   outline: none;
@@ -194,7 +194,7 @@ export const ManualItemPrice = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 
   &::placeholder {
@@ -236,7 +236,7 @@ export const ManualAddItem = styled.button`
 
 export const ManualTotal = styled.div`
   border-top: 1px solid #EFBDCA;
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.95rem;
   font-weight: 700;
   padding-top: 10px;
@@ -263,7 +263,7 @@ export const CreditSaveButton = styled.button`
   background: #2e7d32;
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--surface);
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
@@ -406,7 +406,7 @@ export const EmptyMsg = styled.p`
 /* ─── Preview card ─── */
 
 export const PreviewCard = styled.div`
-  background: #FBF0F3;
+  background: var(--primary-soft);
   border: 1.5px solid #EFBDCA;
   border-radius: 16px;
   display: flex;
@@ -423,20 +423,20 @@ export const PreviewHeader = styled.div`
 `;
 
 export const PreviewTitle = styled.h3`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1rem;
   font-weight: 700;
   margin: 0;
 `;
 
 export const PreviewMeta = styled.p`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.82rem;
   margin: 0;
 `;
 
 export const PreviewTotal = styled.span`
-  color: #C05470;
+  color: var(--primary);
   font-size: 1.1rem;
   font-weight: 700;
   white-space: nowrap;
@@ -464,10 +464,10 @@ export const CancelButton = styled.button`
 `;
 
 export const SaveButton = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--surface);
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
@@ -542,7 +542,7 @@ export const ReceiptRow = styled.div`
 `;
 
 export const DateChip = styled.div`
-  color: #94a3b8;
+  color: var(--text-faint);
   flex-shrink: 0;
   font-size: 0.72rem;
   font-weight: 500;
@@ -553,7 +553,7 @@ export const DateChip = styled.div`
 
 export const WeekTotalRow = styled.div`
   align-items: center;
-  color: #94a3b8;
+  color: var(--text-faint);
   display: flex;
   font-size: 0.78rem;
   gap: 10px;
@@ -562,7 +562,7 @@ export const WeekTotalRow = styled.div`
 `;
 
 export const WeekTotalAmount = styled.span`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.88rem;
   font-weight: 700;
 `;
@@ -570,7 +570,7 @@ export const WeekTotalAmount = styled.span`
 /* ─── Receipt rows ─── */
 
 export const ReceiptCard = styled.div`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 14px;
   flex: 1;
@@ -579,7 +579,7 @@ export const ReceiptCard = styled.div`
   transition: border-color 0.2s;
 
   &:hover {
-    border-color: #C05470;
+    border-color: var(--primary);
   }
 `;
 
@@ -597,9 +597,9 @@ export const ReceiptHeader = styled.button`
 
 export const ReceiptIcon = styled.div`
   align-items: center;
-  background: #FBF0F3;
+  background: var(--primary-soft);
   border-radius: 10px;
-  color: #C05470;
+  color: var(--primary);
   display: flex;
   flex-shrink: 0;
   font-size: 1.2rem;
@@ -617,7 +617,7 @@ export const ReceiptInfo = styled.div`
 `;
 
 export const ReceiptStore = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.9rem;
   font-weight: 600;
   overflow: hidden;
@@ -626,7 +626,7 @@ export const ReceiptStore = styled.span`
 `;
 
 export const ReceiptMeta = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.78rem;
 `;
 
@@ -639,7 +639,7 @@ export const ReceiptRight = styled.div`
 `;
 
 export const ReceiptTotal = styled.span`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.95rem;
   font-weight: 700;
 `;
@@ -672,14 +672,14 @@ export const PaymentOption = styled.label<{ $active: boolean }>`
   transition: color 0.15s;
 
   input[type='radio'] {
-    accent-color: #C05470;
+    accent-color: var(--primary);
     cursor: pointer;
     height: 13px;
     width: 13px;
   }
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
@@ -725,7 +725,7 @@ export const ProductsTable = styled.table`
   width: 100%;
 
   th {
-    color: #94a3b8;
+    color: var(--text-faint);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -768,7 +768,7 @@ export const ProductRow = styled.tr`
   }
 
   td:first-child {
-    color: #1e293b;
+    color: var(--text);
     font-weight: 500;
     max-width: 180px;
     overflow: hidden;
@@ -779,12 +779,12 @@ export const ProductRow = styled.tr`
   }
 
   td:nth-child(2) {
-    color: #64748b;
+    color: var(--text-muted);
     white-space: nowrap;
   }
 
   td:last-child {
-    color: #C05470;
+    color: var(--primary);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -812,7 +812,7 @@ export const StarButton = styled.button<{ $starred: boolean }>`
 `;
 
 export const ProductQtySub = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   display: block;
   font-size: 0.72rem;
   font-weight: 400;
@@ -839,7 +839,7 @@ export const TotalsRow = styled.div`
   justify-content: space-between;
 
   &:last-child {
-    color: #C05470;
+    color: var(--primary);
     font-size: 0.9rem;
     font-weight: 700;
     margin-top: 4px;
@@ -885,7 +885,7 @@ export const CompareSection = styled.div`
 
 export const CompareHeader = styled.div`
   align-items: center;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   font-size: 0.75rem;
   font-weight: 600;
@@ -907,141 +907,6 @@ export const CompareClear = styled.button`
   &:hover {
     color: #888;
   }
-`;
-
-export const CompareTable = styled.table`
-  border-collapse: collapse;
-  font-size: 0.8rem;
-  width: 100%;
-
-  th {
-    color: #94a3b8;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    padding: 4px 16px;
-    text-align: left;
-    text-transform: uppercase;
-  }
-
-  th:nth-child(2),
-  th:nth-child(4),
-  th:nth-child(5) {
-    text-align: right;
-  }
-
-  th:nth-child(3),
-  th:nth-child(4) {
-    display: none;
-  }
-
-  ${up('640px')} {
-    th:nth-child(3) {
-      display: table-cell;
-    }
-  }
-
-  ${up('860px')} {
-    th:nth-child(4) {
-      display: table-cell;
-    }
-  }
-`;
-
-export const CompareRow = styled.tr<{ $diff: number | null }>`
-  background: ${({ $diff }) =>
-    $diff == null ? 'transparent'
-    : $diff > 0.01 ? '#FFF8F0'
-    : $diff < -0.01 ? '#F0FFF4'
-    : 'transparent'};
-
-  td {
-    color: #334155;
-    padding: 6px 16px;
-    vertical-align: middle;
-  }
-
-  td:first-child {
-    color: #1e293b;
-    font-weight: 500;
-    word-break: break-word;
-  }
-
-  td:nth-child(2) {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  td:nth-child(3) {
-    color: #7c5cbf;
-    display: none;
-    word-break: break-word;
-
-    ${up('640px')} {
-      display: table-cell;
-    }
-
-    a {
-      color: #7c5cbf;
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-  }
-
-  td:nth-child(4) {
-    display: none;
-    text-align: right;
-    white-space: nowrap;
-
-    ${up('860px')} {
-      display: table-cell;
-    }
-  }
-
-  td:nth-child(5) {
-    text-align: right;
-    white-space: nowrap;
-  }
-`;
-
-export const PPUCell = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: right;
-`;
-
-export const PPURow = styled.div`
-  align-items: baseline;
-  display: flex;
-  gap: 4px;
-  justify-content: flex-end;
-
-  span {
-    color: #334155;
-    font-size: 0.78rem;
-    font-weight: 500;
-  }
-`;
-
-export const PPULabel = styled.span`
-  color: #94a3b8;
-  font-size: 0.68rem;
-  font-weight: 400;
-  text-transform: uppercase;
-`;
-
-export const CompareDiff = styled.span<{ $sign: 'worse' | 'better' | 'neutral' }>`
-  border-radius: 5px;
-  color: ${({ $sign }) =>
-    $sign === 'worse' ? '#c05830'
-    : $sign === 'better' ? '#2e7d32'
-    : '#94a3b8'};
-  font-size: 0.78rem;
-  font-weight: 700;
 `;
 
 export const CompareSummary = styled.div<{ $positive?: boolean }>`
@@ -1072,21 +937,21 @@ export const CompareCardHeader = styled.div`
 `;
 
 export const CompareCardProduct = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 600;
   word-break: break-word;
 `;
 
 export const CompareCardPrice = styled.span`
-  color: #C05470;
+  color: var(--primary);
   flex-shrink: 0;
   font-size: 0.82rem;
   font-weight: 700;
   text-align: right;
 
   span {
-    color: #94a3b8;
+    color: var(--text-faint);
     font-weight: 400;
   }
 `;
@@ -1145,14 +1010,14 @@ export const OptionPriceGroup = styled.div`
 `;
 
 export const OptionPrice = styled.span`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
 `;
 
 export const OptionPPU = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.72rem;
   white-space: nowrap;
 `;
@@ -1174,7 +1039,7 @@ export const CompareDiffRow = styled.div<{ $positive?: boolean }>`
 /* ─── Monthly expenses chart ─── */
 
 export const ChartCard = styled.div`
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid #DDD5EA;
   border-radius: 14px;
   display: flex;
@@ -1198,26 +1063,26 @@ export const ChartHeader = styled.div`
 `;
 
 export const ChartTitle = styled.h3`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.95rem;
   font-weight: 600;
   margin: 0;
 `;
 
 export const ChartSubtitle = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.78rem;
 `;
 
 export const ChartAvg = styled.span`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.82rem;
   font-weight: 600;
 `;
 
 export const ChartTooltip = styled.div`
-  background: #fff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -1227,16 +1092,16 @@ export const ChartTooltip = styled.div`
 `;
 
 export const ChartTooltipLabel = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.75rem;
 `;
 
 export const ChartTooltipValue = styled.strong`
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.9rem;
 `;
 
 export const ChartTooltipMeta = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.72rem;
 `;

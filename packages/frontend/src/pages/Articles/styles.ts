@@ -14,8 +14,8 @@ export const ArticleGrid = styled.div`
 `;
 
 export const ArticleCard = styled.button`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   cursor: pointer;
@@ -41,9 +41,9 @@ export const CardHeader = styled.div`
 
 export const CardIcon = styled.div`
   align-items: center;
-  background: #FBF0F3;
+  background: var(--primary-soft);
   border-radius: 14px;
-  color: #C05470;
+  color: var(--primary);
   display: flex;
   flex-shrink: 0;
   font-size: 1.6rem;
@@ -59,7 +59,7 @@ export const CardMeta = styled.div`
 `;
 
 export const CardTitle = styled.h3`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.3;
@@ -67,7 +67,7 @@ export const CardTitle = styled.h3`
 `;
 
 export const CardReadTime = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.75rem;
 `;
 
@@ -98,7 +98,7 @@ export const Tag = styled.span<{ $color?: string }>`
 
 export const CardArrow = styled.span`
   align-self: flex-end;
-  color: #C05470;
+  color: var(--primary);
   font-size: 0.85rem;
   font-weight: 600;
   margin-top: 4px;
@@ -110,7 +110,7 @@ export const BackButton = styled.button`
   align-items: center;
   background: none;
   border: none;
-  color: #C05470;
+  color: var(--primary);
   cursor: pointer;
   display: inline-flex;
   font-size: 0.85rem;
@@ -125,8 +125,8 @@ export const BackButton = styled.button`
 `;
 
 export const ArticleWrapper = styled.article`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   margin: 0 auto;
   max-width: 760px;
@@ -138,7 +138,7 @@ export const ArticleWrapper = styled.article`
 `;
 
 export const ArticleTitle = styled.h1`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.25;
@@ -157,7 +157,7 @@ export const Section = styled.section`
 `;
 
 export const H2 = styled.h2`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1.05rem;
   font-weight: 700;
   margin: 0 0 10px;
@@ -182,10 +182,10 @@ export const Callout = styled.div<{ $color?: string }>`
 `;
 
 export const FormulaBox = styled.div`
-  background: #EDE7F5;
-  border: 1px solid #E0D8EC;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: #1e293b;
+  color: var(--text);
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   margin: 16px 0;
@@ -200,7 +200,7 @@ export const Table = styled.table`
   width: 100%;
 
   th {
-    background: #EDE7F5;
+    background: var(--surface-alt);
     color: #475569;
     font-weight: 600;
     padding: 8px 12px;
@@ -208,7 +208,7 @@ export const Table = styled.table`
   }
 
   td {
-    border-top: 1px solid #EDE7F5;
+    border-top: 1px solid var(--surface-alt);
     color: #334155;
     padding: 8px 12px;
   }
@@ -220,7 +220,7 @@ export const Table = styled.table`
 
 export const Divider = styled.hr`
   border: none;
-  border-top: 1px solid #E0D8EC;
+  border-top: 1px solid var(--border);
   margin: 28px 0;
 `;
 
@@ -295,8 +295,8 @@ export const IndGaugeScore = styled.span`
 
 export const MoleculeWrap = styled.div`
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
   display: flex;
   justify-content: center;
@@ -314,7 +314,7 @@ export const MoleculePlaceholder = styled.div`
   background: #f8f9fa;
   border: 1px dashed #c7c5d0;
   border-radius: 14px;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   font-size: 0.8rem;
   justify-content: center;
@@ -334,16 +334,16 @@ export const FormulaRow = styled.div`
 `;
 
 export const FormulaChip = styled.code`
-  background: #EDE7F5;
+  background: var(--surface-alt);
   border-radius: 8px;
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.88rem;
   font-weight: 600;
   padding: 3px 12px;
 `;
 
 export const MWChip = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.8rem;
 `;
 

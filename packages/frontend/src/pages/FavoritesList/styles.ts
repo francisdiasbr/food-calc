@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
+import * as ui from '../../components/ui';
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
   'Frutas Tropicais':          { bg: '#fef9c3', text: '#854d0e', accent: '#f59e0b' },
@@ -38,12 +39,7 @@ function getCategoryColor(cat: string) {
   return CATEGORY_COLORS[cat] || CATEGORY_COLORS['Não categorizado'];
 }
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-`;
+export const Container = ui.PageContainer;
 
 export const SearchBar = styled.div`
   background: #F2FBDD;
@@ -88,7 +84,7 @@ export const SidebarToggleBtn = styled.button<{ $collapsed?: boolean }>`
   background: none;
   border: none;
   border-radius: 8px;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   display: flex;
   flex-shrink: 0;
@@ -99,7 +95,7 @@ export const SidebarToggleBtn = styled.button<{ $collapsed?: boolean }>`
 
   &:hover {
     background: rgba(192, 84, 112, 0.08);
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
@@ -190,8 +186,8 @@ export const ListSectionTitle = styled.h3<{ $category: string }>`
 `;
 
 export const ListCard = styled.div<{ $category?: string }>`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   overflow: visible;
@@ -241,22 +237,6 @@ export const FavoriteHeader = styled.div<{ $selected?: boolean }>`
   }
 `;
 
-export const ExpandedRow = styled.div`
-  align-items: center;
-  display: flex;
-  gap: 24px;
-`;
-
-export const FoodImageCircle = styled.img`
-  aspect-ratio: 1;
-  border: 3px solid #E0D8EC;
-  border-radius: 50%;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  flex-shrink: 0;
-  object-fit: cover;
-  width: clamp(100px, 20vw, 180px);
-`;
-
 export const FoodNameGroup = styled.div`
   align-items: center;
   display: flex;
@@ -293,7 +273,7 @@ export const FoodMetaRight = styled.div`
 `;
 
 export const FoodName = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0.2px;
@@ -317,13 +297,13 @@ export const FoodNameInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 `;
 
 export const FoodNameEditBtn = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 12px;
   color: white;
@@ -336,31 +316,12 @@ export const FoodNameEditBtn = styled.button`
   white-space: nowrap;
 `;
 
-export const EditIcon = styled.button`
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 0.75rem;
-  opacity: 0;
-  padding: 0 2px;
-  transition: color 0.2s, opacity 0.2s;
-
-  ${() => FavoriteHeader}:hover & {
-    opacity: 1;
-  }
-
-  &:hover {
-    color: #C05470;
-  }
-`;
-
 export const BrandTag = styled.span`
   align-self: flex-start;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.65rem;
   font-weight: 500;
   letter-spacing: 0.3px;
@@ -370,7 +331,7 @@ export const BrandTag = styled.span`
 `;
 
 export const DetailBrand = styled.p`
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 0.78rem;
   font-style: italic;
@@ -380,14 +341,14 @@ export const DetailBrand = styled.p`
   transition: color 0.2s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
 export const DetailBrandInput = styled.input`
   border: 1px solid #EFBDCA;
   border-radius: 10px;
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.78rem;
   font-style: italic;
   letter-spacing: 0.2px;
@@ -396,8 +357,8 @@ export const DetailBrandInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #C05470;
-    color: #1e293b;
+    border-color: var(--primary);
+    color: var(--text);
     font-style: normal;
     outline: none;
   }
@@ -408,7 +369,7 @@ export const DetailBrandInput = styled.input`
 `;
 
 export const Quantity = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-style: italic;
 `;
@@ -464,7 +425,7 @@ export const NutriSegment = styled.span<{ $grade: string; $active: boolean }>`
 `;
 
 export const NutriScoreValue = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.65rem;
   font-weight: 600;
   margin-left: 4px;
@@ -472,7 +433,7 @@ export const NutriScoreValue = styled.span`
 `;
 
 export const NutriScoreBadge = styled.span`
-  background: #FBF0F3;
+  background: var(--primary-soft);
   border: 1px solid #EFBDCA;
   border-radius: 20px;
   color: #8A3048;
@@ -526,8 +487,8 @@ export const CategoryTag = styled.span<{ $category: string }>`
 `;
 
 export const CategoryDropdown = styled.div`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   left: 0;
@@ -552,14 +513,14 @@ export const CategoryOption = styled.div<{ $active?: boolean }>`
   transition: background 0.1s;
 
   &:hover {
-    background: #EDE7F5;
+    background: var(--surface-alt);
   }
 `;
 
 export const UnfavoriteButton = styled.button`
   background: none;
   border: none;
-  color: #C05470;
+  color: var(--primary);
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
@@ -567,7 +528,7 @@ export const UnfavoriteButton = styled.button`
   transition: color 0.2s, transform 0.2s;
 
   &:hover:not(:disabled) {
-    color: #ef4444;
+    color: var(--danger);
     transform: scale(1.15);
   }
 
@@ -577,50 +538,15 @@ export const UnfavoriteButton = styled.button`
   }
 `;
 
-export const ChevronIcon = styled.span<{ $expanded?: boolean }>`
-  color: #94a3b8;
-  display: inline-block;
-  font-size: 0.7rem;
-  transition: transform 0.25s ease;
-  transform: rotate(${props => props.$expanded ? '180deg' : '0deg'});
-`;
-
-export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
-  max-height: ${props => props.$expanded ? '2000px' : '0'};
-  opacity: ${props => props.$expanded ? 1 : 0};
-  overflow: ${props => props.$expanded ? 'visible' : 'hidden'};
-  transition: max-height 0.3s ease, opacity 0.2s ease;
-`;
-
-export const ExpandedCategoryRow = styled.div`
-  padding: 12px 18px 0;
-`;
-
-export const LabelWrapper = styled.div`
-  padding: 0 18px 18px;
-`;
-
 export const LoadingText = styled.div`
-  color: #64748b;
+  color: var(--text-muted);
   padding: 20px 0;
   text-align: center;
 `;
 
-export const EmptyText = styled.div`
-  color: #64748b;
-  font-size: 0.9rem;
-  padding: 10px 0;
-  text-align: center;
-`;
+export const EmptyText = ui.EmptyText;
 
-export const ErrorText = styled.div`
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #991b1b;
-  padding: 12px;
-  text-align: center;
-`;
+export const ErrorText = ui.ErrorText;
 
 export const BtnLabel = styled.span`
   display: none;
@@ -714,8 +640,8 @@ export const MasterList = styled.div`
 `;
 
 export const DetailPanel = styled.div<{ $visible?: boolean }>`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: ${props => props.$visible ? 'block' : 'none'};
@@ -735,7 +661,7 @@ export const DetailPanel = styled.div<{ $visible?: boolean }>`
 `;
 
 export const DetailEmpty = styled.div`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.9rem;
   font-style: italic;
   padding: 40px 0;
@@ -756,7 +682,7 @@ export const DetailFoodImageWrapper = styled.div`
 `;
 
 export const DetailFoodImage = styled.img`
-  border: 3px solid #E0D8EC;
+  border: 3px solid var(--border);
   border-radius: 50%;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   display: block;
@@ -767,9 +693,9 @@ export const DetailFoodImage = styled.img`
 
 export const DetailFoodImagePlaceholder = styled.div<{ $loading?: boolean }>`
   align-items: center;
-  border: 2px dashed #D4C8E0;
+  border: 2px dashed var(--border-strong);
   border-radius: 50%;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: ${({ $loading }) => ($loading ? 'default' : 'pointer')};
   display: flex;
   font-size: 1.8rem;
@@ -788,11 +714,11 @@ export const DetailFoodImagePlaceholder = styled.div<{ $loading?: boolean }>`
 export const DetailFoodImageEditBtn = styled.button`
   align-items: center;
   background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid #E0D8EC;
+  border: 1.5px solid var(--border);
   border-radius: 50%;
   bottom: 6px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-  color: #C05470;
+  color: var(--primary);
   cursor: pointer;
   display: flex;
   font-size: 0.85rem;
@@ -804,8 +730,8 @@ export const DetailFoodImageEditBtn = styled.button`
   width: 30px;
 
   &:hover {
-    background: #FBF0F3;
-    border-color: #C05470;
+    background: var(--primary-soft);
+    border-color: var(--primary);
   }
 `;
 
@@ -817,7 +743,7 @@ export const DetailTitleRow = styled.div`
 `;
 
 export const DetailTitle = styled.h3`
-  color: #1e293b;
+  color: var(--text);
   cursor: pointer;
   font-size: 1.2rem;
   font-weight: 600;
@@ -827,24 +753,24 @@ export const DetailTitle = styled.h3`
   transition: color 0.2s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
 export const DetailQuantity = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.9rem;
   font-style: italic;
   transition: color 0.2s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
 export const DetailEditHint = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.75rem;
   font-style: normal;
   margin-left: 6px;
@@ -868,7 +794,7 @@ export const DetailNameInput = styled.input`
   width: 100%;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 `;
@@ -883,7 +809,7 @@ export const DetailMeta = styled.div`
 
 export const AltQtyButton = styled.button`
   background: transparent;
-  border: 1px dashed #D4C8E0;
+  border: 1px dashed var(--border-strong);
   border-radius: 10px;
   color: #475569;
   cursor: pointer;
@@ -893,9 +819,9 @@ export const AltQtyButton = styled.button`
   transition: background 0.2s;
 
   &:hover {
-    background: #FBF0F3;
-    border-color: #C05470;
-    color: #C05470;
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
   }
 `;
 
@@ -908,12 +834,12 @@ export const AltQtyForm = styled.form`
 export const AltQtyCancelBtn = styled.button`
   background: none;
   border: none;
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 0.75rem;
 
   &:hover {
-    color: #ef4444;
+    color: var(--danger);
   }
 `;
 
@@ -931,10 +857,10 @@ export const FilterBar = styled.div`
 `;
 
 export const FilterInput = styled.input`
-  background: #fff;
-  border: 1.5px solid #D4C8E0;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
   border-radius: 24px;
-  color: #1e293b;
+  color: var(--text);
   flex: 1;
   font-size: 0.9rem;
   outline: none;
@@ -942,19 +868,19 @@ export const FilterInput = styled.input`
   transition: border-color 0.2s, box-shadow 0.2s;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(192, 84, 112, 0.1);
   }
 
   &::placeholder {
-    color: #94a3b8;
+    color: var(--text-faint);
   }
 `;
 
 export const FilterClear = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
@@ -978,11 +904,11 @@ export const MobileCategoryWrapper = styled.div`
 
 export const MobileCategoryButton = styled.button<{ $open?: boolean }>`
   align-items: center;
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid ${props => props.$open ? '#C05470' : '#D4C8E0'};
   border-radius: 24px;
   box-shadow: ${props => props.$open ? '0 0 0 3px rgba(192, 84, 112, 0.1)' : 'none'};
-  color: #1e293b;
+  color: var(--text);
   cursor: pointer;
   display: flex;
   font-family: inherit;
@@ -995,7 +921,7 @@ export const MobileCategoryButton = styled.button<{ $open?: boolean }>`
 `;
 
 export const MobileCategoryChevron = styled.span<{ $open?: boolean }>`
-  color: #94a3b8;
+  color: var(--text-faint);
   display: inline-block;
   font-size: 0.65rem;
   margin-left: 8px;
@@ -1004,8 +930,8 @@ export const MobileCategoryChevron = styled.span<{ $open?: boolean }>`
 `;
 
 export const MobileCategoryDropdown = styled.div`
-  background: #fff;
-  border: 1.5px solid #D4C8E0;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   left: 0;
@@ -1020,7 +946,7 @@ export const MobileCategoryDropdown = styled.div`
 
 export const MobileCategoryOption = styled.div<{ $active?: boolean }>`
   background: ${props => props.$active ? '#EDE7F5' : 'transparent'};
-  color: #1e293b;
+  color: var(--text);
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: ${props => props.$active ? '600' : '400'};
@@ -1028,13 +954,13 @@ export const MobileCategoryOption = styled.div<{ $active?: boolean }>`
   transition: background 0.1s;
 
   &:hover {
-    background: #EDE7F5;
+    background: var(--surface-alt);
   }
 `;
 
 export const Toast = styled.div`
   align-items: center;
-  background: #1e293b;
+  background: var(--text);
   border-radius: 12px;
   top: 32px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
@@ -1054,7 +980,7 @@ export const Toast = styled.div`
 export const ToastClose = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;
@@ -1068,8 +994,8 @@ export const ToastClose = styled.button`
 export const CalorieEditInput = styled.input`
   background: transparent;
   border: none;
-  border-bottom: 1.5px solid #D4C8E0;
-  color: #1e293b;
+  border-bottom: 1.5px solid var(--border-strong);
+  color: var(--text);
   flex-shrink: 1;
   font-size: 2.2rem;
   font-weight: 900;
@@ -1079,7 +1005,7 @@ export const CalorieEditInput = styled.input`
   width: 150px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -1098,14 +1024,14 @@ export const NutrientInlineEdit = styled.div`
 export const NutrientValueInput = styled.input`
   background: transparent;
   border: none;
-  border-bottom: 1px solid #D4C8E0;
+  border-bottom: 1px solid var(--border-strong);
   font-family: inherit;
   font-size: 0.85rem;
   text-align: right;
   width: 52px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 
@@ -1124,7 +1050,7 @@ export const AddNutrientRow = styled.div`
   padding-top: 8px;
 
   select {
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
     color: #475569;
     flex: 1;
@@ -1133,7 +1059,7 @@ export const AddNutrientRow = styled.div`
     padding: 4px 6px;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
@@ -1148,7 +1074,7 @@ export const NutrientLabelTitleRow = styled.div`
 export const NutrientEditPencil = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   flex-shrink: 0;
   font-size: 0.85rem;
@@ -1157,7 +1083,7 @@ export const NutrientEditPencil = styled.button`
   transition: color 0.2s;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
@@ -1173,12 +1099,12 @@ export const NutrientPropagateBtn = styled.button<{ $loading?: boolean }>`
   transition: color 0.2s;
 
   &:hover:not(:disabled) {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
 export const NutrientEditUnit = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.68rem;
   text-align: right;
   width: 26px;

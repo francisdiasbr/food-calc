@@ -1,15 +1,11 @@
 import styled from 'styled-components';
+import * as ui from '../../components/ui';
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-`;
+export const Container = ui.PageContainer;
 
 export const Section = styled.section`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
@@ -24,33 +20,17 @@ export const Section = styled.section`
   }
 `;
 
-export const Title = styled.h3`
-  color: #1e293b;
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const Title = ui.SectionTitle;
 
 export const AvgLabel = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.85rem;
   font-weight: 500;
 `;
 
-export const ChartHeader = styled.div`
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 16px;
-`;
+export const ChartHeader = ui.ChartHeader;
 
-export const ChartToggle = styled.div`
-  background: #EDE7F5;
-  border-radius: 10px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-`;
+export const ChartToggle = ui.ChartToggle;
 
 export const ChartToggleOption = styled.button<{ $active?: boolean }>`
   background: ${props => props.$active ? '#F7F3ED' : 'transparent'};
@@ -79,15 +59,15 @@ export const MicroLegendItem = styled.span<{ $color: string }>`
 `;
 
 export const EmptyText = styled.div`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.9rem;
   padding: 40px 0;
   text-align: center;
 `;
 
 export const SuggestionsCard = styled.div`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -97,7 +77,7 @@ export const SuggestionsCard = styled.div`
 `;
 
 export const SuggestionsTitle = styled.h4`
-  color: #1e293b;
+  color: var(--text);
   font-size: 0.85rem;
   font-weight: 700;
   margin: 0;
@@ -118,14 +98,14 @@ export const SuggestionNutrient = styled.div<{ $color: string }>`
   gap: 6px;
 
   span {
-    color: #94a3b8;
+    color: var(--text-faint);
     font-size: 0.72rem;
     font-weight: 400;
   }
 `;
 
 export const SuggestionAltName = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.7rem;
   font-weight: 400;
   font-style: italic;
@@ -138,7 +118,7 @@ export const FoodList = styled.div`
 `;
 
 export const FoodChip = styled.div`
-  background: #F0ECF8;
+  background: var(--bg);
   border: 1px solid #DDD5EA;
   border-radius: 20px;
   color: #475569;
@@ -146,7 +126,7 @@ export const FoodChip = styled.div`
   padding: 3px 11px;
 
   strong {
-    color: #1e293b;
+    color: var(--text);
     font-weight: 600;
   }
 `;

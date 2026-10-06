@@ -1,22 +1,13 @@
 import styled from 'styled-components';
+import * as ui from '../../components/ui';
 
-export const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-`;
+export const Container = ui.PageContainerCompact;
 
-export const Title = styled.h2`
-  color: #1e293b;
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const Title = ui.PageTitle;
 
 export const Section = styled.section`
-  background: #ffffff;
-  border: 1px solid #E0D8EC;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
@@ -25,16 +16,11 @@ export const Section = styled.section`
   padding: 18px;
 `;
 
-export const SectionTitle = styled.h3`
-  color: #1e293b;
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0;
-`;
+export const SectionTitle = ui.SectionTitle;
 
 export const FieldHint = styled.small`
   align-items: center;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   font-size: 0.78rem;
   gap: 4px;
@@ -61,15 +47,15 @@ export const Field = styled.label`
 
   input, select {
     background: #FDFAF8;
-    border: 1px solid #D4C8E0;
+    border: 1px solid var(--border-strong);
     border-radius: 12px;
-    color: #1e293b;
+    color: var(--text);
     font-family: inherit;
     font-size: 0.9rem;
     padding: 10px 14px;
 
     &:focus {
-      border-color: #C05470;
+      border-color: var(--primary);
       outline: none;
     }
   }
@@ -91,13 +77,13 @@ export const ComputedItem = styled.div`
 `;
 
 export const ComputedLabel = styled.span`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.72rem;
   text-transform: uppercase;
 `;
 
 export const ComputedValue = styled.span`
-  color: #1e293b;
+  color: var(--text);
   font-size: 1.05rem;
   font-weight: 700;
 `;
@@ -119,15 +105,15 @@ export const NutrientRow = styled.div<{ $overridden?: boolean }>`
 `;
 
 export const NutrientLabel = styled.span`
-  color: #1e293b;
+  color: var(--text);
   flex: 1;
   font-size: 0.82rem;
   min-width: 0;
 `;
 
 export const NutrientInput = styled.input`
-  background: #fff;
-  border: 1px solid #D4C8E0;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.82rem;
@@ -136,13 +122,13 @@ export const NutrientInput = styled.input`
   width: 76px;
 
   &:focus {
-    border-color: #C05470;
+    border-color: var(--primary);
     outline: none;
   }
 `;
 
 export const NutrientUnit = styled.span`
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 0.72rem;
   min-width: 32px;
 `;
@@ -150,13 +136,13 @@ export const NutrientUnit = styled.span`
 export const ResetButton = styled.button`
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-faint);
   cursor: pointer;
   font-size: 0.85rem;
   padding: 2px 4px;
 
   &:hover {
-    color: #C05470;
+    color: var(--primary);
   }
 `;
 
@@ -167,10 +153,10 @@ export const SaveBar = styled.div`
 `;
 
 export const SaveButton = styled.button`
-  background: #C05470;
+  background: var(--primary);
   border: none;
   border-radius: 24px;
-  color: #fff;
+  color: var(--surface);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.9rem;
@@ -194,17 +180,10 @@ export const SavedNote = styled.span`
 `;
 
 export const HelpText = styled.p`
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.82rem;
   line-height: 1.5;
   margin: 0;
 `;
 
-export const ErrorText = styled.div`
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: #991b1b;
-  padding: 12px;
-  text-align: center;
-`;
+export const ErrorText = ui.ErrorText;
