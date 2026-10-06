@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Ingredient, Nutrient, withCurrentDv } from '../../types';
+import { Ingredient, Nutrient } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
-import { sumNutrients } from '../../utils/nutrients';
+import { sumNutrients, withCurrentDv } from '../../utils/nutrients';
 import { useToast } from '../../hooks/useToast';
 import { api } from '../../utils/api';
 

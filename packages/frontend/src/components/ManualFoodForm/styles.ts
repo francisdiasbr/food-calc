@@ -41,7 +41,7 @@ export const FieldGroup = styled.div`
   }
 
   textarea {
-    background: #FDFAF8;
+    background: var(--surface-warm);
     border: 1px solid var(--border-strong);
     border-radius: 10px;
     font-family: inherit;
@@ -56,7 +56,7 @@ export const FieldGroup = styled.div`
   }
 
   input, select {
-    background: #FDFAF8;
+    background: var(--surface-warm);
     border: 1px solid var(--border-strong);
     border-radius: 10px;
     font-family: inherit;
@@ -82,7 +82,7 @@ export const SectionHeader = styled.button`
   align-items: center;
   background: none;
   border: none;
-  color: #475569;
+  color: var(--text-soft);
   cursor: pointer;
   display: flex;
   font-size: 0.85rem;
@@ -136,7 +136,7 @@ export const NutrientField = styled.div`
   }
 
   input {
-    background: #FDFAF8;
+    background: var(--surface-warm);
     border: 1px solid var(--border-strong);
     border-radius: 6px;
     font-family: inherit;
@@ -178,7 +178,7 @@ export const SaveButton = styled.button`
   transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {

@@ -30,7 +30,6 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string
   Leguminosas:      { bg: '#d9f5e8', text: '#14532d', accent: '#059669' },
   Suplementos:      { bg: '#ede9fe', text: '#4c1d95', accent: '#7c3aed' },
   Tubérculos:       { bg: '#fef0db', text: '#7c3000', accent: '#c47c2a' },
-  Receitas:         { bg: '#ffedd5', text: '#9a3412', accent: '#c2410c' },
   Refeições:        { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
   'Não categorizado': { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
 };
@@ -288,7 +287,7 @@ export const FoodNameEditForm = styled.form`
 `;
 
 export const FoodNameInput = styled.input`
-  border: 1px solid #EFBDCA;
+  border: 1px solid var(--primary-border);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.9rem;
@@ -346,7 +345,7 @@ export const DetailBrand = styled.p`
 `;
 
 export const DetailBrandInput = styled.input`
-  border: 1px solid #EFBDCA;
+  border: 1px solid var(--primary-border);
   border-radius: 10px;
   color: var(--text-faint);
   font-size: 0.78rem;
@@ -434,7 +433,7 @@ export const NutriScoreValue = styled.span`
 
 export const NutriScoreBadge = styled.span`
   background: var(--primary-soft);
-  border: 1px solid #EFBDCA;
+  border: 1px solid var(--primary-border);
   border-radius: 20px;
   color: #8A3048;
   font-size: 0.75rem;
@@ -571,7 +570,7 @@ export const AddManualButton = styled.button`
   background: #ADEBB3;
   border: none;
   border-radius: 12px;
-  color: #A84560;
+  color: var(--primary-dark);
   cursor: pointer;
   display: inline-flex;
   font-size: 16px;
@@ -592,7 +591,7 @@ export const PhotoButton = styled.button`
   background: #ADEBB3;
   border: none;
   border-radius: 12px;
-  color: #A84560;
+  color: var(--primary-dark);
   cursor: pointer;
   display: inline-flex;
   font-size: 16px;
@@ -784,7 +783,7 @@ export const DetailEditHint = styled.span`
 `;
 
 export const DetailNameInput = styled.input`
-  border: 1px solid #EFBDCA;
+  border: 1px solid var(--primary-border);
   border-radius: 10px;
   font-size: 1.2rem;
   font-weight: 600;
@@ -811,7 +810,7 @@ export const AltQtyButton = styled.button`
   background: transparent;
   border: 1px dashed var(--border-strong);
   border-radius: 10px;
-  color: #475569;
+  color: var(--text-soft);
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 500;
@@ -889,7 +888,7 @@ export const FilterClear = styled.button`
   right: 8px;
 
   &:hover {
-    color: #475569;
+    color: var(--text-soft);
   }
 `;
 
@@ -1052,7 +1051,7 @@ export const AddNutrientRow = styled.div`
   select {
     border: 1px solid var(--border-strong);
     border-radius: 4px;
-    color: #475569;
+    color: var(--text-soft);
     flex: 1;
     font-family: inherit;
     font-size: 0.75rem;
@@ -1117,7 +1116,7 @@ export const NutrientEditCompositionGroup = styled.div`
   margin-bottom: 10px;
 
   label {
-    color: #475569;
+    color: var(--text-soft);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.3px;

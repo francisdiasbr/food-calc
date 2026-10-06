@@ -83,7 +83,7 @@ export const SearchButton = styled.button`
   background: #ADEBB3;
   border: none;
   border-radius: 12px;
-  color: #A84560;
+  color: var(--primary-dark);
   cursor: pointer;
   display: inline-flex;
   font-size: 16px;
@@ -331,7 +331,7 @@ export const FavoriteButton = styled.button<{ $active?: boolean }>`
 `;
 
 export const Composition = styled.p`
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.78rem;
   line-height: 1.5;
   margin: 0 0 10px;
@@ -346,7 +346,7 @@ export const QuantityHint = styled.div`
 
 export const Footer = styled.p`
   border-top: 1px solid var(--text);
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.7rem;
   margin: 0;
   padding: 6px 0 2px;

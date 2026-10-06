@@ -24,7 +24,7 @@ export const AddForm = styled.form`
 `;
 
 export const AddInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   flex: 1;
@@ -53,7 +53,7 @@ export const CategoryWrap = styled.div`
 `;
 
 export const QtyAddInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   flex-shrink: 0;
@@ -90,7 +90,7 @@ export const AddButton = styled.button`
   width: 38px;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {
@@ -159,7 +159,7 @@ export const QtyBadge = styled.span<{ $empty?: boolean; $checked?: boolean }>`
 `;
 
 export const QtyInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--primary);
   border-radius: 6px;
   flex-shrink: 0;

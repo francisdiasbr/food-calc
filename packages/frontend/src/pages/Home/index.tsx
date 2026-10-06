@@ -9,11 +9,8 @@ import { CALORIES_COLOR, RANGE_PRESETS, SUMMARY_DAYS } from './constants';
 import { MACRO_KEYS } from '../../constants/chartNutrients';
 import { shiftDays, todayISO } from '../../utils/date';
 import { ADEQUACY_LEVELS } from '../../utils/adequacy';
-
-interface DaySummary {
-  date: string;
-  nutrients: Record<string, number>;
-}
+import { avgNutrient } from '../../utils/summary';
+import { DaySummary } from '../../types';
 
 interface NutrientPercent {
   key: string;
@@ -76,8 +73,7 @@ function Home() {
       .filter((def): def is NonNullable<typeof def> => !!def && (dvMap[def.key] ?? 0) > 0)
       .map(def => {
         const dv = dvMap[def.key];
-        const total = summary.reduce((sum, day) => sum + (day.nutrients[def.key] || 0), 0);
-        const avgValue = total / days;
+        const avgValue = avgNutrient(summary, def.key);
         return {
           key: def.key,
           label: def.label,
@@ -88,9 +84,7 @@ function Home() {
         };
       });
 
-  const avgCalories = days > 0
-    ? Math.round(summary.reduce((sum, day) => sum + (day.nutrients.calories || 0), 0) / days)
-    : 0;
+  const avgCalories = Math.round(avgNutrient(summary, 'calories'));
 
   // Macros: % do VD por dia, uma linha por macro
   const macroPerDay = summary.map(day => {

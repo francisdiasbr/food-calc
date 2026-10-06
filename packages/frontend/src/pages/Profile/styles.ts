@@ -46,7 +46,7 @@ export const Field = styled.label`
   }
 
   input, select {
-    background: #FDFAF8;
+    background: var(--surface-warm);
     border: 1px solid var(--border-strong);
     border-radius: 12px;
     color: var(--text);
@@ -169,12 +169,12 @@ export const SaveButton = styled.button`
   }
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 `;
 
 export const SavedNote = styled.span`
-  color: #16a34a;
+  color: var(--success);
   font-size: 0.85rem;
   font-weight: 600;
 `;

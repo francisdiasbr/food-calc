@@ -59,7 +59,7 @@ export const DateNavToday = styled.button`
   transition: color 0.15s;
 
   &:hover {
-    color: #A84560;
+    color: var(--primary-dark);
   }
 `;
 
@@ -146,12 +146,7 @@ export const PeriodSection = styled.section`
   padding: 20px;
 `;
 
-export const PeriodHeader = styled.div`
-  align-items: center;
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-`;
+export const PeriodHeader = DateNav;
 
 export const PeriodTitle = ui.PanelTitle;
 
@@ -496,7 +491,7 @@ export const SelectionClear = styled.button`
   text-decoration: underline;
 
   &:hover {
-    color: #A84560;
+    color: var(--primary-dark);
   }
 `;
 
@@ -600,27 +595,6 @@ export const ExpandedContent = styled.div<{ $expanded?: boolean }>`
 `;
 
 export const NutritionCardBody = ui.NutritionCardBody;
-
-export const NutrientRow = styled.div<{ $indent?: boolean; $bold?: boolean; $red?: boolean; $green?: boolean }>`
-  align-items: baseline;
-  border-top: 1px solid var(--surface-alt);
-  color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#334155'};
-  display: flex;
-  font-size: 0.8rem;
-  font-weight: ${props => props.$bold ? '600' : '400'};
-  justify-content: space-between;
-  padding: 3px 0;
-  padding-left: ${props => props.$indent ? '14px' : '0'};
-
-  &:first-child {
-    border-top: none;
-  }
-
-  span:last-child {
-    color: ${props => props.$red ? '#dc2626' : props.$green ? '#16a34a' : '#64748b'};
-    white-space: nowrap;
-  }
-`;
 
 export const EmptyText = ui.EmptyText;
 

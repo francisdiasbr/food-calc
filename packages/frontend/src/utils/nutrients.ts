@@ -41,3 +41,16 @@ export function sumNutrients(allNutrients: Nutrient[][], dvMap: Record<string, n
   }
   return Array.from(map.values());
 }
+
+export function getNutrient(result: { nutrients?: Nutrient[] }, key: string): Nutrient | undefined {
+  return result.nutrients?.find(n => n.key === key);
+}
+
+/** Renormaliza dv e percentual pelo perfil atual (os salvos carregam o dv da época). */
+export function withCurrentDv(nutrients: Nutrient[], dvMap: Record<string, number>): Nutrient[] {
+  return nutrients.map(n => {
+    const dv = dvMap[n.key] ?? 0;
+    const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
+    return { ...n, dv, percent };
+  });
+}

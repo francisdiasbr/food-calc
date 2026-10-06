@@ -3,8 +3,9 @@ import { FavoriteEntry, Nutrient } from '../../types';
 import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
-import { CATEGORIES } from './constants';
+import { SELECTABLE_CATEGORIES as CATEGORIES, UNCATEGORIZED } from '../../constants/categories';
 import { api } from '../../utils/api';
+import { toKey } from '../../utils/text';
 
 const defMap = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
@@ -77,15 +78,15 @@ export default function ManualFoodForm({ onSaved, onCancel, initialValues }: Pro
     try {
       const nutrients: Nutrient[] = NUTRIENT_DEFS.map(def => {
         const raw = values[def.key];
-        const value = raw ? parseFloat(raw) || 0 : 0;
+        const value = raw ? parseFloat(raw.replace(',', '.')) || 0 : 0;
         const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
         return { key: def.key, label: def.label, value, unit: def.unit, dv: def.dv, percent };
       });
 
-      const foodKey = food.trim().toLowerCase().replace(/\s+/g, '_');
-      const quantityKey = quantity.trim().toLowerCase().replace(/\s+/g, '_');
+      const foodKey = toKey(food);
+      const quantityKey = toKey(quantity);
 
-      const finalCategory = category || 'Não categorizado';
+      const finalCategory = category || UNCATEGORIZED;
 
       const saved = await api.post<FavoriteEntry>('/api/favorites', {
         food: food.trim(),

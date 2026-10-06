@@ -1,8 +1,6 @@
-import { FOOD_CATEGORIES } from '../../constants/categories';
+import { SELECTABLE_CATEGORIES, UNCATEGORIZED } from '../../constants/categories';
 
-export const CATEGORIES = [
-  ...FOOD_CATEGORIES.slice(0, 20), 'Não categorizado', ...FOOD_CATEGORIES.slice(20, 21), 'Receitas', ...FOOD_CATEGORIES.slice(21),
-];
+export const CATEGORIES = SELECTABLE_CATEGORIES;
 
 export const CATEGORY_GROUPS = [
   { label: 'Frutas', categories: ['Frutas Tropicais', 'Frutas Subtropicais', 'Frutas Cítricas', 'Rosáceas Pomóideas', 'Rosáceas Drupas', 'Bagas & Frutas Vermelhas', 'Cucurbitáceas'] },
@@ -11,7 +9,7 @@ export const CATEGORY_GROUPS = [
   { label: 'Processados', categories: ['Industrializado', 'Fast Food', 'Pães', 'Gorduras', 'Massas'] },
   { label: 'Grãos & Cereais', categories: ['Cereais', 'Grãos', 'Farinhas'] },
   { label: 'Laticínios & Oleaginosas', categories: ['Laticínios', 'Oleaginosas'] },
-  { label: 'Outros', categories: ['Bebidas', 'Condimentos', 'Doces', 'Suplementos', 'Receitas', 'Refeições', 'Não categorizado'] },
+  { label: 'Outros', categories: ['Bebidas', 'Condimentos', 'Doces', 'Suplementos', 'Refeições', UNCATEGORIZED] },
 ];
 
 export const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E'];

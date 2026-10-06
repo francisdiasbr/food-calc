@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { api } from '../utils/api';
-import { FavoriteEntry, withCurrentDv } from '../types';
+import { FavoriteEntry } from '../types';
+import { withCurrentDv } from '../utils/nutrients';
 import { useDvMap } from '../dv/DvContext';
 
 export const favoriteKey = (f: Pick<FavoriteEntry, 'foodKey' | 'quantityKey'>) => `${f.foodKey}::${f.quantityKey}`;

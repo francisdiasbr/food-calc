@@ -27,7 +27,7 @@ export const ArticleCard = styled.button`
   transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
 
   &:hover {
-    border-color: #EFBDCA;
+    border-color: var(--primary-border);
     box-shadow: 0 4px 20px rgba(192, 84, 112, 0.12);
     transform: translateY(-2px);
   }
@@ -72,7 +72,7 @@ export const CardReadTime = styled.span`
 `;
 
 export const CardDescription = styled.p`
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.85rem;
   line-height: 1.6;
   margin: 0;
@@ -88,7 +88,7 @@ export const TagRow = styled.div`
 export const Tag = styled.span<{ $color?: string }>`
   background: ${p => p.$color ?? '#EDE7F5'};
   border-radius: 20px;
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.3px;
@@ -120,7 +120,7 @@ export const BackButton = styled.button`
   transition: color 0.2s;
 
   &:hover {
-    color: #A84560;
+    color: var(--primary-dark);
   }
 `;
 
@@ -164,7 +164,7 @@ export const H2 = styled.h2`
 `;
 
 export const P = styled.p`
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.9rem;
   line-height: 1.7;
   margin: 0 0 12px;
@@ -201,7 +201,7 @@ export const Table = styled.table`
 
   th {
     background: var(--surface-alt);
-    color: #475569;
+    color: var(--text-soft);
     font-weight: 600;
     padding: 8px 12px;
     text-align: left;
@@ -272,7 +272,7 @@ export const IndGaugeItem = styled.div`
 `;
 
 export const IndGaugeLabel = styled.span`
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.8rem;
   min-width: 180px;
 `;

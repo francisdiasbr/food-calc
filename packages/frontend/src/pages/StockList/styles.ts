@@ -15,7 +15,7 @@ export const AddForm = styled.form`
 `;
 
 export const AddInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: inherit;
@@ -56,7 +56,7 @@ export const AddButton = styled.button`
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {
@@ -66,7 +66,7 @@ export const AddButton = styled.button`
 `;
 
 export const SearchInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: inherit;
@@ -138,7 +138,7 @@ export const StockRow = styled.div<{ $dragging?: boolean }>`
   transition: background 0.15s, opacity 0.15s;
 
   &:hover {
-    background: #FDFAF8;
+    background: var(--surface-warm);
   }
 `;
 
@@ -182,7 +182,7 @@ export const ItemQty = styled.span`
 `;
 
 export const InlineInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--primary);
   border-radius: 6px;
   font-family: inherit;
@@ -227,7 +227,7 @@ export const CategoryBadge = styled.span<{ $hasCategory?: boolean }>`
 `;
 
 export const CategoryDropdown = styled.div`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -290,7 +290,7 @@ export const DateField = styled.label`
 `;
 
 export const DateInput = styled.input`
-  background: #FDFAF8;
+  background: var(--surface-warm);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   color: #5a5750;

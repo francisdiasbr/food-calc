@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
+import { StockItem } from '../../types';
 import { api } from '../../utils/api';
 import { useClickOutside } from '../../hooks/useClickOutside';
 
@@ -9,16 +10,6 @@ const STOCK_CATEGORIES = [
   'Laticínios', 'Frutas', 'Legumes/Verduras', 'Bebidas',
   'Congelados', 'Enlatados', 'Outros',
 ];
-
-interface StockItem {
-  _id: string;
-  name: string;
-  quantity: string;
-  category?: string;
-  notes?: string;
-  purchaseDate?: string;
-  expiryDate?: string;
-}
 
 type EditingField = 'name' | 'qty' | null;
 

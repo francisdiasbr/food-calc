@@ -1,4 +1,6 @@
-export type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
+import type { Period } from '../../types';
+
+export type { Period };
 
 export const PERIODS: Period[] = ['manha', 'almoco', 'tarde', 'noite'];
 

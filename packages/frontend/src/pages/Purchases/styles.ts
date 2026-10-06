@@ -23,7 +23,7 @@ export const AddForm = styled.form`
 
 export const UrlInput = styled.input`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 10px;
   color: #1a1a1a;
   flex: 1;
@@ -54,7 +54,7 @@ export const FetchButton = styled.button`
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {
@@ -104,7 +104,7 @@ export const CreditToggle = styled.button`
 
 export const ManualForm = styled.div`
   background: var(--primary-soft);
-  border: 1.5px solid #EFBDCA;
+  border: 1.5px solid var(--primary-border);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -127,7 +127,7 @@ export const ManualLabel = styled.label`
 
 export const ManualInput = styled.input`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 8px;
   color: #1a1a1a;
   flex: 1;
@@ -163,7 +163,7 @@ export const ManualItemRow = styled.div`
 
 export const ManualItemName = styled.input`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 8px;
   color: #1a1a1a;
   font-size: 0.85rem;
@@ -182,7 +182,7 @@ export const ManualItemName = styled.input`
 
 export const ManualItemPrice = styled.input`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 8px;
   color: var(--primary);
   font-size: 0.88rem;
@@ -235,7 +235,7 @@ export const ManualAddItem = styled.button`
 `;
 
 export const ManualTotal = styled.div`
-  border-top: 1px solid #EFBDCA;
+  border-top: 1px solid var(--primary-border);
   color: var(--primary);
   font-size: 0.95rem;
   font-weight: 700;
@@ -355,7 +355,7 @@ export const CreditBalanceText = styled.span<{ $overdrawn?: boolean }>`
 `;
 
 export const CreditAmount = styled.span`
-  color: #16a34a;
+  color: var(--success);
   flex-shrink: 0;
   font-size: 1rem;
   font-weight: 700;
@@ -388,7 +388,7 @@ export const CreditFooter = styled.div`
 
 export const ErrorMsg = styled.p`
   background: #fff0f3;
-  border: 1px solid #EFBDCA;
+  border: 1px solid var(--primary-border);
   border-radius: 10px;
   color: #c0192e;
   font-size: 0.85rem;
@@ -407,7 +407,7 @@ export const EmptyMsg = styled.p`
 
 export const PreviewCard = styled.div`
   background: var(--primary-soft);
-  border: 1.5px solid #EFBDCA;
+  border: 1.5px solid var(--primary-border);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -450,7 +450,7 @@ export const PreviewActions = styled.div`
 
 export const CancelButton = styled.button`
   background: none;
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 8px;
   color: #666;
   cursor: pointer;
@@ -475,7 +475,7 @@ export const SaveButton = styled.button`
   transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {
@@ -571,7 +571,7 @@ export const WeekTotalAmount = styled.span`
 
 export const ReceiptCard = styled.div`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 14px;
   flex: 1;
   min-width: 0;
@@ -608,13 +608,7 @@ export const ReceiptIcon = styled.div`
   width: 38px;
 `;
 
-export const ReceiptInfo = styled.div`
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-`;
+export const ReceiptInfo = CreditInfo;
 
 export const ReceiptStore = styled.span`
   color: var(--text);
@@ -826,7 +820,7 @@ export const ProductQtySub = styled.span`
 
 export const Totals = styled.div`
   border-top: 1px solid #EEE8F5;
-  color: #475569;
+  color: var(--text-soft);
   display: flex;
   flex-direction: column;
   font-size: 0.82rem;
@@ -858,7 +852,7 @@ export const CompareBar = styled.div`
 
 export const CompareButton = styled.button`
   background: none;
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 8px;
   color: #7c5cbf;
   cursor: pointer;
@@ -1040,7 +1034,7 @@ export const CompareDiffRow = styled.div<{ $positive?: boolean }>`
 
 export const ChartCard = styled.div`
   background: var(--surface);
-  border: 1.5px solid #DDD5EA;
+  border: 1.5px solid var(--border-soft);
   border-radius: 14px;
   display: flex;
   flex-direction: column;

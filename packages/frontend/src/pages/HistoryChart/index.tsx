@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
+import { avgNutrient } from '../../utils/summary';
+import { DaySummary } from '../../types';
 import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../constants/chartNutrients';
 import { ADEQUACY_LEVELS, getAdequacyColor, isAdequate } from '../../utils/adequacy';
 import { api } from '../../utils/api';
@@ -59,7 +61,7 @@ function DeficiencySuggestions({ defs }: { defs: { key: string; label: string; a
 
 function HistoryChart() {
   const dvMap = useDvMap();
-  const [historyData, setHistoryData] = useState<{ date: string; nutrients: Record<string, number> }[]>([]);
+  const [historyData, setHistoryData] = useState<DaySummary[]>([]);
   const [historyMode, setHistoryMode] = useState<'macros' | 'vitaminas' | 'minerais'>('macros');
 
 
@@ -81,12 +83,11 @@ function HistoryChart() {
   }
 
   const n = historyData.length;
-  const avgCalories = Math.round(historyData.reduce((s, d) => s + (d.nutrients.calories || 0), 0) / 7);
+  const avgCalories = Math.round(avgNutrient(historyData, 'calories'));
 
   const computeAvgDV = (defs: { key: string; label: string; color: string }[]) =>
     defs.map(d => {
-      const total = historyData.reduce((s, day) => s + (day.nutrients[d.key] || 0), 0);
-      const avgValue = total / n;
+      const avgValue = avgNutrient(historyData, d.key);
       const dv = dvMap[d.key] || 1;
       const pct = Math.round((avgValue / dv) * 100);
       return { ...d, pct };

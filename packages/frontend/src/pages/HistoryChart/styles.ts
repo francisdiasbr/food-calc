@@ -119,9 +119,9 @@ export const FoodList = styled.div`
 
 export const FoodChip = styled.div`
   background: var(--bg);
-  border: 1px solid #DDD5EA;
+  border: 1px solid var(--border-soft);
   border-radius: 20px;
-  color: #475569;
+  color: var(--text-soft);
   font-size: 0.72rem;
   padding: 3px 11px;
 

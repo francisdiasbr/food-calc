@@ -16,7 +16,7 @@ export const AppContainer = styled.div`
 
 export const TopBar = styled.header`
   background: #F6F1F8;
-  border-bottom: 1px solid #DDD5EA;
+  border-bottom: 1px solid var(--border-soft);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -101,7 +101,7 @@ export const Tab = styled.button<{ $active?: boolean }>`
 `;
 
 export const MobileMenu = styled.div<{ $open: boolean }>`
-  border-top: 1px solid #DDD5EA;
+  border-top: 1px solid var(--border-soft);
   display: ${props => props.$open ? 'flex' : 'none'};
   flex-direction: column;
 

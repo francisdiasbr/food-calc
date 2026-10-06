@@ -28,7 +28,7 @@ export const NewButton = styled.button`
   transition: background 0.2s;
 
   &:hover {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 `;
 
@@ -246,7 +246,7 @@ export const SubmitButton = styled.button`
   transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    background: #A84560;
+    background: var(--primary-dark);
   }
 
   &:disabled {

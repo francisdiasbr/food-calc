@@ -72,14 +72,48 @@ export interface NutritionResult {
   quantityKey?: string;
 }
 
-export function getNutrient(result: NutritionResult, key: string): Nutrient | undefined {
-  return result.nutrients?.find(n => n.key === key);
+/** Total de nutrientes de um dia, como devolvido por /api/daily-meals/summary. */
+export interface DaySummary {
+  date: string;
+  nutrients: Record<string, number>;
 }
 
-export function withCurrentDv(nutrients: Nutrient[], dvMap: Record<string, number>): Nutrient[] {
-  return nutrients.map(n => {
-    const dv = dvMap[n.key] ?? 0;
-    const percent = dv > 0 && n.value > 0 ? Math.round((n.value / dv) * 100) : 0;
-    return { ...n, dv, percent };
-  });
+export type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
+
+export interface DailyMealEntry {
+  _id: string;
+  date: string;
+  period: Period;
+  food: string;
+  quantity: string;
+  source?: string;
+  nutrients: Nutrient[];
+}
+
+export interface StockItem {
+  _id: string;
+  name: string;
+  quantity: string;
+  category?: string;
+  notes?: string;
+  purchaseDate?: string;
+  expiryDate?: string;
+}
+
+export interface ShoppingItem {
+  _id: string;
+  name: string;
+  quantity: string;
+  category: string;
+  checked: boolean;
+  createdAt: string;
+}
+
+/** Item do autocomplete do Planner: favorito, refeição ou receita (por porção). */
+export interface SuggestionItem {
+  id: string;
+  name: string;
+  quantity: string;
+  type: 'alimento' | 'refeição' | 'receita';
+  nutrients: Nutrient[];
 }

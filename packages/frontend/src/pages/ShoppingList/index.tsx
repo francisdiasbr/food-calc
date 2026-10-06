@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
+import { UNCATEGORIZED } from '../../constants/categories';
+import { ShoppingItem } from '../../types';
 import { CATEGORIES } from './constants';
 import { api } from '../../utils/api';
 import { useFavorites } from '../../favorites/FavoritesContext';
 import { normalizeText as normalize } from '../../utils/text';
 
-
-interface ShoppingItem {
-  _id: string;
-  name: string;
-  quantity: string;
-  category: string;
-  checked: boolean;
-  createdAt: string;
-}
 
 function findCategory(name: string, favMap: Map<string, string>): string {
   const q = normalize(name);
@@ -38,7 +31,7 @@ export default function ShoppingList() {
   const favMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const f of favorites) {
-      if (f.category && f.category !== 'Não categorizado') {
+      if (f.category && f.category !== UNCATEGORIZED) {
         map.set(normalize(f.food), f.category);
       }
     }
