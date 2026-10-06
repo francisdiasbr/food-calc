@@ -335,3 +335,58 @@ Ficou em aberto:
 - Aviso de `key` ausente em `ArticleDecocao` (já existia)
 - Conferir no banco se sobrou favorito na categoria "Receitas" ou entrada de diário com quantidade "N ingredientes"
 
+
+---
+
+# Segunda rodada de simplificações (2026-10-06)
+
+Auditoria somente leitura sobre o branch `simplificacoes` (887e543). Nada alterado — aguardando aprovação.
+"Leitura" = dá para validar no navegador sem gravar no banco; "escrita" = só se valida gravando.
+
+## Bugs encontrados no caminho
+
+- [ ] `HistoryChart/index.tsx:84` divide as calorias por `7` fixo e o resto por `n` — com menos de 7 dias
+      registrados a média de kcal sai menor do que é
+- [ ] Editar a quantidade de um favorito faz DELETE e depois POST (`FavoritesList/index.tsx:303-315`): se o POST
+      falhar o favorito some (catch vazio), e o POST não reenvia `composition` nem `foodEN`, que se perdem
+- [ ] `ManualFoodForm` não aceita vírgula decimal ("1,5" vira 1); o `NutritionEditor` aceita
+- [ ] Mobile: `app/food/[id].tsx:66` lê `foodImage` da listagem, que não devolve mais — fotos quebradas
+- [ ] `ShoppingList` 94-122 sem try/catch; 8 catches vazios em FavoritesList
+
+## Fase A — Front, validável por leitura
+
+- [ ] `utils/summary.ts`: `DaySummary`, `avgNutrient`, `avgPercent` para Home (73-94) e HistoryChart (84-93); corrige o `/7`
+- [ ] `useFoodSuggestions()` lendo favoritos do contexto (some o fetch próprio e o `suggestionsCache`)
+- [ ] DailyTracker: remover `editQtyValue` morto; tabela inline 513-528 → `<NutrientTable>`; gráfico 332-450 → `DayChart.tsx`
+- [ ] Categorias: tirar 'Receitas' de `FavoritesList/constants.ts`, constante `UNCATEGORIZED` (9 literais), unir com `ManualFoodForm/constants.ts`
+- [ ] `types.ts`: trazer `DailyMealEntry`, `StockItem`, `ShoppingItem`, `DaySummary`, `SuggestionItem`; mover `getNutrient`/`withCurrentDv` para `utils/nutrients.ts`
+- [ ] FavoritesList: `SearchPanel.tsx` (estado 57-66, handlers 117-190, JSX 484-643, ~260 linhas) e `useFavoriteSections` (sidebar e derivações)
+- [ ] `toKey()` no front (5 cópias de `toLowerCase().replace(/\s+/g, '_')`); `draftToNutrients()` comum a ManualFoodForm e NutritionEditor
+- [ ] Estilos: 9 grupos idênticos restantes, `ui.Section` (cartão de 4 páginas), botões de ícone quase iguais (5),
+      segunda leva de variáveis (`#475569`, `#a84560`, `#fdfaf8`, `#efbdca`, `#ddd5ea`, `#16a34a`)
+
+## Fase B — Backend, sem mudança de comportamento
+
+- [ ] `/compare`: laço por produto vai para `priceCompare.ts` (`compareProduct`), Atacadão e Carrefour no mesmo formato; 9 `any` e 7 exports somem (~45 linhas)
+- [ ] `pickDefined(body, keys)` para os 4 "monta objeto de update" (meals, recipes, stock, favorites)
+- [ ] `syncMealFavorite()` em `meals.ts` (POST e PATCH repetem o espelho; PATCH faz dois finds)
+- [ ] `edamamApi.ts`: `lastFailReason` global mutável → retorno `{ ok, reason }`; blocos duplicados; `NUTRIENT_DEFS` sai para `utils/nutrients.ts`
+- [ ] `calories.ts`: usar `handle()`, um `toResponse()` para favorito e cache
+- [ ] `dailyMeals.ts`: guardas de intervalo e de lote duplicadas; `favorites.ts`: tipos de body inline, 3× "foodKey is required", `/propagate` para `services/`
+- [ ] Scripts: `scripts/_run.ts` (preâmbulo em 6 arquivos), unir `backfillNutriScore` + `recalcIND`, `GRAMS_BY_FOOD` para módulo de dados
+- [ ] ~30 `console.log` de sucesso que repetem o middleware de tempo; exports sem uso em `nutriScore.ts`
+
+## Fase C — Front, só valida gravando
+
+- [ ] `InlineEdit` (nome, marca, quantidade em FavoritesList; StockList; ShoppingList) — tira 6 estados e o hack de `stopPropagation`
+- [ ] `buildScaledFavorite()` para `handleQuantitySubmit` e `handleAltQtySubmit`; trocar DELETE+POST por operação segura
+- [ ] `DetailPanel.tsx` em FavoritesList (depende do InlineEdit)
+- [ ] Purchases: `ManualReceiptForm.tsx` e `CreditForm.tsx` (~150 linhas, 10 estados a menos)
+- [ ] `useCrudList<T>(path)` para Stock, Shopping, recibos e créditos (~60 linhas)
+- [ ] Erros visíveis no lugar dos catches vazios
+
+## Decisões do usuário
+
+- [ ] `packages/mobile` (1.449 linhas, último commit em 2026-05-11, fotos quebradas): apagar ou consertar?
+- [ ] Escala visual: 29 tamanhos de fonte, 20 raios, 12 botões primários e 14 inputs divergentes — unificar muda a aparência
+- [ ] `react-select` só no `QtySelect`: manter (recomendado) ou trocar por `<datalist>`
