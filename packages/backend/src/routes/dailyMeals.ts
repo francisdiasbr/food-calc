@@ -35,12 +35,29 @@ function parseRangeQuery(from: unknown, to: unknown): ParsedRange | null {
   return { dates };
 }
 
+// Responde 400 quando o intervalo é inválido; devolve true se a resposta já foi enviada.
+function rejectInvalidRange(range: ParsedRange | null, res: Response): range is { error: string } {
+  if (!range || !('error' in range)) return false;
+  res.status(400).json({ error: range.error });
+  return true;
+}
+
+// Valida a lista de uma operação em lote: array não vazio com no máximo MAX_BULK_ENTRIES itens.
+function rejectInvalidBulk(list: unknown, field: string, res: Response): boolean {
+  if (!Array.isArray(list) || list.length === 0) {
+    res.status(400).json({ error: `${field} must be a non-empty array` });
+    return true;
+  }
+  if (list.length > MAX_BULK_ENTRIES) {
+    res.status(400).json({ error: `${field} must not exceed ${MAX_BULK_ENTRIES} items` });
+    return true;
+  }
+  return false;
+}
+
 router.get('/summary', handle('[DailyMeals] Error fetching summary:', 'Failed to fetch summary', async (req: Request, res: Response) => {
   const range = parseRangeQuery(req.query.from, req.query.to);
-  if (range && 'error' in range) {
-    res.status(400).json({ error: range.error });
-    return;
-  }
+  if (rejectInvalidRange(range, res)) return;
 
   // Build date range: intervalo explícito (from..to) ou os últimos N dias
   let dates: string[];
@@ -96,10 +113,7 @@ router.get('/', handle('[DailyMeals] Error listing:', 'Failed to list daily meal
   const { date } = req.query;
 
   const range = parseRangeQuery(req.query.from, req.query.to);
-  if (range && 'error' in range) {
-    res.status(400).json({ error: range.error });
-    return;
-  }
+  if (rejectInvalidRange(range, res)) return;
 
   if (!range && (typeof date !== 'string' || !DATE_RE.test(date))) {
     res.status(400).json({ error: 'date (YYYY-MM-DD) or from/to range is required' });
@@ -117,14 +131,7 @@ router.get('/', handle('[DailyMeals] Error listing:', 'Failed to list daily meal
 router.post('/bulk', handle('[DailyMeals] Error adding in bulk:', 'Failed to add daily meals in bulk', async (req: Request, res: Response) => {
   const { entries } = req.body;
 
-  if (!Array.isArray(entries) || entries.length === 0) {
-    res.status(400).json({ error: 'entries must be a non-empty array' });
-    return;
-  }
-  if (entries.length > MAX_BULK_ENTRIES) {
-    res.status(400).json({ error: `entries must not exceed ${MAX_BULK_ENTRIES} items` });
-    return;
-  }
+  if (rejectInvalidBulk(entries, 'entries', res)) return;
 
   const invalid = entries.find((e: Record<string, unknown>) =>
     typeof e?.date !== 'string' || !DATE_RE.test(e.date) ||
@@ -146,7 +153,6 @@ router.post('/bulk', handle('[DailyMeals] Error adding in bulk:', 'Failed to add
       nutrients: e.nutrients,
     }))
   );
-  console.log(`[DailyMeals] Added ${meals.length} entries in bulk`);
   res.status(201).json(meals);
 }));
 
@@ -159,7 +165,6 @@ router.post('/', handle('[DailyMeals] Error adding:', 'Failed to add daily meal'
   }
 
   const meal = await DailyMeal.create({ date, period: period || 'manha', food, quantity, source, nutrients });
-  console.log(`[DailyMeals] Added: "${food}" (${quantity}) on ${date} [${period || 'manha'}]`);
   res.status(201).json(meal);
 }));
 
@@ -167,14 +172,7 @@ router.post('/', handle('[DailyMeals] Error adding:', 'Failed to add daily meal'
 router.patch('/bulk', handle('[DailyMeals] Error moving in bulk:', 'Failed to move daily meals', async (req: Request, res: Response) => {
   const { ids, date, period } = req.body;
 
-  if (!Array.isArray(ids) || ids.length === 0) {
-    res.status(400).json({ error: 'ids must be a non-empty array' });
-    return;
-  }
-  if (ids.length > MAX_BULK_ENTRIES) {
-    res.status(400).json({ error: `ids must not exceed ${MAX_BULK_ENTRIES} items` });
-    return;
-  }
+  if (rejectInvalidBulk(ids, 'ids', res)) return;
   if (typeof date !== 'string' || !DATE_RE.test(date)) {
     res.status(400).json({ error: 'date must be YYYY-MM-DD' });
     return;
@@ -186,7 +184,6 @@ router.patch('/bulk', handle('[DailyMeals] Error moving in bulk:', 'Failed to mo
 
   await DailyMeal.updateMany({ _id: { $in: ids } }, { date, period });
   const meals = await DailyMeal.find({ _id: { $in: ids } });
-  console.log(`[DailyMeals] Moved ${meals.length} entries to ${date} [${period}]`);
   res.json(meals);
 }));
 
@@ -202,7 +199,6 @@ router.patch('/:id', handle('[DailyMeals] Error updating:', 'Failed to update da
   if (quantity !== undefined) meal.quantity = quantity;
   if (nutrients !== undefined) meal.nutrients = nutrients;
   await meal.save();
-  console.log(`[DailyMeals] Updated qty: "${meal.food}" → ${quantity}`);
   res.json(meal);
 }));
 
@@ -214,7 +210,6 @@ router.delete('/:id', handle('[DailyMeals] Error removing:', 'Failed to remove d
     res.status(404).json({ error: 'Meal not found' });
     return;
   }
-  console.log(`[DailyMeals] Removed: "${deleted.food}" from ${deleted.date}`);
   res.json({ success: true });
 }));
 

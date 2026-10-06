@@ -1,8 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { getNutritionFromEdamam, lastFailReason } from '../services/edamamApi.js';
+import { getNutritionFromEdamam } from '../services/edamamApi.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { NutritionCache } from '../models/NutritionCache.js';
 import { calculateScore } from '../utils/nutriScore.js';
+import type { Nutrient } from '../models/shared.js';
 
 const router = Router();
 
@@ -22,6 +23,22 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
   const foodKey = food.trim().toLowerCase();
   const quantityKey = (quantity || '').trim().toLowerCase();
 
+  // Formato único das respostas vindas do banco (favorito ou cache)
+  const toResponse = (
+    doc: { food: string; quantity: string; source?: string; nutrients: Nutrient[] },
+    score: { nutriScore: number; nutriScoreGrade?: string | null },
+    favorited: boolean,
+  ) => ({
+    food: doc.food,
+    quantity: doc.quantity,
+    source: doc.source,
+    nutrients: doc.nutrients,
+    ...score,
+    favorited,
+    foodKey,
+    quantityKey,
+  });
+
   try {
     // 0. Checa cache no MongoDB (favoritos primeiro, depois cache geral)
     try {
@@ -34,33 +51,19 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
         const score = favorite.nutriScore != null
           ? { nutriScore: favorite.nutriScore, nutriScoreGrade: favorite.nutriScoreGrade ?? null }
           : calculateScore(favorite.nutrients, favorite.category, favorite.quantity);
-        return res.json({
-          food: favorite.food,
-          quantity: favorite.quantity,
-          source: favorite.source,
-          nutrients: favorite.nutrients,
-          nutriScore: score.nutriScore,
-          nutriScoreGrade: score.nutriScoreGrade ?? null,
-          favorited: true,
-          foodKey,
-          quantityKey,
-        });
+        // O favorito sempre devolve nutriScoreGrade, mesmo que null
+        return res.json(toResponse(
+          favorite,
+          { nutriScore: score.nutriScore, nutriScoreGrade: score.nutriScoreGrade ?? null },
+          true,
+        ));
       }
 
       const cached = await NutritionCache.findOne({ foodKey, quantityKey }).lean();
       if (cached) {
         console.log(`[Calories] Fonte: cache para "${food}"`);
-        return res.json({
-          food: cached.food,
-          quantity: cached.quantity,
-          source: cached.source,
-          nutrients: cached.nutrients,
-          // Cache não guarda categoria — cai no IND, mesmo comportamento de antes
-          ...calculateScore(cached.nutrients),
-          favorited: false,
-          foodKey,
-          quantityKey,
-        });
+        // Cache não guarda categoria — cai no IND, mesmo comportamento de antes
+        return res.json(toResponse(cached, calculateScore(cached.nutrients), false));
       }
     } catch {
       // MongoDB not connected, skip cache
@@ -81,8 +84,9 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
     }
 
     // 2. Busca da API Edamam
-    const edamamResult = await getNutritionFromEdamam(food, quantity || '', foodEN);
-    if (edamamResult) {
+    const edamam = await getNutritionFromEdamam(food, quantity || '', foodEN);
+    if (edamam.ok) {
+      const edamamResult = edamam.data;
       console.log(`[Calories] Fonte: Edamam para "${food}"`);
       try {
         await NutritionCache.findOneAndUpdate(
@@ -97,7 +101,7 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
     }
 
     // Edamam não encontrou — retorna erro com motivo adequado
-    if (lastFailReason === 'rate_limited') {
+    if (edamam.reason === 'rate_limited') {
       res.status(429).json({ error: 'Limite de buscas atingido. Tente novamente em alguns minutos.' });
     } else {
       res.status(404).json({ error: `Alimento "${food}" não encontrado. Tente buscar em inglês ou com outra grafia.` });

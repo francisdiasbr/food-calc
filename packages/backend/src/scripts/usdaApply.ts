@@ -1,4 +1,4 @@
-import { NUTRIENT_DEFS } from '../services/edamamApi.js';
+import { NUTRIENT_DEFS } from '../utils/nutrients.js';
 import type { UsdaFood } from './usdaFetch.js';
 
 /**

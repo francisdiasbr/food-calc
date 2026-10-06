@@ -51,7 +51,7 @@ const WEIGHT_SUFFIX = /\b[A-Z]{0,3}\d+[.,]?\d*\s*(KG|GR|G|L|ML|LT)\b/gi;
 
 // ─── Weight / volume helpers ─────────────────────────────────────────────────
 
-export interface WeightInfo {
+interface WeightInfo {
   value: number;       // base units: g for weight, ml for volume, count for unit
   dimension: 'weight' | 'volume' | 'unit';
   isGranel: boolean;
@@ -62,11 +62,30 @@ interface PricePerUnit {
   label: string;   // '/kg', '/L', '/100g', '/100ml', '/unid.'
 }
 
-export interface CompareOption {
+interface CompareOption {
   name: string;
   price: number | null;
   link: string | null;
   pricePerUnit: PricePerUnit | null;
+}
+
+export type CompareStore = 'atacadao' | 'carrefour';
+
+export interface CompareResult {
+  receiptName: string;
+  receiptUnitPrice: number;
+  receiptUnit: string;
+  receiptPricePerUnit: PricePerUnit | null;
+  receiptActualBase: number | null;
+  options: CompareOption[];
+}
+
+// Formato comum devolvido pelas buscas das duas lojas
+interface StoreProduct {
+  name: string;
+  price: number | null;
+  link: string | null;
+  available: boolean;
 }
 
 function extractWeight(name: string): WeightInfo | null {
@@ -95,7 +114,7 @@ function extractCount(name: string): number | null {
   return null;
 }
 
-export function extractWeightOrCount(name: string): WeightInfo | null {
+function extractWeightOrCount(name: string): WeightInfo | null {
   const w = extractWeight(name);
   if (w) return w;
   const count = extractCount(name);
@@ -103,13 +122,13 @@ export function extractWeightOrCount(name: string): WeightInfo | null {
   return null;
 }
 
-export function getProductWeight(product: ReceiptProduct): WeightInfo | null {
+function getProductWeight(product: ReceiptProduct): WeightInfo | null {
   // Granel: sold per KG — unitPrice is already /kg; normalise to 1000g for per-unit calc
   if (product.unit === 'KG') return { value: 1000, dimension: 'weight', isGranel: true };
   return extractWeightOrCount(product.name);
 }
 
-export function getPricePerUnit(price: number, weight: WeightInfo): PricePerUnit {
+function getPricePerUnit(price: number, weight: WeightInfo): PricePerUnit {
   if (weight.dimension === 'unit') return { value: price / weight.value, label: '/unid.' };
   if (weight.value >= 500) {
     return { value: price / weight.value * 1000, label: weight.dimension === 'volume' ? '/L' : '/kg' };
@@ -117,7 +136,7 @@ export function getPricePerUnit(price: number, weight: WeightInfo): PricePerUnit
   return { value: price / weight.value * 100, label: weight.dimension === 'volume' ? '/100ml' : '/100g' };
 }
 
-export function calcMatchedPPU(price: number, weight: WeightInfo, label: string): PricePerUnit {
+function calcMatchedPPU(price: number, weight: WeightInfo, label: string): PricePerUnit {
   if (label === '/unid.') return { value: price / weight.value, label };
   if (label === '/kg' || label === '/L') return { value: price / weight.value * 1000, label };
   return { value: price / weight.value * 100, label };
@@ -145,7 +164,7 @@ function buildSearchQuery(name: string): string {
 // Verifica se o produto encontrado é do mesmo tipo do produto da nota.
 // Checa apenas a PRIMEIRA palavra do produto encontrado para evitar matches por
 // ingrediente secundário (ex: "Choripan Com Queijo" ≠ queijo; "Salgadinho Requeijão" ≠ requeijão).
-export function isRelevantMatch(receiptName: string, matchedName: string): boolean {
+function isRelevantMatch(receiptName: string, matchedName: string): boolean {
   if (!matchedName) return false;
   const expanded = expandNFeName(receiptName);
   const meaningfulToken = expanded.split(/\s+/).find(t => t.length >= 3);
@@ -179,16 +198,10 @@ function expandNFeName(raw: string): string {
 
 // ─── Carrefour scraper (React Router v7 turbostream) ─────────────────────────
 
-interface CarrefourProduct {
-  name: string;
-  price: number | null;
-  link: string;
-}
-
-const carrefourCache = new Map<string, { results: CarrefourProduct[]; ts: number }>();
+const carrefourCache = new Map<string, { results: StoreProduct[]; ts: number }>();
 const CARREFOUR_CACHE_TTL = 5 * 60 * 1000;
 
-function parseCarrefourStream(html: string): CarrefourProduct[] {
+function parseCarrefourStream(html: string): StoreProduct[] {
   const chunkRegex = /enqueue\("((?:[^"\\]|\\.)*)"\)/g;
   const flat: unknown[] = [];
 
@@ -231,7 +244,7 @@ function parseCarrefourStream(html: string): CarrefourProduct[] {
   const productRefs = flat[productsIdx + 1];
   if (!Array.isArray(productRefs)) return [];
 
-  const products: CarrefourProduct[] = [];
+  const products: StoreProduct[] = [];
 
   for (const ref of productRefs) {
     if (typeof ref !== 'number' || !Number.isInteger(ref)) continue;
@@ -253,7 +266,12 @@ function parseCarrefourStream(html: string): CarrefourProduct[] {
         if (typeof raw === 'number' && raw > 0) price = raw;
       }
 
-      products.push({ name, price, link: `https://mercado.carrefour.com.br${link}` });
+      products.push({
+        name,
+        price,
+        link: `https://mercado.carrefour.com.br${link}`,
+        available: price != null && price > 0,
+      });
     } catch {
       // skip bad product
     }
@@ -262,7 +280,7 @@ function parseCarrefourStream(html: string): CarrefourProduct[] {
   return products;
 }
 
-export async function searchCarrefour(name: string): Promise<CarrefourProduct[]> {
+async function searchCarrefour(name: string): Promise<StoreProduct[]> {
   const key = buildSearchQuery(name);
   const cached = carrefourCache.get(key);
   if (cached && Date.now() - cached.ts < CARREFOUR_CACHE_TTL) return cached.results;
@@ -287,7 +305,17 @@ export async function searchCarrefour(name: string): Promise<CarrefourProduct[]>
 
 // ─── Atacadão ─────────────────────────────────────────────────────────────────
 
-export async function searchAtacadao(name: string): Promise<any[]> {
+interface AtacadaoRawProduct {
+  productName?: string;
+  link?: string | null;
+  items?: Array<{
+    sellers?: Array<{
+      commertialOffer?: { Price?: number | null; IsAvailable?: boolean };
+    }>;
+  }>;
+}
+
+async function searchAtacadao(name: string): Promise<StoreProduct[]> {
   const q = encodeURIComponent(buildSearchQuery(name));
   const response = await fetch(
     `https://www.atacadao.com.br/api/catalog_system/pub/products/search?ft=${q}&_from=0&_to=4`,
@@ -300,6 +328,100 @@ export async function searchAtacadao(name: string): Promise<any[]> {
     }
   );
   if (!response.ok) return [];
-  const data = await response.json();
-  return Array.isArray(data) ? data : [];
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) return [];
+
+  return (data as AtacadaoRawProduct[])
+    .filter(item => item.productName)
+    .map(item => {
+      const offer = item.items?.[0]?.sellers?.[0]?.commertialOffer;
+      return {
+        name: item.productName as string,
+        price: (offer?.Price != null && offer.Price > 0) ? offer.Price : null,
+        link: item.link ?? null,
+        available: offer?.IsAvailable ?? false,
+      };
+    });
+}
+
+// ─── Comparação por produto ───────────────────────────────────────────────────
+
+const SEARCH_BY_STORE: Record<CompareStore, (name: string) => Promise<StoreProduct[]>> = {
+  atacadao: searchAtacadao,
+  carrefour: searchCarrefour,
+};
+
+// Razão entre as quantidades da nota e do produto encontrado (sempre >= 1)
+function weightRatio(a: WeightInfo, b: WeightInfo): number {
+  return Math.max(a.value, b.value) / Math.min(a.value, b.value);
+}
+
+// Compara um produto da nota com a loja: pontua os candidatos, descarta os
+// irrelevantes e devolve até 5 opções. Qualquer falha vira um resultado vazio.
+export async function compareProduct(p: ReceiptProduct, store: CompareStore): Promise<CompareResult> {
+  try {
+    const receiptWeight = getProductWeight(p);
+    const receiptPPU = receiptWeight ? getPricePerUnit(p.unitPrice, receiptWeight) : null;
+    const receiptActualBase = p.unit === 'KG'
+      ? p.quantity * 1000
+      : (() => { const w = extractWeightOrCount(p.name); return w ? p.quantity * w.value : null; })();
+
+    const sortRatio = (mWeight: WeightInfo | null): number =>
+      mWeight && receiptWeight && mWeight.dimension === receiptWeight.dimension
+        ? weightRatio(receiptWeight, mWeight)
+        : Infinity;
+
+    // Exclui opções com diferença de quantidade superior a 10× (ex: 1kg vs 20kg).
+    // Produtos a granel ficam isentos porque o value=1000 é referencial, não o peso real comprado.
+    const ratioOk = (mWeight: WeightInfo | null): boolean => {
+      if (!mWeight || !receiptWeight || receiptWeight.isGranel) return true;
+      if (mWeight.dimension !== receiptWeight.dimension) return true;
+      return weightRatio(receiptWeight, mWeight) <= 10;
+    };
+
+    const data = await SEARCH_BY_STORE[store](p.name);
+
+    const options = data
+      .filter(r => r.name)
+      .map(r => ({
+        ...r,
+        mWeight: extractWeightOrCount(r.name),
+        relevant: isRelevantMatch(p.name, r.name),
+      }))
+      .sort((a, b) => {
+        if (a.relevant !== b.relevant) return a.relevant ? -1 : 1;
+        // For granel receipts: products with no fixed weight (sold by the kilo) rank first
+        if (receiptWeight?.isGranel) {
+          const aGranel = a.mWeight === null;
+          const bGranel = b.mWeight === null;
+          if (aGranel !== bGranel) return aGranel ? -1 : 1;
+        }
+        const ra = sortRatio(a.mWeight);
+        const rb = sortRatio(b.mWeight);
+        if (ra !== rb) return ra - rb;
+        if (a.available !== b.available) return a.available ? -1 : 1;
+        return 0;
+      })
+      .filter(s => s.relevant && ratioOk(s.mWeight))
+      .slice(0, 5)
+      .map(({ name, price, link, mWeight }): CompareOption => {
+        const pricePerUnit = price != null && price > 0 && mWeight && receiptWeight && receiptPPU &&
+          mWeight.dimension === receiptWeight.dimension
+          ? calcMatchedPPU(price, mWeight, receiptPPU.label)
+          : null;
+        return { name, price, link, pricePerUnit };
+      });
+
+    return {
+      receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
+      receiptPricePerUnit: receiptPPU,
+      receiptActualBase,
+      options,
+    };
+  } catch {
+    return {
+      receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
+      receiptPricePerUnit: null, receiptActualBase: null, options: [],
+    };
+  }
 }

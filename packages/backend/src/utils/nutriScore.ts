@@ -7,7 +7,7 @@ interface Nutrient {
   percent: number;
 }
 
-export interface ScoreResult {
+interface ScoreResult {
   nutriScore: number;
   nutriScoreGrade?: string;
 }
@@ -39,7 +39,7 @@ const IND_KEYS = new Set([
  */
 const MAX_PERCENT_PER_NUTRIENT = 100;
 
-export function calculateNutriScore(nutrients: Nutrient[]): number {
+function calculateNutriScore(nutrients: Nutrient[]): number {
   const kcal = nutrients.find(n => n.key === 'calories')?.value ?? 0;
   const sumPercent = nutrients
     .filter(n => IND_KEYS.has(n.key) && n.dv > 0)
@@ -69,7 +69,7 @@ function get(nutrients: Nutrient[], key: string, factor: number): number {
   return v * factor;
 }
 
-export function calculateNutriScoreIndustrializado(
+function calculateNutriScoreIndustrializado(
   nutrients: Nutrient[],
   quantityG: number | null,
 ): ScoreResult {

@@ -2,10 +2,7 @@ import { Router, Request, Response } from 'express';
 import { PAYMENT_METHODS, Receipt } from '../models/Receipt.js';
 import { extractChave, parseChave } from '../utils/nfeKey.js';
 import { ReceiptProduct, SVRS_HOST, fetchFromSvrs, fetchFromSefaz } from '../services/nfeFetch.js';
-import {
-  CompareOption, WeightInfo, calcMatchedPPU, extractWeightOrCount, getPricePerUnit,
-  getProductWeight, isRelevantMatch, searchAtacadao, searchCarrefour,
-} from '../services/priceCompare.js';
+import { CompareResult, compareProduct } from '../services/priceCompare.js';
 import { handle } from '../utils/handle.js';
 
 const router = Router();
@@ -23,111 +20,14 @@ router.post('/compare', async (req: Request, res: Response) => {
     return;
   }
 
-  const results = [];
+  const results: CompareResult[] = [];
 
   for (const p of products as ReceiptProduct[]) {
-    try {
-      const receiptWeight = getProductWeight(p);
-      const receiptPPU = receiptWeight ? getPricePerUnit(p.unitPrice, receiptWeight) : null;
-      const receiptActualBase = p.unit === 'KG'
-        ? p.quantity * 1000
-        : (() => { const w = extractWeightOrCount(p.name); return w ? p.quantity * w.value : null; })();
-
-      const scoreAndSort = (items: Array<{ name: string; mWeight: WeightInfo | null; available: boolean; relevant: boolean }>) =>
-        items.sort((a, b) => {
-          if (a.relevant !== b.relevant) return a.relevant ? -1 : 1;
-          // For granel receipts: products with no fixed weight (sold by the kilo) rank first
-          if (receiptWeight?.isGranel) {
-            const aGranel = a.mWeight === null;
-            const bGranel = b.mWeight === null;
-            if (aGranel !== bGranel) return aGranel ? -1 : 1;
-          }
-          const ra = a.mWeight && receiptWeight && a.mWeight.dimension === receiptWeight.dimension
-            ? Math.max(receiptWeight.value, a.mWeight.value) / Math.min(receiptWeight.value, a.mWeight.value)
-            : Infinity;
-          const rb = b.mWeight && receiptWeight && b.mWeight.dimension === receiptWeight.dimension
-            ? Math.max(receiptWeight.value, b.mWeight.value) / Math.min(receiptWeight.value, b.mWeight.value)
-            : Infinity;
-          if (ra !== rb) return ra - rb;
-          if (a.available !== b.available) return a.available ? -1 : 1;
-          return 0;
-        });
-
-      const buildOption = (name: string, price: number | null, link: string | null, mWeight: WeightInfo | null): CompareOption => {
-        const mPPU = price != null && price > 0 && mWeight && receiptWeight && receiptPPU &&
-          mWeight.dimension === receiptWeight.dimension
-          ? calcMatchedPPU(price, mWeight, receiptPPU.label)
-          : null;
-        return { name, price, link, pricePerUnit: mPPU };
-      };
-
-      // Exclui opções com diferença de quantidade superior a 10× (ex: 1kg vs 20kg).
-      // Produtos a granel ficam isentos porque o value=1000 é referencial, não o peso real comprado.
-      const ratioOk = (mWeight: WeightInfo | null): boolean => {
-        if (!mWeight || !receiptWeight || receiptWeight.isGranel) return true;
-        if (mWeight.dimension !== receiptWeight.dimension) return true;
-        return Math.max(receiptWeight.value, mWeight.value) / Math.min(receiptWeight.value, mWeight.value) <= 10;
-      };
-
-      let options: CompareOption[] = [];
-
-      if (store === 'atacadao') {
-        const data = await searchAtacadao(p.name);
-
-        const scored = scoreAndSort(data
-          .filter((item: any) => item.productName)
-          .map((item: any) => ({
-            item,
-            name: item.productName as string,
-            mWeight: extractWeightOrCount(item.productName),
-            available: item.items?.[0]?.sellers?.[0]?.commertialOffer?.IsAvailable ?? false,
-            relevant: isRelevantMatch(p.name, item.productName),
-          })));
-
-        options = scored
-          .filter((s: any) => s.relevant && ratioOk(s.mWeight))
-          .slice(0, 5)
-          .map((s: any) => {
-            const offer = s.item?.items?.[0]?.sellers?.[0]?.commertialOffer;
-            const price: number | null = (offer?.Price != null && offer.Price > 0) ? offer.Price : null;
-            return buildOption(s.name, price, s.item?.link ?? null, s.mWeight);
-          });
-      } else {
-        const data = await searchCarrefour(p.name);
-
-        const scored = scoreAndSort(data
-          .filter(r => r.name)
-          .map(r => ({
-            r,
-            name: r.name,
-            mWeight: extractWeightOrCount(r.name),
-            available: r.price != null && r.price > 0,
-            relevant: isRelevantMatch(p.name, r.name),
-          })));
-
-        options = scored
-          .filter((s: any) => s.relevant && ratioOk(s.mWeight))
-          .slice(0, 5)
-          .map((s: any) => buildOption(s.name, s.r.price, s.r.link, s.mWeight));
-      }
-
-      results.push({
-        receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
-        receiptPricePerUnit: receiptPPU,
-        receiptActualBase,
-        options,
-      });
-    } catch {
-      results.push({
-        receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
-        receiptPricePerUnit: null, receiptActualBase: null, options: [],
-      });
-    }
-
+    results.push(await compareProduct(p, store));
     await new Promise(resolve => setTimeout(resolve, 120));
   }
 
-  console.log(`[Receipts] Compare (${store}): ${results.filter((r: any) => r.options?.length > 0).length}/${results.length} com opções`);
+  console.log(`[Receipts] Compare (${store}): ${results.filter(r => r.options.length > 0).length}/${results.length} com opções`);
   res.json(results);
 });
 

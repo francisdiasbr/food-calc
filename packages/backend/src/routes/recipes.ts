@@ -3,6 +3,7 @@ import { Recipe } from '../models/Recipe.js';
 import { propagateRecipeToDiary } from '../utils/servings.js';
 import { scaleNutrients } from '../utils/nutrients.js';
 import { handle } from '../utils/handle.js';
+import { pickDefined } from '../utils/pick.js';
 
 const router = Router();
 
@@ -22,23 +23,14 @@ router.post('/', handle('[Recipes] Error creating:', 'Failed to create recipe', 
   const servingsNum = Math.max(1, Math.round(servings || 1));
 
   const recipe = await Recipe.create({ name, category, ingredients, instructions, url, image, servings: servingsNum, totalCalories, totalNutrients });
-  console.log(`[Recipes] Created: "${name}" with ${ingredients.length} ingredients, ${servingsNum} servings`);
 
   res.status(201).json(recipe);
 }));
 
 router.patch('/:id', handle('[Recipes] Error updating:', 'Failed to update recipe', async (req: Request, res: Response) => {
-  const { category, name, ingredients, instructions, url, image, servings, totalCalories, totalNutrients } = req.body;
-  const update: Record<string, unknown> = {};
-  if (category !== undefined) update.category = category;
-  if (name !== undefined) update.name = name;
-  if (ingredients !== undefined) update.ingredients = ingredients;
-  if (instructions !== undefined) update.instructions = instructions;
-  if (url !== undefined) update.url = url;
-  if (image !== undefined) update.image = image;
+  const { servings, totalNutrients } = req.body;
+  const update = pickDefined(req.body, ['category', 'name', 'ingredients', 'instructions', 'url', 'image', 'servings', 'totalCalories', 'totalNutrients']);
   if (servings !== undefined) update.servings = Math.max(1, Math.round(servings || 1));
-  if (totalCalories !== undefined) update.totalCalories = totalCalories;
-  if (totalNutrients !== undefined) update.totalNutrients = totalNutrients;
 
   const recipe = await Recipe.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!recipe) { res.status(404).json({ error: 'Recipe not found' }); return; }
@@ -51,13 +43,11 @@ router.patch('/:id', handle('[Recipes] Error updating:', 'Failed to update recip
     }
   }
 
-  console.log(`[Recipes] Updated: ${req.params.id}`);
   res.json(recipe);
 }));
 
 router.delete('/:id', handle('[Recipes] Error deleting:', 'Failed to delete recipe', async (req: Request, res: Response) => {
   await Recipe.findByIdAndDelete(req.params.id);
-  console.log(`[Recipes] Deleted: ${req.params.id}`);
   res.json({ success: true });
 }));
 
