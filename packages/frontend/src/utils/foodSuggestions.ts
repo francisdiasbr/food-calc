@@ -45,13 +45,12 @@ export async function fetchFoodSuggestions(): Promise<SuggestionItem[]> {
 
     for (const r of recipes) {
       const servings = r.servings && r.servings > 1 ? r.servings : 1;
-      const qty = `${r.ingredients.length} ingrediente${r.ingredients.length !== 1 ? 's' : ''}`;
       const perServingNutrients = (r.totalNutrients || []).map(n => ({
         ...n,
         value: parseFloat((n.value / servings).toFixed(2)),
         percent: n.percent > 0 ? Math.round(n.percent / servings) : 0,
       }));
-      items.push({ id: `recipe-${r._id}`, name: r.name, quantity: qty, type: 'receita', nutrients: perServingNutrients });
+      items.push({ id: `recipe-${r._id}`, name: r.name, quantity: '1 porção', type: 'receita', nutrients: perServingNutrients });
     }
   } catch { /* ignore */ }
 

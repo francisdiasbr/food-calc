@@ -207,3 +207,104 @@ Enquanto o form gravar `0` em vez de omitir o campo, o problema se repete a cada
 
 `chicken breast` tem `quantityKey: ""` mas o schema marca o campo como `required` → qualquer `.save()`
 nesse doc falha na validação (precisei de `validateBeforeSave: false`).
+
+---
+
+# Levantamento de simplificações (2026-10-06)
+
+Auditoria somente leitura sobre o `main` (53ee68b), ~21,6 mil linhas em `src`. Linhas removidas
+são estimativas. Ordem: dados primeiro (Fases 0–3), UI depois (Fases 4–6).
+Nada foi alterado ainda — aguardando aprovação.
+
+## Fase 0 — Divergência a resolver antes de tudo
+
+- [x] **"Receita não vira favorito" não está no código.** (reimplementado em 2026-10-06) `routes/recipes.ts:32-57, 94-96, 121`
+      ainda faz upsert/delete de `FavoriteFood` na categoria "Receitas"; `utils/servings.ts` não
+      existe em nenhum branch; o PATCH (`recipes.ts:99-102`) sobrescreve o diário sem escalar pela
+      quantidade. Decidir: reimplementar a decisão de 12/09 ou corrigir a memória.
+
+## Fase 1 — Dados: remoção de peso morto (risco baixo)
+
+- [ ] Apagar `components/NutritionLookup/index.tsx` (246 linhas, não importado); manter só os
+      estilos ainda usados por `NutrientTable` e `FavoritesList`
+- [ ] Remover dependências sem uso: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`,
+      `@types/styled-components`
+- [ ] Backend sem chamador: `routes/foodImage.ts` (49), `GET /daily-meals/dates`,
+      POST/DELETE de `recipeCategories.ts`
+- [ ] Scripts de execução única: `fixProteinsUsda.ts`, `fixMeatsDairyUsda.ts`, `backfillLeite.ts`
+      (473 linhas), `packages/backend/scripts/*.mjs` (62, dois já quebrados), `scripts/seed-favorites.sh`
+- [ ] Campo legado `FavoriteFood.image`: o front lê em `FavoritesList:555, 1280` mas a API nunca devolve
+- [ ] `React.lazy` por rota em `App/index.tsx:3-13` (Articles tem 123 KB estáticos; recharts em 4 páginas)
+
+## Fase 2 — Dados: fonte única por conceito
+
+- [ ] **Chaves:** três convenções de `foodKey`/`quantityKey` (com e sem underscore). Bug: `/propagate`
+      (`favorites.ts:289, 322`) não casa nomes com mais de uma palavra. Criar `utils/keys.ts`
+      (risco médio — dados existentes)
+- [ ] **Nutrient/Ingredient no backend:** shape declarado 16 vezes (7 sub-schemas + 9 interfaces).
+      Um `models/shared.ts` (~110 linhas)
+- [ ] **Parser de quantidade:** 3 no backend (`parseGrams`, `parseQuantityGrams`, `parseAmount`) → 1 em `utils/`
+- [ ] **Tratamento de erro:** 39 blocos `try/catch → 500` → `asyncHandler` + middleware (~120 linhas)
+- [ ] **`/propagate`:** bloco de receitas e de refeições idênticos (`favorites.ts:270-332`) e script gêmeo
+      (`propagateFavorites.ts`). Um helper compartilhado; escapar o nome no regex; `bulkWrite` no diário
+- [ ] **Front — utils ignorados:** `boldKeys`/`indentKeys`/`NUTRIENT_ORDER` em `FavoritesList:93-95`;
+      `MACRO_KEYS`/`VITAMIN_KEYS`/`MINERAL_KEYS` em 3 arquivos de constantes; `perServing` em 2 lugares;
+      normalizador de acentos em 2 (busca de Meal/Recipe é sensível a acento) (~70 linhas)
+- [ ] **Datas:** helpers copiados em Home, DailyTracker, Purchases, StockList → `utils/date.ts` (~35 linhas)
+- [ ] **Tipos:** `Recipe`, `DailyMealEntry`, `DaySummary` locais às páginas; `foodSuggestions.ts` redeclara
+      `SavedMeal`/`SavedRecipe` → tudo em `types.ts`
+
+## Fase 3 — Dados: fluxo e carga
+
+- [ ] **`/api/favorites` buscado em 5 lugares** (App, MealForm, RecipeForm, ShoppingList, foodSuggestions),
+      só o App normaliza o `dv`. Um `FavoritesContext` nos moldes de `dv/DvContext.tsx`
+- [ ] **Cache de favoritos fica velho:** `meals.ts` e `recipes.ts` gravam `FavoriteFood` sem invalidar o
+      cache em memória de `favorites.ts`
+- [ ] **Payloads:** `GET /api/recipes` devolve base64 da imagem + nutrientes de cada ingrediente, sem
+      `.lean()`/projeção; idem resumo do diário (`dailyMeals.ts:60`) e `calories.ts` (4 `findOne` em série)
+- [ ] **Meal × Recipe no backend:** rotas quase iguais → fábrica `createIngredientCrudRouter` (~120 linhas)
+- [ ] **Meal × Recipe no front (lógica):** `MealForm:18-185` ≈ `RecipeForm:21-242` → hook
+      `useIngredientForm` (~250 linhas)
+- [ ] **FavoritesList:** padrão PATCH-e-map 6 vezes, upsert-e-sort 3 vezes, derivação da lista sem
+      `useMemo` (~120 linhas)
+- [ ] Hooks pequenos: `useApiList`, `useToast`, `useBodyScrollLock` (~60 linhas)
+- [ ] `routes/receipts.ts` (774): mover parsers NFe e scrapers para `services/` (legibilidade, não linhas)
+
+## Fase 4 — UI: base
+
+- [ ] Estilos mortos (~250 linhas): Purchases `Compare*`/`PPU*`, DailyTracker `History*`/`EntryQty*`,
+      FavoritesList `ExpandedRow`/`FoodImageCircle`/`EditIcon`, App `TitleEmoji`
+- [ ] `styles/tokens.ts`: 1.239 hex literais, 198 distintos (`#c05470` ×135 em 17 arquivos), 21 raios,
+      29 font-sizes. Pré-requisito das próximas
+- [ ] Primitivos em `components/ui`: `PageContainer` (×6), `SectionTitle` (×5), `StatusText`
+      (ErrorText ×6, Empty ×15), `Badge` (×20), `Chevron` (×10), `Toast` (×4) (~350 linhas)
+- [ ] Controles: `Button` (12 primários + 8 ícone), `Input` (23), `Field` (~400 linhas)
+
+## Fase 5 — UI: componentes compostos
+
+- [ ] **MealForm + RecipeForm = uma tela:** 28 de 44 styled idênticos, 272 de 350 linhas de JSX iguais →
+      `FoodCompositionForm` + `CompositionCard` com slots para os extras de receita (~610 linhas)
+- [ ] `FoodAutocomplete` promovido a `components/` (Meal e Recipe refazem inline) + `CategoryPicker`
+      (StockList, RecipeForm, FavoritesList) (~250 linhas)
+- [ ] `InlineEdit` e `EditableQty`: 5 edições inline em FavoritesList (41 `useState`), 2 em StockList,
+      toggle do `QtySelect` 4 vezes (~200 linhas)
+- [ ] `ImageUploadButton` (2 em FavoritesList, 1 em RecipeForm); cromo de gráfico DailyTracker/HistoryChart
+
+## Fase 6 — UI: arquivos grandes
+
+- [ ] `Articles/index.tsx` (2.074): um arquivo por artigo + `data/`
+- [ ] `FavoritesList/index.tsx` (1.310): separar `NutritionEditor`, painel de busca, painel de detalhe, sidebar
+- [ ] `Purchases` (1.007 + 1.242 de estilos, 26 `useState`): extrair `CompareSection`, `ExpensesChart`, formatadores
+- [ ] `DailyTracker` (672): linha de entrada duplicada entre lista e grade
+
+## Totais estimados
+
+| Bloco | Linhas |
+|---|---|
+| Backend `src` (Fases 1–3) | ~600 |
+| Scripts de execução única | ~535 |
+| Front, dados (Fases 1–3) | ~850–950 |
+| Front, UI (Fases 4–6) | ~2.300–2.500 |
+
+Não verificado: sobreposição entre `NutritionEditor` (`FavoritesList:97-250`) e `ManualFoodForm`;
+abas de Purchases/Articles contra as do App.

@@ -4,6 +4,7 @@ import { DailyMeal } from '../models/DailyMeal.js';
 import { Meal } from '../models/Meal.js';
 import { Recipe } from '../models/Recipe.js';
 import { calculateScore } from '../utils/nutriScore.js';
+import { Nutrient, propagateRecipeToDiary, scaleNutrients } from '../utils/servings.js';
 
 const router = Router();
 
@@ -200,16 +201,6 @@ function parseGrams(quantity: string): number | null {
   return null;
 }
 
-type Nutrient = { key: string; label: string; value: number; unit: string; dv: number; percent: number };
-
-function scaleNutrients(base: Nutrient[], scale: number): Nutrient[] {
-  return base.map(n => {
-    const value = parseFloat((n.value * scale).toFixed(2));
-    const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-    return { ...n, value, percent };
-  });
-}
-
 function sumNutrients(all: Nutrient[][]): Nutrient[] {
   const map = new Map<string, Nutrient>();
   for (const nutrients of all) {
@@ -266,7 +257,7 @@ router.post('/propagate', async (req: Request<{}, {}, { foodKey: string; quantit
     // 1. Direct DailyMeal entries for this food
     await updateDailyMealsForFood(fav.food, baseNutrients, baseGrams);
 
-    // 2. Update Recipe ingredients → recompute totals → sync FavoriteFood → update diary entries for the recipe
+    // 2. Update Recipe ingredients → recompute totals → update diary entries for the recipe
     const recipes = await Recipe.find({ 'ingredients.food': { $regex: new RegExp(`^${foodNameLower}$`, 'i') } });
     for (const recipe of recipes) {
       let changed = false;
@@ -286,15 +277,8 @@ router.post('/propagate', async (req: Request<{}, {}, { foodKey: string; quantit
         const totalCalories = calTotal ? Math.round(calTotal.value) : recipe.totalCalories;
         await Recipe.updateOne({ _id: recipe._id }, { $set: { ingredients: updatedIngredients, totalNutrients: total, totalCalories } });
 
-        const recipeFoodKey = recipe.name.trim().toLowerCase();
-        const perServingNutrients = scaleNutrients(total, 1 / recipe.servings);
-        await FavoriteFood.findOneAndUpdate(
-          { foodKey: recipeFoodKey, category: 'Receitas' },
-          { $set: { nutrients: perServingNutrients } },
-        );
-
-        // Update diary entries that reference this recipe by name
-        await updateDailyMealsForFood(recipe.name, perServingNutrients, null);
+        // Update diary entries of this recipe, scaled by the servings of each one
+        dailyMealsUpdated += await propagateRecipeToDiary(recipe.name, scaleNutrients(total, 1 / recipe.servings));
         recipesUpdated++;
       }
     }

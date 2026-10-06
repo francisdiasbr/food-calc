@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { Recipe } from '../models/Recipe.js';
-import { FavoriteFood } from '../models/FavoriteFood.js';
-import { DailyMeal } from '../models/DailyMeal.js';
+import { propagateRecipeToDiary, scaleNutrients } from '../utils/servings.js';
 
 const router = Router();
 
@@ -29,34 +28,6 @@ router.post('/', async (req: Request, res: Response) => {
     const recipe = await Recipe.create({ name, category, ingredients, instructions, url, image, servings: servingsNum, totalCalories, totalNutrients });
     console.log(`[Recipes] Created: "${name}" with ${ingredients.length} ingredients, ${servingsNum} servings`);
 
-    // Also save as favorite under "Receitas" category (per-serving nutrients)
-    if (totalNutrients && totalNutrients.length > 0) {
-      const foodKey = name.trim().toLowerCase().replace(/\s+/g, '_');
-      const quantity = `1 porção`;
-      const quantityKey = '1_porcao';
-
-      const perServingNutrients = totalNutrients.map((n: { key: string; label: string; value: number; unit: string; dv: number; percent: number }) => {
-        const value = parseFloat((n.value / servingsNum).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        return { ...n, value, percent };
-      });
-
-      await FavoriteFood.findOneAndUpdate(
-        { foodKey, category: 'Receitas' },
-        {
-          foodKey,
-          quantityKey,
-          food: name,
-          quantity,
-          source: 'manual',
-          category: 'Receitas',
-          nutrients: perServingNutrients,
-        },
-        { upsert: true, new: true }
-      );
-      console.log(`[Recipes] Saved as favorite: "${name}" (1 porção = 1/${servingsNum} da receita)`);
-    }
-
     res.status(201).json(recipe);
   } catch (error) {
     console.error('[Recipes] Error creating:', error);
@@ -81,27 +52,11 @@ router.patch('/:id', async (req: Request, res: Response) => {
     const recipe = await Recipe.findByIdAndUpdate(req.params.id, update, { new: true });
     if (!recipe) { res.status(404).json({ error: 'Recipe not found' }); return; }
 
-    // Update favorite entry and daily meal entries if nutritional data changed
+    // Propaga os nutrientes por porção para as entradas do diário
     if (totalNutrients !== undefined && totalNutrients.length > 0) {
-      const recipeName = name ?? recipe.name;
-      const servingsNum = update.servings as number ?? recipe.servings;
-      const foodKey = recipeName.trim().toLowerCase().replace(/\s+/g, '_');
-      const perServingNutrients = totalNutrients.map((n: { key: string; label: string; value: number; unit: string; dv: number; percent: number }) => {
-        const value = parseFloat((n.value / servingsNum).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        return { ...n, value, percent };
-      });
-      await FavoriteFood.findOneAndUpdate(
-        { foodKey, category: 'Receitas' },
-        { foodKey, quantityKey: '1_porcao', food: recipeName, quantity: '1 porção', source: 'manual', category: 'Receitas', nutrients: perServingNutrients },
-        { upsert: true, new: true }
-      );
-      const dailyResult = await DailyMeal.updateMany(
-        { food: recipeName, source: 'receita' },
-        { $set: { nutrients: perServingNutrients } }
-      );
-      if (dailyResult.modifiedCount > 0) {
-        console.log(`[Recipes] Propagated nutrients to ${dailyResult.modifiedCount} daily meal entries`);
+      const propagated = await propagateRecipeToDiary(recipe.name, scaleNutrients(totalNutrients, 1 / recipe.servings));
+      if (propagated > 0) {
+        console.log(`[Recipes] Propagated nutrients to ${propagated} daily meal entries`);
       }
     }
 
@@ -115,11 +70,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
 
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const recipe = await Recipe.findByIdAndDelete(req.params.id);
-    if (recipe) {
-      const foodKey = recipe.name.trim().toLowerCase().replace(/\s+/g, '_');
-      await FavoriteFood.deleteOne({ foodKey, category: 'Receitas' });
-    }
+    await Recipe.findByIdAndDelete(req.params.id);
     console.log(`[Recipes] Deleted: ${req.params.id}`);
     res.json({ success: true });
   } catch (error) {
