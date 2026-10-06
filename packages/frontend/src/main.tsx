@@ -6,10 +6,10 @@ import { DvProvider } from './dv/DvContext';
 import { FavoritesProvider } from './favorites/FavoritesContext';
 import { GlobalStyle } from './styles/global';
 
-// O PWA foi removido, mas service workers instalados por versões anteriores
-// continuam controlando a origem e servindo assets em cache indefinidamente.
-// Este kill switch desregistra qualquer SW residual e limpa os caches.
-if ('serviceWorker' in navigator) {
+// Em dev, nenhum service worker deve controlar a origem: um SW de build antigo
+// serviria assets em cache e esconderia componentes novos. Em produção o SW
+// do vite-plugin-pwa é legítimo e se atualiza sozinho (registerType: 'autoUpdate').
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then((registrations) => {
     registrations.forEach((registration) => registration.unregister());
   });

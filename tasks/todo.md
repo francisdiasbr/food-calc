@@ -387,9 +387,9 @@ Auditoria somente leitura sobre o branch `simplificacoes` (887e543). Nada altera
 
 ## Decisões do usuário
 
-- [ ] `packages/mobile` (1.449 linhas, último commit em 2026-05-11, fotos quebradas): apagar ou consertar?
+- [x] (apagado em 2026-10-06; o celular passa a usar o PWA, reativado no mesmo commit) `packages/mobile` (1.449 linhas, último commit em 2026-05-11, fotos quebradas): apagar ou consertar?
 - [ ] Escala visual: 29 tamanhos de fonte, 20 raios, 12 botões primários e 14 inputs divergentes — unificar muda a aparência
-- [ ] `react-select` só no `QtySelect`: manter (recomendado) ou trocar por `<datalist>`
+- [x] (mantido) `react-select` só no `QtySelect`: manter (recomendado) ou trocar por `<datalist>`
 
 ## Revisão da segunda rodada (2026-10-06)
 
