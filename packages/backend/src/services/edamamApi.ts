@@ -242,7 +242,6 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
     if (!data) {
       // 429: pausa Edamam por 10 minutos (evita chamadas e traduções inúteis)
       rateLimitedUntil = Date.now() + 10 * 60 * 1000;
-      console.log('[Edamam] Rate limit atingido (cota diária ou por minuto), pulando para fallback');
       console.log('[Edamam] Rate limit atingido, pausando por 10 minutos');
       return fail('rate_limited');
     }

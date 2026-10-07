@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export type CategoryGroup = 'mundo' | 'outras';
 
-export interface IRecipeCategory extends Document {
+interface IRecipeCategory extends Document {
   name: string;
   group: CategoryGroup;
   createdAt: Date;

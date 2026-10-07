@@ -1,18 +1,12 @@
+import type { Nutrient } from '../models/shared.js';
 import { parseGrams } from './quantity.js';
-
-interface Nutrient {
-  key: string;
-  value: number;
-  dv: number;
-  percent: number;
-}
 
 interface ScoreResult {
   nutriScore: number;
   nutriScoreGrade?: string;
 }
 
-export const NUTRI_SCORE_CATEGORIES = new Set([
+const NUTRI_SCORE_CATEGORIES = new Set([
   'Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Pães',
 ]);
 

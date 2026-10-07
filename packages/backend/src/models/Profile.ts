@@ -4,7 +4,7 @@ export type Sex = 'M' | 'F';
 export type ActivityLevel = 'sedentario' | 'leve' | 'moderado' | 'intenso' | 'muito_intenso';
 export type Goal = 'perder' | 'manter' | 'ganhar';
 
-export interface IProfile extends Document {
+interface IProfile extends Document {
   key: string; // singleton: sempre 'default' (o app não tem noção de usuário)
   sex: Sex;
   birthDate: string; // YYYY-MM-DD

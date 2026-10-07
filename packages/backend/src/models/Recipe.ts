@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
 
-export interface IRecipe extends Document {
+interface IRecipe extends Document {
   name: string;
   category?: string;
   ingredients: Ingredient[];

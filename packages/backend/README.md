@@ -41,6 +41,18 @@ Os 2 processos extras do yarn são overhead de gerenciamento de workspaces — c
 | `npm run build` | Compila TypeScript para `dist/` |
 | `npm run start` | Executa build de produção |
 
+### Scripts de manutenção (`src/scripts/`, fora do build)
+
+Rodam via `tsx` contra o MongoDB e nunca são importados pela API. Os de escrita fazem dry-run por padrão; use `--apply` para gravar.
+
+| Script | Descrição |
+|--------|-----------|
+| `npm run backfill:nutriscore` | Recalcula IND e Nutri-Score de todos os favoritos. Rodar ao mudar as regras de pontuação |
+| `npm run usda:fetch -- search "beef liver"` / `show <fdcId> <gramas>` | Consulta o FoodData Central já mapeado para as chaves do app |
+| `npm run usda:match -- <categoria>` | Propõe o `fdcId` de cada favorito da categoria |
+| `npm run usda:audit -- [--apply]` | Aplica os registros USDA listados em `ITEMS` sobre os favoritos |
+| `npm run usda:propagate -- [--apply]` | Reescala diário e receitas após a auditoria. Rodar sempre depois do `usda:audit` |
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |
@@ -49,3 +61,4 @@ Os 2 processos extras do yarn são overhead de gerenciamento de workspaces — c
 | `MONGODB_URI` | URI de conexão com o MongoDB |
 | `EDAMAM_APP_ID` | ID da API Edamam |
 | `EDAMAM_APP_KEY` | Chave da API Edamam |
+| `USDA_API_KEY` | Chave do FoodData Central (só para os scripts `usda:*`) |

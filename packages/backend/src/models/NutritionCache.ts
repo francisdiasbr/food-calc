@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Nutrient, NutrientSchema } from './shared.js';
 
-export interface INutritionCache extends Document {
+interface INutritionCache extends Document {
   foodKey: string;
   quantityKey: string;
   food: string;

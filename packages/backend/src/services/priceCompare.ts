@@ -44,7 +44,7 @@ const NFE_ABBR: Record<string, string> = {
 };
 
 // Termos técnicos/logísticos a remover (não ajudam na busca)
-const NFE_NOISE = /\b(IQF|UN|PCT|CX|KIT|PROMO|NF|FD|BDJ|DP|PCT|FD)\b/gi;
+const NFE_NOISE = /\b(IQF|UN|PCT|CX|KIT|PROMO|NF|FD|BDJ|DP)\b/gi;
 
 // Sufixos de peso/volume: 1KG, 500G, 1L, 200ML, SH200G (sachê), etc.
 const WEIGHT_SUFFIX = /\b[A-Z]{0,3}\d+[.,]?\d*\s*(KG|GR|G|L|ML|LT)\b/gi;
@@ -69,7 +69,7 @@ interface CompareOption {
   pricePerUnit: PricePerUnit | null;
 }
 
-export type CompareStore = 'atacadao' | 'carrefour';
+type CompareStore = 'atacadao' | 'carrefour';
 
 export interface CompareResult {
   receiptName: string;

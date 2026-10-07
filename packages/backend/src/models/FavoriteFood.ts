@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Nutrient, NutrientSchema } from './shared.js';
 
-export interface IFavoriteFood extends Document {
+interface IFavoriteFood extends Document {
   foodKey: string;
   quantityKey: string;
   food: string;

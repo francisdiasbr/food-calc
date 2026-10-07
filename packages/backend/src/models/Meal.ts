@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
 
-export interface IMeal extends Document {
+interface IMeal extends Document {
   name: string;
   ingredients: Ingredient[];
   totalCalories?: number;

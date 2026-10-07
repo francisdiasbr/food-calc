@@ -22,7 +22,7 @@ interface Composition {
   totalCalories?: number;
 }
 
-export interface PropagateResult {
+interface PropagateResult {
   dailyMealsUpdated: number;
   recipesUpdated: number;
   mealsUpdated: number;

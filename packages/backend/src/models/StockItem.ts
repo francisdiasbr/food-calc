@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export interface IStockItem extends Document {
+interface IStockItem extends Document {
   name: string;
   quantity: string;
   category?: string;

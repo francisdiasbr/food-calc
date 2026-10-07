@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export interface ICreditEntry extends Document {
+interface ICreditEntry extends Document {
   date: Date;
   amount: number;
   description: string;

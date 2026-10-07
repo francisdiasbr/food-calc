@@ -17,7 +17,8 @@ async function main() {
   await mongoose.connect(uri);
   console.log('[Backfill] Connected to MongoDB');
 
-  const favorites = await FavoriteFood.find();
+  // Projeta fora as imagens em base64: com elas o find carrega ~100 MB à toa
+  const favorites = await FavoriteFood.find({}, { foodImage: 0, image: 0 }).sort({ category: 1, food: 1 });
   console.log(`[Backfill] Found ${favorites.length} favorites`);
 
   let updated = 0;

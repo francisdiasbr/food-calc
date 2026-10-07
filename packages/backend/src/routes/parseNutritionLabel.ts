@@ -11,7 +11,6 @@ fs.mkdirSync(INPUT_DIR, { recursive: true });
 interface PendingLabel {
   id: string;
   imagePath: string;
-  createdAt: number;
   result?: ParseResult;
 }
 
@@ -40,18 +39,10 @@ router.post('/', (req: Request<{}, {}, { image: string; mimeType: string }>, res
   const imagePath = path.join(INPUT_DIR, `food-calc-label-${id}.${ext}`);
 
   fs.writeFileSync(imagePath, Buffer.from(image, 'base64'));
-  pending.set(id, { id, imagePath, createdAt: Date.now() });
+  pending.set(id, { id, imagePath });
 
   console.log(`[ParseNutritionLabel] Saved ${imagePath}`);
   res.json({ id });
-});
-
-// GET /api/parse-nutrition-label/pending — list pending (for skill)
-router.get('/pending', (_req: Request, res: Response) => {
-  const list = [...pending.values()]
-    .filter(p => !p.result)
-    .map(({ id, imagePath, createdAt }) => ({ id, imagePath, createdAt }));
-  res.json(list);
 });
 
 // POST /api/parse-nutrition-label/:id/result — skill submits extracted data

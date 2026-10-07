@@ -12,7 +12,7 @@ interface ReceiptProduct {
   total: number;
 }
 
-export interface IReceipt extends Document {
+interface IReceipt extends Document {
   url: string;
   chave?: string;
   store: {

@@ -7,7 +7,10 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "backfill:nutriscore": "tsx src/scripts/backfillNutriScore.ts",
-    "recalc:ind": "tsx src/scripts/recalcIND.ts"
+    "usda:fetch": "tsx src/scripts/usdaFetch.ts",
+    "usda:match": "tsx src/scripts/matchUsda.ts",
+    "usda:audit": "tsx src/scripts/auditFoods.ts",
+    "usda:propagate": "tsx src/scripts/propagateFavorites.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

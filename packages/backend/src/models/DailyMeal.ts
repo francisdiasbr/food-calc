@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Nutrient, NutrientSchema } from './shared.js';
 
-export interface IDailyMeal extends Document {
+interface IDailyMeal extends Document {
   date: string;
   period: 'manha' | 'almoco' | 'tarde' | 'noite';
   food: string;

@@ -31,7 +31,6 @@ const CATEGORIES = [
   'Bagas & Frutas Vermelhas', 'Cucurbitáceas', 'Rosáceas Drupas', 'Rosáceas Pomóideas',
   'Massas', 'Pães', 'Condimentos', 'Não categorizado',
   'Farinhas', 'Gorduras', 'Industrializado', 'Doces', 'Fast Food', 'Bebidas',
-  'Farinhas', 'Gorduras', 'Industrializado', 'Doces', 'Fast Food', 'Bebidas',
 ];
 const APPLY = process.argv.includes('--apply');
 
