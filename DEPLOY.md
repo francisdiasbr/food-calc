@@ -30,7 +30,7 @@ No MongoDB Atlas → **Network Access** → adicione `0.0.0.0/0` (permite o IP d
 3. Em **Environment Variables**, adicione:
    - `VITE_API_URL` = a URL do Render do passo 1 (ex: `https://food-calc-backend.onrender.com`)
      > É lida em **build time** — se mudar depois, precisa **redeploy**.
-4. **Deploy**. Ao final você terá algo como `https://food-calc.vercel.app`.
+4. **Deploy**. Ao final você terá algo como `https://food-calc-amber.vercel.app` (URL real do projeto).
 
 ## 3. Instalar no celular
 
