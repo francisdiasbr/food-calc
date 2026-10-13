@@ -1,118 +1,120 @@
+import { Fragment } from 'react';
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
 
 /* ============================================================
    Decocção Article
    ============================================================ */
 
 interface DecocElement {
-  name: string;
-  latin: string;
-  part: string;
   benefits: string;
-  time: string;
+  latin: string;
+  name: string;
   note?: string;
+  part: string;
+  time: string;
 }
 
 interface DecocCategory {
   category: string;
-  icon: string;
   description: string;
   elements: DecocElement[];
+  icon: string;
 }
 
 const DECOC_CATEGORIES: DecocCategory[] = [
   {
     category: 'Raízes',
-    icon: '🌿',
     description: 'A parte mais dura da planta — exige fervura prolongada para liberar os compostos ativos. Proporção típica: 1–2 col. sopa por 500 ml, 20–40 min.',
     elements: [
-      { name: 'Gengibre', latin: 'Zingiber officinale', part: 'Rizoma fresco ou seco', benefits: 'Anti-inflamatório, digestivo, antiemético, termogênico', time: '10–15 min', note: 'Cortar em rodelas finas acelera a extração. Combina bem com canela e cúrcuma.' },
-      { name: 'Cúrcuma', latin: 'Curcuma longa', part: 'Rizoma fresco ou em pó', benefits: 'Anti-inflamatório (curcumina), antioxidante, hepatoprotetor', time: '15–20 min', note: 'Adicionar pimenta-preta aumenta a biodisponibilidade da curcumina em ~2.000%.' },
-      { name: 'Alcaçuz', latin: 'Glycyrrhiza glabra', part: 'Raiz seca', benefits: 'Expectorante, anti-inflamatório, gastroprotetor, adoçante natural', time: '15–20 min', note: 'Contraindicado em hipertensão — a glicirrizina retém sódio. Limite: 3–5 g/dia.' },
-      { name: 'Valeriana', latin: 'Valeriana officinalis', part: 'Raiz e rizoma secos', benefits: 'Sedativo suave, ansiolítico, melhora a qualidade do sono', time: '15 min', note: 'Eficácia acumulativa — efeito pleno após 2–4 semanas de uso regular.' },
-      { name: 'Equinácea', latin: 'Echinacea purpurea / angustifolia', part: 'Raiz seca', benefits: 'Imunoestimulante, antiviral, reduz duração de resfriados', time: '20–25 min', note: 'Usar no início dos sintomas por no máximo 10 dias. Evitar em doenças autoimunes.' },
-      { name: 'Astragalus', latin: 'Astragalus membranaceus', part: 'Raiz seca em fatias', benefits: 'Adaptógeno, imunomodulador, antienvelhecimento (telômeros)', time: '30–40 min', note: 'Raiz muito dura — fervura longa é essencial. Popular na medicina chinesa como Huang Qi.' },
-      { name: 'Garra-do-diabo', latin: 'Harpagophytum procumbens', part: 'Raiz secundária seca', benefits: 'Anti-inflamatório articular, analgésico, reduz dor lombar', time: '20–30 min', note: 'Contraindicado em úlceras gástricas (estimula secreção ácida). Origem: sul da África.' },
-      { name: 'Bardana', latin: 'Arctium lappa', part: 'Raiz fresca ou seca', benefits: 'Depurativo, diurético, antimicrobiano, melhora acne e psoríase', time: '20 min', note: 'Muito comum na fitoterapia brasileira para "purificar o sangue". Também consumida como alimento no Japão (gobo).' },
-      { name: 'Angélica', latin: 'Angelica archangelica', part: 'Raiz seca', benefits: 'Carminativa, digestiva, espasmolítica, expectorante', time: '15–20 min', note: 'Fotossensibilizante — evitar exposição solar após uso prolongado. Contraindicada na gravidez.' },
-      { name: 'Eleutero', latin: 'Eleutherococcus senticosus', part: 'Raiz seca', benefits: 'Adaptógeno, reduz fadiga, melhora performance cognitiva e física', time: '25–30 min', note: 'Chamado de "ginseng siberiano" (sem ser ginseng verdadeiro). Não usar por mais de 3 meses sem pausa.' },
-      { name: 'Dente-de-leão', latin: 'Taraxacum officinale', part: 'Raiz torrada ou seca', benefits: 'Colerético, diurético, depurativo hepático, prebiótico (inulina)', time: '15–20 min', note: 'A raiz torrada faz um chá com aroma similar ao café — usada como substituto sem cafeína.' },
-      { name: 'Marapuama', latin: 'Ptychopetalum olacoides', part: 'Raiz e casca', benefits: 'Tônico nervoso, afrodisíaco, estimulante cognitivo, anti-fadiga', time: '30–40 min', note: 'Planta nativa da Amazônia, usada há séculos por povos indígenas. Também chamada de "potency wood".' },
+      { benefits: 'Anti-inflamatório, digestivo, antiemético, termogênico', latin: 'Zingiber officinale', name: 'Gengibre', note: 'Cortar em rodelas finas acelera a extração. Combina bem com canela e cúrcuma.', part: 'Rizoma fresco ou seco', time: '10–15 min' },
+      { benefits: 'Anti-inflamatório (curcumina), antioxidante, hepatoprotetor', latin: 'Curcuma longa', name: 'Cúrcuma', note: 'Adicionar pimenta-preta aumenta a biodisponibilidade da curcumina em ~2.000%.', part: 'Rizoma fresco ou em pó', time: '15–20 min' },
+      { benefits: 'Expectorante, anti-inflamatório, gastroprotetor, adoçante natural', latin: 'Glycyrrhiza glabra', name: 'Alcaçuz', note: 'Contraindicado em hipertensão — a glicirrizina retém sódio. Limite: 3–5 g/dia.', part: 'Raiz seca', time: '15–20 min' },
+      { benefits: 'Sedativo suave, ansiolítico, melhora a qualidade do sono', latin: 'Valeriana officinalis', name: 'Valeriana', note: 'Eficácia acumulativa — efeito pleno após 2–4 semanas de uso regular.', part: 'Raiz e rizoma secos', time: '15 min' },
+      { benefits: 'Imunoestimulante, antiviral, reduz duração de resfriados', latin: 'Echinacea purpurea / angustifolia', name: 'Equinácea', note: 'Usar no início dos sintomas por no máximo 10 dias. Evitar em doenças autoimunes.', part: 'Raiz seca', time: '20–25 min' },
+      { benefits: 'Adaptógeno, imunomodulador, antienvelhecimento (telômeros)', latin: 'Astragalus membranaceus', name: 'Astragalus', note: 'Raiz muito dura — fervura longa é essencial. Popular na medicina chinesa como Huang Qi.', part: 'Raiz seca em fatias', time: '30–40 min' },
+      { benefits: 'Anti-inflamatório articular, analgésico, reduz dor lombar', latin: 'Harpagophytum procumbens', name: 'Garra-do-diabo', note: 'Contraindicado em úlceras gástricas (estimula secreção ácida). Origem: sul da África.', part: 'Raiz secundária seca', time: '20–30 min' },
+      { benefits: 'Depurativo, diurético, antimicrobiano, melhora acne e psoríase', latin: 'Arctium lappa', name: 'Bardana', note: 'Muito comum na fitoterapia brasileira para "purificar o sangue". Também consumida como alimento no Japão (gobo).', part: 'Raiz fresca ou seca', time: '20 min' },
+      { benefits: 'Carminativa, digestiva, espasmolítica, expectorante', latin: 'Angelica archangelica', name: 'Angélica', note: 'Fotossensibilizante — evitar exposição solar após uso prolongado. Contraindicada na gravidez.', part: 'Raiz seca', time: '15–20 min' },
+      { benefits: 'Adaptógeno, reduz fadiga, melhora performance cognitiva e física', latin: 'Eleutherococcus senticosus', name: 'Eleutero', note: 'Chamado de "ginseng siberiano" (sem ser ginseng verdadeiro). Não usar por mais de 3 meses sem pausa.', part: 'Raiz seca', time: '25–30 min' },
+      { benefits: 'Colerético, diurético, depurativo hepático, prebiótico (inulina)', latin: 'Taraxacum officinale', name: 'Dente-de-leão', note: 'A raiz torrada faz um chá com aroma similar ao café — usada como substituto sem cafeína.', part: 'Raiz torrada ou seca', time: '15–20 min' },
+      { benefits: 'Tônico nervoso, afrodisíaco, estimulante cognitivo, anti-fadiga', latin: 'Ptychopetalum olacoides', name: 'Marapuama', note: 'Planta nativa da Amazônia, usada há séculos por povos indígenas. Também chamada de "potency wood".', part: 'Raiz e casca', time: '30–40 min' },
     ],
+    icon: '🌿',
   },
   {
     category: 'Cascas',
-    icon: '🪵',
     description: 'Cascas de tronco e galhos contêm taninos, alcaloides e óleos essenciais em concentração alta. Proporção: 1–2 col. sopa por 500 ml, 20–35 min.',
     elements: [
-      { name: 'Canela-do-ceilão', latin: 'Cinnamomum verum', part: 'Casca em pau ou em raspas', benefits: 'Hipoglicemiante, digestiva, antimicrobiana, carminativa, termogênica', time: '15–20 min', note: 'Preferir canela-do-ceilão (C. verum) à canela-da-china (C. cassia) — a cassia tem mais cumarina, hepatotóxica em doses altas.' },
-      { name: 'Pau-d\'arco / Ipê-roxo', latin: 'Tabebuia impetiginosa', part: 'Casca interna (alburno)', benefits: 'Antifúngico, antimicrobiano, imunoestimulante, anti-inflamatório', time: '20–30 min', note: 'Planta nativa da América do Sul. A casca interna (alburno) é a parte medicinal — evitar a externa.' },
-      { name: 'Salgueiro-branco', latin: 'Salix alba', part: 'Casca seca', benefits: 'Analgésico (salicina = precursor da aspirina), anti-inflamatório, antipirético', time: '20–30 min', note: 'Contraindicado em alergia à aspirina e em crianças (risco de síndrome de Reye). A salicina tem efeito mais suave e prolongado que o ácido acetilsalicílico.' },
-      { name: 'Angico', latin: 'Anadenanthera colubrina', part: 'Casca do tronco', benefits: 'Expectorante, anti-inflamatório, cicatrizante, balsâmico', time: '15–20 min', note: 'Muito usado na medicina popular do Nordeste brasileiro. Rico em taninos.' },
-      { name: 'Catuaba', latin: 'Trichilia catigua / Erythroxylum catuaba', part: 'Casca', benefits: 'Estimulante do sistema nervoso, afrodisíaco, antidepressivo leve', time: '20–30 min', note: 'Existem várias espécies vendidas como "catuaba" no Brasil. A Trichilia catigua é a espécie com mais evidências científicas.' },
-      { name: 'Espinheiro-branco', latin: 'Crataegus monogyna / laevigata', part: 'Casca e galhos jovens', benefits: 'Cardiotônico, reduz pressão arterial, antiarrítmico leve, ansiolítico', time: '20–25 min', note: 'Uso cardiovascular bem documentado na medicina europeia. Não suspender medicamentos cardíacos sem orientação médica.' },
-      { name: 'Olmo-escorregadio', latin: 'Ulmus rubra', part: 'Casca interna em pó', benefits: 'Demulcente, gastroprotetor, anti-inflamatório gastrointestinal, tosse seca', time: '10–15 min', note: 'A mucilagem se libera com temperatura moderada — não ferver excessivamente. Muito usado para gastrite e refluxo.' },
-      { name: 'Uncaria (Unha-de-gato)', latin: 'Uncaria tomentosa', part: 'Casca', benefits: 'Anti-inflamatório, imunomodulador, antiviral, antiartrítico', time: '30–40 min', note: 'Planta da Amazônia peruana. Rica em alcaloides oxindólicos. Contraindicada na gravidez e durante transplantes.' },
+      { benefits: 'Hipoglicemiante, digestiva, antimicrobiana, carminativa, termogênica', latin: 'Cinnamomum verum', name: 'Canela-do-ceilão', note: 'Preferir canela-do-ceilão (C. verum) à canela-da-china (C. cassia) — a cassia tem mais cumarina, hepatotóxica em doses altas.', part: 'Casca em pau ou em raspas', time: '15–20 min' },
+      { benefits: 'Antifúngico, antimicrobiano, imunoestimulante, anti-inflamatório', latin: 'Tabebuia impetiginosa', name: 'Pau-d\'arco / Ipê-roxo', note: 'Planta nativa da América do Sul. A casca interna (alburno) é a parte medicinal — evitar a externa.', part: 'Casca interna (alburno)', time: '20–30 min' },
+      { benefits: 'Analgésico (salicina = precursor da aspirina), anti-inflamatório, antipirético', latin: 'Salix alba', name: 'Salgueiro-branco', note: 'Contraindicado em alergia à aspirina e em crianças (risco de síndrome de Reye). A salicina tem efeito mais suave e prolongado que o ácido acetilsalicílico.', part: 'Casca seca', time: '20–30 min' },
+      { benefits: 'Expectorante, anti-inflamatório, cicatrizante, balsâmico', latin: 'Anadenanthera colubrina', name: 'Angico', note: 'Muito usado na medicina popular do Nordeste brasileiro. Rico em taninos.', part: 'Casca do tronco', time: '15–20 min' },
+      { benefits: 'Estimulante do sistema nervoso, afrodisíaco, antidepressivo leve', latin: 'Trichilia catigua / Erythroxylum catuaba', name: 'Catuaba', note: 'Existem várias espécies vendidas como "catuaba" no Brasil. A Trichilia catigua é a espécie com mais evidências científicas.', part: 'Casca', time: '20–30 min' },
+      { benefits: 'Cardiotônico, reduz pressão arterial, antiarrítmico leve, ansiolítico', latin: 'Crataegus monogyna / laevigata', name: 'Espinheiro-branco', note: 'Uso cardiovascular bem documentado na medicina europeia. Não suspender medicamentos cardíacos sem orientação médica.', part: 'Casca e galhos jovens', time: '20–25 min' },
+      { benefits: 'Demulcente, gastroprotetor, anti-inflamatório gastrointestinal, tosse seca', latin: 'Ulmus rubra', name: 'Olmo-escorregadio', note: 'A mucilagem se libera com temperatura moderada — não ferver excessivamente. Muito usado para gastrite e refluxo.', part: 'Casca interna em pó', time: '10–15 min' },
+      { benefits: 'Anti-inflamatório, imunomodulador, antiviral, antiartrítico', latin: 'Uncaria tomentosa', name: 'Uncaria (Unha-de-gato)', note: 'Planta da Amazônia peruana. Rica em alcaloides oxindólicos. Contraindicada na gravidez e durante transplantes.', part: 'Casca', time: '30–40 min' },
     ],
+    icon: '🪵',
   },
   {
     category: 'Sementes',
-    icon: '🌱',
     description: 'Sementes duras precisam de fervura para liberar óleos voláteis e compostos fenólicos. Macerar ou levemente amassar antes de decoctar acelera a extração.',
     elements: [
-      { name: 'Cardamomo', latin: 'Elettaria cardamomum', part: 'Cápsulas e sementes', benefits: 'Carminativo, digestivo, antioxidante, antimicrobiano, afrodisíaco', time: '10–12 min', note: 'Amassar levemente as cápsulas antes de adicionar à água para abrir o aroma. Uma das especiarias mais caras do mundo.' },
-      { name: 'Feno-grego', latin: 'Trigonella foenum-graecum', part: 'Sementes inteiras ou trituradas', benefits: 'Hipoglicemiante, galactagogo (aumenta leite materno), anti-inflamatório, hipolipemiante', time: '15–20 min', note: 'Pode causar odor característico no suor e urina (solatona). Evitar em gravidez por estimular contrações.' },
-      { name: 'Erva-doce (sementes)', latin: 'Pimpinella anisum', part: 'Sementes', benefits: 'Carminativa, antiespasmódica, expectorante, galactagoga', time: '10–15 min', note: 'Diferente do funcho (Foeniculum vulgare) — similar em sabor, mas plantas distintas. Ambas servem para decocção.' },
-      { name: 'Cominho', latin: 'Cuminum cyminum', part: 'Sementes', benefits: 'Digestivo, carminativo, antidiabético, antimicrobiano, anti-flatulência', time: '10–12 min', note: 'Torrar levemente as sementes antes da decocção intensifica o sabor e a extração dos terpenos.' },
-      { name: 'Coentro (sementes)', latin: 'Coriandrum sativum', part: 'Sementes', benefits: 'Carminativo, digestivo, hipoglicemiante, ansiolítico leve, antioxidante', time: '10–15 min', note: 'As sementes têm perfil fitoquímico muito diferente das folhas frescas. Levemente amadeirado e cítrico.' },
-      { name: 'Pimenta-preta', latin: 'Piper nigrum', part: 'Grãos inteiros ou quebrados', benefits: 'Digestiva, termogênica, aumenta biodisponibilidade de curcumina, antimicrobiana', time: '10–15 min', note: 'A piperina inibe enzimas hepáticas (CYP3A4) — pode elevar concentração de alguns medicamentos. Sempre combinar com cúrcuma.' },
-      { name: 'Anis-estrelado', latin: 'Illicium verum', part: 'Estrelas secas com sementes', benefits: 'Expectorante, antiviral (shikimato → oseltamivir), carminativo, antimicrobiano', time: '15 min', note: 'Fonte original do ácido shikímico usado na síntese do Tamiflu. Não confundir com anis-estrelado japonês (Illicium anisatum), tóxico.' },
-      { name: 'Guaraná', latin: 'Paullinia cupana', part: 'Semente em pó ou bastão', benefits: 'Estimulante (cafeína + teobromina), melhora foco, reduz fadiga, antioxidante', time: '10–15 min', note: 'Tem 2–3× mais cafeína que o café em peso. Contraindicado em hipertensão, arritmia e insônia.' },
+      { benefits: 'Carminativo, digestivo, antioxidante, antimicrobiano, afrodisíaco', latin: 'Elettaria cardamomum', name: 'Cardamomo', note: 'Amassar levemente as cápsulas antes de adicionar à água para abrir o aroma. Uma das especiarias mais caras do mundo.', part: 'Cápsulas e sementes', time: '10–12 min' },
+      { benefits: 'Hipoglicemiante, galactagogo (aumenta leite materno), anti-inflamatório, hipolipemiante', latin: 'Trigonella foenum-graecum', name: 'Feno-grego', note: 'Pode causar odor característico no suor e urina (solatona). Evitar em gravidez por estimular contrações.', part: 'Sementes inteiras ou trituradas', time: '15–20 min' },
+      { benefits: 'Carminativa, antiespasmódica, expectorante, galactagoga', latin: 'Pimpinella anisum', name: 'Erva-doce (sementes)', note: 'Diferente do funcho (Foeniculum vulgare) — similar em sabor, mas plantas distintas. Ambas servem para decocção.', part: 'Sementes', time: '10–15 min' },
+      { benefits: 'Digestivo, carminativo, antidiabético, antimicrobiano, anti-flatulência', latin: 'Cuminum cyminum', name: 'Cominho', note: 'Torrar levemente as sementes antes da decocção intensifica o sabor e a extração dos terpenos.', part: 'Sementes', time: '10–12 min' },
+      { benefits: 'Carminativo, digestivo, hipoglicemiante, ansiolítico leve, antioxidante', latin: 'Coriandrum sativum', name: 'Coentro (sementes)', note: 'As sementes têm perfil fitoquímico muito diferente das folhas frescas. Levemente amadeirado e cítrico.', part: 'Sementes', time: '10–15 min' },
+      { benefits: 'Digestiva, termogênica, aumenta biodisponibilidade de curcumina, antimicrobiana', latin: 'Piper nigrum', name: 'Pimenta-preta', note: 'A piperina inibe enzimas hepáticas (CYP3A4) — pode elevar concentração de alguns medicamentos. Sempre combinar com cúrcuma.', part: 'Grãos inteiros ou quebrados', time: '10–15 min' },
+      { benefits: 'Expectorante, antiviral (shikimato → oseltamivir), carminativo, antimicrobiano', latin: 'Illicium verum', name: 'Anis-estrelado', note: 'Fonte original do ácido shikímico usado na síntese do Tamiflu. Não confundir com anis-estrelado japonês (Illicium anisatum), tóxico.', part: 'Estrelas secas com sementes', time: '15 min' },
+      { benefits: 'Estimulante (cafeína + teobromina), melhora foco, reduz fadiga, antioxidante', latin: 'Paullinia cupana', name: 'Guaraná', note: 'Tem 2–3× mais cafeína que o café em peso. Contraindicado em hipertensão, arritmia e insônia.', part: 'Semente em pó ou bastão', time: '10–15 min' },
     ],
+    icon: '🌱',
   },
   {
     category: 'Rizomas e Bulbos',
-    icon: '🧅',
     description: 'Estruturas subterrâneas ricas em óleos essenciais, amidos medicinais e alcaloides. Cortar em fatias finas antes da decocção.',
     elements: [
-      { name: 'Galangal', latin: 'Alpinia galanga', part: 'Rizoma fresco ou seco', benefits: 'Digestivo, anti-inflamatório, antimicrobiano, antiemético, carminativo', time: '15–20 min', note: 'Prima do gengibre, muito usada na culinária e medicina do Sudeste Asiático. Sabor mais picante e amadeirado que o gengibre.' },
-      { name: 'Cálamo-aromático', latin: 'Acorus calamus', part: 'Rizoma seco', benefits: 'Digestivo, calmante, anticonvulsivante leve, expectorante', time: '15–20 min', note: 'A variedade com 4 cromossomos (tetraploide, típica da Índia) contém β-asarona, potencialmente carcinogênica. Usar com cautela e por períodos curtos.' },
-      { name: 'Açafrão-da-terra (Cúrcuma)', latin: 'Curcuma longa', part: 'Rizoma (ver também em Raízes)', benefits: 'Anti-inflamatório (curcumina), antioxidante, hepatoprotetor', time: '15–20 min', note: 'Classificado tanto como raiz quanto como rizoma. O rizoma fresco é mais aromático que o pó seco.' },
+      { benefits: 'Digestivo, anti-inflamatório, antimicrobiano, antiemético, carminativo', latin: 'Alpinia galanga', name: 'Galangal', note: 'Prima do gengibre, muito usada na culinária e medicina do Sudeste Asiático. Sabor mais picante e amadeirado que o gengibre.', part: 'Rizoma fresco ou seco', time: '15–20 min' },
+      { benefits: 'Digestivo, calmante, anticonvulsivante leve, expectorante', latin: 'Acorus calamus', name: 'Cálamo-aromático', note: 'A variedade com 4 cromossomos (tetraploide, típica da Índia) contém β-asarona, potencialmente carcinogênica. Usar com cautela e por períodos curtos.', part: 'Rizoma seco', time: '15–20 min' },
+      { benefits: 'Anti-inflamatório (curcumina), antioxidante, hepatoprotetor', latin: 'Curcuma longa', name: 'Açafrão-da-terra (Cúrcuma)', note: 'Classificado tanto como raiz quanto como rizoma. O rizoma fresco é mais aromático que o pó seco.', part: 'Rizoma (ver também em Raízes)', time: '15–20 min' },
     ],
+    icon: '🧅',
   },
   {
     category: 'Frutas e Cálices Secos',
-    icon: '🍒',
     description: 'Cálices, bagas e frutos secos liberam antocianinas, vitamina C e ácidos orgânicos com fervura curta a moderada. Temperatura alta demais destrói alguns compostos.',
     elements: [
-      { name: 'Hibisco', latin: 'Hibiscus sabdariffa', part: 'Cálices secos', benefits: 'Anti-hipertensivo, diurético, hepatoprotetor, rico em antocianinas e vitamina C', time: '10–15 min', note: 'Estudos clínicos mostram redução de 7–10 mmHg na pressão sistólica. Pode interagir com hidroxicloroquina.' },
-      { name: 'Sabugueiro (frutos)', latin: 'Sambucus nigra', part: 'Bagas maduras frescas ou secas', benefits: 'Antiviral, imunoestimulante, anti-inflamatório, rico em antocianinas', time: '15–20 min', note: 'NUNCA usar bagas cruas ou ramos — contêm sambunigrina (cianogênica). Fervura destrói a toxina. Sementes devem ser coadas.' },
-      { name: 'Espinheiro (frutos)', latin: 'Crataegus monogyna', part: 'Frutos (maçãs vermelhas) secos', benefits: 'Cardiotônico, vasodilatador coronariano, ansiolítico, antioxidante', time: '20–25 min', note: 'Os frutos e as flores têm ação complementar. Uso cardíaco bem documentado na Europa.' },
-      { name: 'Rosa-mosqueta', latin: 'Rosa canina', part: 'Quadris (pseudo-frutos) secos', benefits: 'Rico em vitamina C (20× a laranja), anti-inflamatório, antioxidante, imunoestimulante', time: '15–20 min', note: 'Coar bem — as sementes têm pelos irritantes. A vitamina C é parcialmente destruída acima de 90°C.' },
-      { name: 'Amora-preta', latin: 'Morus nigra', part: 'Frutos e galhos', benefits: 'Antipirética, antidiabética, hipolipemiante, antioxidante', time: '15–20 min', note: 'As folhas da amoreira também são usadas para diabetes tipo 2 (inibição da α-glucosidase).' },
-      { name: 'Schisandra', latin: 'Schisandra chinensis', part: 'Bagas secas', benefits: 'Adaptógeno, hepatoprotetor, melhora performance cognitiva, antifadiga', time: '20–25 min', note: 'Chamada "baya de los cinco sabores" — apresenta simultaneamente azedo, amargo, doce, picante e salgado. Muito usada na MTC.' },
+      { benefits: 'Anti-hipertensivo, diurético, hepatoprotetor, rico em antocianinas e vitamina C', latin: 'Hibiscus sabdariffa', name: 'Hibisco', note: 'Estudos clínicos mostram redução de 7–10 mmHg na pressão sistólica. Pode interagir com hidroxicloroquina.', part: 'Cálices secos', time: '10–15 min' },
+      { benefits: 'Antiviral, imunoestimulante, anti-inflamatório, rico em antocianinas', latin: 'Sambucus nigra', name: 'Sabugueiro (frutos)', note: 'NUNCA usar bagas cruas ou ramos — contêm sambunigrina (cianogênica). Fervura destrói a toxina. Sementes devem ser coadas.', part: 'Bagas maduras frescas ou secas', time: '15–20 min' },
+      { benefits: 'Cardiotônico, vasodilatador coronariano, ansiolítico, antioxidante', latin: 'Crataegus monogyna', name: 'Espinheiro (frutos)', note: 'Os frutos e as flores têm ação complementar. Uso cardíaco bem documentado na Europa.', part: 'Frutos (maçãs vermelhas) secos', time: '20–25 min' },
+      { benefits: 'Rico em vitamina C (20× a laranja), anti-inflamatório, antioxidante, imunoestimulante', latin: 'Rosa canina', name: 'Rosa-mosqueta', note: 'Coar bem — as sementes têm pelos irritantes. A vitamina C é parcialmente destruída acima de 90°C.', part: 'Quadris (pseudo-frutos) secos', time: '15–20 min' },
+      { benefits: 'Antipirética, antidiabética, hipolipemiante, antioxidante', latin: 'Morus nigra', name: 'Amora-preta', note: 'As folhas da amoreira também são usadas para diabetes tipo 2 (inibição da α-glucosidase).', part: 'Frutos e galhos', time: '15–20 min' },
+      { benefits: 'Adaptógeno, hepatoprotetor, melhora performance cognitiva, antifadiga', latin: 'Schisandra chinensis', name: 'Schisandra', note: 'Chamada "baya de los cinco sabores" — apresenta simultaneamente azedo, amargo, doce, picante e salgado. Muito usada na MTC.', part: 'Bagas secas', time: '20–25 min' },
     ],
+    icon: '🍒',
   },
   {
     category: 'Madeiras e Paus',
-    icon: '🪨',
     description: 'Fragmentos de madeira, galhos e nós de plantas medicinais. Exigem o maior tempo de fervura — entre 30 e 60 minutos.',
     elements: [
-      { name: 'Lapacho / Pau-d\'arco', latin: 'Tabebuia impetiginosa', part: 'Cavacos da madeira interna', benefits: 'Antifúngico (lapachol, β-lapachona), antimicrobiano, imunoestimulante', time: '30–45 min', note: 'O cavacos (chips) de madeira são mais potentes que a casca em pó. Evitar em gravidez — pode ser abortivo em doses altas.' },
-      { name: 'Sândalo', latin: 'Santalum album', part: 'Raspas e fragmentos', benefits: 'Anti-inflamatório urinário, antimicrobiano (cistite), calmante, antisséptico', time: '20–30 min', note: 'O sândalo branco indiano é protegido por lei — verificar procedência sustentável.' },
-      { name: 'Guayaco', latin: 'Guaiacum officinale', part: 'Resina e madeira', benefits: 'Anti-inflamatório articular, diurético, depurativo, antirreumático', time: '30–40 min', note: 'Usado há séculos para artrite e gota na medicina europeia e indígena. Risco de hepatotoxicidade em uso crônico.' },
+      { benefits: 'Antifúngico (lapachol, β-lapachona), antimicrobiano, imunoestimulante', latin: 'Tabebuia impetiginosa', name: 'Lapacho / Pau-d\'arco', note: 'O cavacos (chips) de madeira são mais potentes que a casca em pó. Evitar em gravidez — pode ser abortivo em doses altas.', part: 'Cavacos da madeira interna', time: '30–45 min' },
+      { benefits: 'Anti-inflamatório urinário, antimicrobiano (cistite), calmante, antisséptico', latin: 'Santalum album', name: 'Sândalo', note: 'O sândalo branco indiano é protegido por lei — verificar procedência sustentável.', part: 'Raspas e fragmentos', time: '20–30 min' },
+      { benefits: 'Anti-inflamatório articular, diurético, depurativo, antirreumático', latin: 'Guaiacum officinale', name: 'Guayaco', note: 'Usado há séculos para artrite e gota na medicina europeia e indígena. Risco de hepatotoxicidade em uso crônico.', part: 'Resina e madeira', time: '30–40 min' },
     ],
+    icon: '🪨',
   },
   {
     category: 'Algas e Cogumelos Medicinais',
-    icon: '🍄',
     description: 'Cogumelos medicinais são resistentes e exigem fervura prolongada para liberar beta-glucanos e polissacarídeos ativos.',
     elements: [
-      { name: 'Reishi', latin: 'Ganoderma lucidum', part: 'Corpo de frutificação seco fatiado', benefits: 'Imunomodulador, adaptógeno, hepatoprotetor, anti-inflamatório, ansiolítico', time: '45–60 min', note: 'Sabor muito amargo. A decocção dupla (duas fervuras do mesmo material) é recomendada para máxima extração de triterpenóides.' },
-      { name: 'Chaga', latin: 'Inonotus obliquus', part: 'Esclerótico seco fragmentado', benefits: 'Antioxidante (ORAC altíssimo), imunomodulador, adaptógeno, anti-inflamatório', time: '30–60 min', note: 'Parasita de bétulas — não é um cogumelo convencional. Pode interferir com anticoagulantes (rico em beta-glucanos).' },
-      { name: 'Shiitake', latin: 'Lentinula edodes', part: 'Cogumelo seco inteiro ou em fatias', benefits: 'Imunomodulador (lentinana), hipolipemiante, antiviral, vitamina D2', time: '20–30 min', note: 'Os talos são mais ricos em polissacarídeos que os chapéus — incluir na decocção.' },
-      { name: 'Juba-de-leão', latin: 'Hericium erinaceus', part: 'Corpo de frutificação seco', benefits: 'Neuroprotetor (NGF), melhora memória e foco, anti-inflamatório intestinal', time: '20–30 min', note: 'Uma das poucas substâncias naturais que estimula o fator de crescimento nervoso (NGF). Pesquisado para Alzheimer e neuropatia.' },
+      { benefits: 'Imunomodulador, adaptógeno, hepatoprotetor, anti-inflamatório, ansiolítico', latin: 'Ganoderma lucidum', name: 'Reishi', note: 'Sabor muito amargo. A decocção dupla (duas fervuras do mesmo material) é recomendada para máxima extração de triterpenóides.', part: 'Corpo de frutificação seco fatiado', time: '45–60 min' },
+      { benefits: 'Antioxidante (ORAC altíssimo), imunomodulador, adaptógeno, anti-inflamatório', latin: 'Inonotus obliquus', name: 'Chaga', note: 'Parasita de bétulas — não é um cogumelo convencional. Pode interferir com anticoagulantes (rico em beta-glucanos).', part: 'Esclerótico seco fragmentado', time: '30–60 min' },
+      { benefits: 'Imunomodulador (lentinana), hipolipemiante, antiviral, vitamina D2', latin: 'Lentinula edodes', name: 'Shiitake', note: 'Os talos são mais ricos em polissacarídeos que os chapéus — incluir na decocção.', part: 'Cogumelo seco inteiro ou em fatias', time: '20–30 min' },
+      { benefits: 'Neuroprotetor (NGF), melhora memória e foco, anti-inflamatório intestinal', latin: 'Hericium erinaceus', name: 'Juba-de-leão', note: 'Uma das poucas substâncias naturais que estimula o fator de crescimento nervoso (NGF). Pesquisado para Alzheimer e neuropatia.', part: 'Corpo de frutificação seco', time: '20–30 min' },
     ],
+    icon: '🍄',
   },
 ];
 
@@ -120,11 +122,7 @@ export function ArticleDecocao() {
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>Decocção: elementos, técnica e usos</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['Chás', 'Fitoterapia', 'Raízes', 'Cascas', 'Cogumelos', 'Adaptógenos'].map(t => (
-          <S.Tag key={t}>{t}</S.Tag>
-        ))}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['Chás', 'Fitoterapia', 'Raízes', 'Cascas', 'Cogumelos', 'Adaptógenos']} />
 
       <S.Section>
         <S.H2>O que é decocção?</S.H2>
@@ -188,8 +186,8 @@ export function ArticleDecocao() {
             </thead>
             <tbody>
               {cat.elements.map(el => (
-                <>
-                  <tr key={el.name}>
+                <Fragment key={el.name}>
+                  <tr>
                     <td><strong>{el.name}</strong></td>
                     <td><em>{el.latin}</em></td>
                     <td>{el.part}</td>
@@ -197,13 +195,13 @@ export function ArticleDecocao() {
                     <td>{el.time}</td>
                   </tr>
                   {el.note && (
-                    <tr key={el.name + '-note'}>
-                      <td colSpan={5} style={{ fontSize: '0.82em', color: '#666', background: '#fafafa', fontStyle: 'italic' }}>
+                    <tr>
+                      <td colSpan={5} style={{ background: '#fafafa', color: '#666', fontSize: '0.82em', fontStyle: 'italic' }}>
                         ↳ {el.note}
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </S.Table>

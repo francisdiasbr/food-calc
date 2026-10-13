@@ -63,14 +63,14 @@ const Option = styled.div<{ $active?: boolean }>`
 `;
 
 interface Props {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-  placeholder?: string;
   id?: string;
+  onChange: (value: string) => void;
+  options: { label: string; value: string }[];
+  placeholder?: string;
+  value: string;
 }
 
-export default function CustomSelect({ value, onChange, options, placeholder = 'Selecionar', id }: Props) {
+export default function CustomSelect({ id, onChange, options, placeholder = 'Selecionar', value }: Props) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -80,7 +80,7 @@ export default function CustomSelect({ value, onChange, options, placeholder = '
 
   return (
     <Wrapper ref={wrapperRef} id={id}>
-      <Trigger $open={open} onClick={() => setOpen(o => !o)} type="button">
+      <Trigger onClick={() => setOpen(o => !o)} $open={open} type="button">
         <span style={{ color: value ? '#1e293b' : '#94a3b8' }}>{selectedLabel}</span>
         <Chevron $open={open}>▼</Chevron>
       </Trigger>

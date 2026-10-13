@@ -1,8 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { ComponentType, lazy, Suspense } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as S from './styles';
-
-type ArticleId = 'nutriscore' | 'ind' | 'nova' | 'vitamins' | 'vitamin-structures' | 'macrominerais' | 'microminerais' | 'manga' | 'quantities' | 'decocao';
 
 // Cada artigo é um chunk à parte: só o que for aberto é baixado.
 const ArticleNutriScore = lazy(() => import('./articles/NutriScore').then(m => ({ default: m.ArticleNutriScore })));
@@ -16,139 +14,135 @@ const ArticleManga = lazy(() => import('./articles/Manga').then(m => ({ default:
 const ArticleDecocao = lazy(() => import('./articles/Decocao').then(m => ({ default: m.ArticleDecocao })));
 const ArticleQuantities = lazy(() => import('./articles/Quantities').then(m => ({ default: m.ArticleQuantities })));
 
-const ARTICLES = [
+interface ArticleMeta {
+  Component: ComponentType;
+  description: string;
+  icon: string;
+  readTime: string;
+  slug: string;
+  /** Não exibido hoje — o card mostra título e descrição */
+  subtitle: string;
+  tags: string[];
+  title: string;
+}
+
+const ARTICLES: ArticleMeta[] = [
   {
-    id: 'nutriscore' as ArticleId,
-    slug: 'nutriscore',
-    icon: '🏷️',
-    title: 'Nutri-Score',
-    subtitle: 'Como classificar alimentos industrializados',
+    Component: ArticleNutriScore,
     description: 'Entenda o sistema europeu de pontuação nutricional A–E e como ele é calculado a partir de energia, gorduras saturadas, açúcares, sódio, fibras e proteínas.',
+    icon: '🏷️',
+    readTime: '4 min',
+    slug: 'nutriscore',
+    subtitle: 'Como classificar alimentos industrializados',
     tags: ['Industrializado', 'Fast Food', 'Doces', 'Bebidas'],
-    readTime: '4 min',
+    title: 'Nutri-Score',
   },
   {
-    id: 'ind' as ArticleId,
-    slug: 'ind',
-    icon: '🥦',
-    title: 'IND — Índice de Densidade Nutricional',
-    subtitle: 'Como comparar alimentos in natura',
+    Component: ArticleIND,
     description: 'Descubra como medir a concentração de vitaminas e minerais por caloria — o método ideal para diferenciar brócolis de banana ou espinafre de alface.',
-    tags: ['In Natura', 'Frutas', 'Vegetais', 'Cereais'],
+    icon: '🥦',
     readTime: '3 min',
+    slug: 'ind',
+    subtitle: 'Como comparar alimentos in natura',
+    tags: ['In Natura', 'Frutas', 'Vegetais', 'Cereais'],
+    title: 'IND — Índice de Densidade Nutricional',
   },
   {
-    id: 'nova' as ArticleId,
-    slug: 'nova',
-    icon: '🔍',
-    title: 'Nutri-Score ou IND?',
-    subtitle: 'Como escolher a categoria certa',
+    Component: ArticleNOVA,
     description: 'Ricota é industrializada mas não ultraprocessada. Saiba como a classificação NOVA define qual score usar — e a regra rápida para decidir olhando a lista de ingredientes.',
+    icon: '🔍',
+    readTime: '2 min',
+    slug: 'nova',
+    subtitle: 'Como escolher a categoria certa',
     tags: ['NOVA', 'Categorização', 'Laticínios', 'Industrializado'],
-    readTime: '2 min',
+    title: 'Nutri-Score ou IND?',
   },
   {
-    id: 'vitamins' as ArticleId,
-    slug: 'vitaminas',
-    icon: '💊',
-    title: 'Vitaminas',
-    subtitle: 'IDR, dose máxima e melhores fontes',
+    Component: ArticleVitamins,
     description: 'Guia completo das 13 vitaminas essenciais: quanto seu corpo precisa por dia, quanto consegue aproveitar — e quais alimentos entregam mais por porção.',
-    tags: ['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'],
+    icon: '💊',
     readTime: '6 min',
+    slug: 'vitaminas',
+    subtitle: 'IDR, dose máxima e melhores fontes',
+    tags: ['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'],
+    title: 'Vitaminas',
   },
   {
-    id: 'vitamin-structures' as ArticleId,
-    slug: 'estrutura-quimica-vitaminas',
-    icon: '⚗️',
-    title: 'Estrutura Química das Vitaminas',
-    subtitle: 'Moléculas, síntese biológica e industrial',
+    Component: ArticleVitaminStructures,
     description: 'As 13 vitaminas essenciais desenhadas como fórmulas esqueléticas 2D — com a explicação do que cada grupo funcional faz e como cada molécula é sintetizada pela natureza e pela indústria.',
-    tags: ['Química', 'Moléculas', 'Síntese', 'Bioquímica'],
+    icon: '⚗️',
     readTime: '12 min',
+    slug: 'estrutura-quimica-vitaminas',
+    subtitle: 'Moléculas, síntese biológica e industrial',
+    tags: ['Química', 'Moléculas', 'Síntese', 'Bioquímica'],
+    title: 'Estrutura Química das Vitaminas',
   },
   {
-    id: 'macrominerais' as ArticleId,
-    slug: 'macrominerais',
-    icon: '🦴',
-    title: 'Macrominerais',
-    subtitle: 'Cálcio, Fósforo, Magnésio e Potássio',
+    Component: ArticleMacrominerais,
     description: 'Guia prático dos 4 macrominerais essenciais: cálcio, fósforo, magnésio e potássio — com as melhores fontes alimentares, IDR, limite superior e como maximizar a absorção.',
+    icon: '🦴',
+    readTime: '5 min',
+    slug: 'macrominerais',
+    subtitle: 'Cálcio, Fósforo, Magnésio e Potássio',
     tags: ['Macrominerais', 'Cálcio', 'Magnésio', 'IDR'],
-    readTime: '5 min',
+    title: 'Macrominerais',
   },
   {
-    id: 'microminerais' as ArticleId,
-    slug: 'microminerais',
-    icon: '🔬',
-    title: 'Microminerais',
-    subtitle: 'Ferro, Zinco, Selênio, Iodo, Cobre e Manganês',
+    Component: ArticleMicrominerais,
     description: 'Guia prático dos principais oligoelementos: ferro, zinco, selênio, iodo, cobre e manganês — com as melhores fontes, IDR, sinergias e antagonismos essenciais.',
-    tags: ['Microminerais', 'Ferro', 'Zinco', 'IDR'],
+    icon: '🔬',
     readTime: '5 min',
+    slug: 'microminerais',
+    subtitle: 'Ferro, Zinco, Selênio, Iodo, Cobre e Manganês',
+    tags: ['Microminerais', 'Ferro', 'Zinco', 'IDR'],
+    title: 'Microminerais',
   },
   {
-    id: 'manga' as ArticleId,
-    slug: 'manga',
-    icon: '🥭',
-    title: 'Variedades de Manga',
-    subtitle: 'Macros e vitaminas por 200 g',
+    Component: ArticleManga,
     description: 'Tommy Atkins, Palmer, Haden ou Kent? Compare macronutrientes e vitaminas das quatro variedades mais populares no Brasil e saiba qual escolher conforme seu objetivo.',
-    tags: ['Frutas', 'Manga', 'Vitaminas', 'Comparativo'],
+    icon: '🥭',
     readTime: '4 min',
+    slug: 'manga',
+    subtitle: 'Macros e vitaminas por 200 g',
+    tags: ['Frutas', 'Manga', 'Vitaminas', 'Comparativo'],
+    title: 'Variedades de Manga',
   },
   {
-    id: 'quantities' as ArticleId,
-    slug: 'quantidades',
-    icon: '⚖️',
-    title: 'Como funciona a alteração de quantidade',
-    subtitle: 'Regras de escalonamento proporcional de nutrientes',
+    Component: ArticleQuantities,
     description: 'Entenda como o food-calc recalcula nutrientes ao alterar a quantidade de um favorito — e por que misturar unidades (g com "1 unidade") produz resultados incorretos.',
-    tags: ['Quantidades', 'Nutrientes', 'Escalonamento'],
+    icon: '⚖️',
     readTime: '2 min',
+    slug: 'quantidades',
+    subtitle: 'Regras de escalonamento proporcional de nutrientes',
+    tags: ['Quantidades', 'Nutrientes', 'Escalonamento'],
+    title: 'Como funciona a alteração de quantidade',
   },
   {
-    id: 'decocao' as ArticleId,
-    slug: 'decocao',
-    icon: '🫖',
-    title: 'Decocção',
-    subtitle: 'Raízes, cascas, sementes e cogumelos medicinais',
+    Component: ArticleDecocao,
     description: 'Guia completo dos elementos usados em decocção: raízes, cascas, sementes, rizomas, frutos secos, madeiras e cogumelos medicinais — com tempo de preparo, benefícios e combinações clássicas.',
-    tags: ['Fitoterapia', 'Raízes', 'Adaptógenos'],
+    icon: '🫖',
     readTime: '8 min',
+    slug: 'decocao',
+    subtitle: 'Raízes, cascas, sementes e cogumelos medicinais',
+    tags: ['Fitoterapia', 'Raízes', 'Adaptógenos'],
+    title: 'Decocção',
   },
 ];
-
-function renderArticleBySlug(slug: string) {
-  switch (slug) {
-    case 'nutriscore': return <ArticleNutriScore />;
-    case 'ind': return <ArticleIND />;
-    case 'nova': return <ArticleNOVA />;
-    case 'vitaminas': return <ArticleVitamins />;
-    case 'estrutura-quimica-vitaminas': return <ArticleVitaminStructures />;
-    case 'macrominerais': return <ArticleMacrominerais />;
-    case 'microminerais': return <ArticleMicrominerais />;
-    case 'manga': return <ArticleManga />;
-    case 'quantidades': return <ArticleQuantities />;
-    case 'decocao': return <ArticleDecocao />;
-    default: return null;
-  }
-}
 
 function Articles() {
   const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
 
-  const articleContent = slug ? renderArticleBySlug(slug) : null;
+  const article = slug ? ARTICLES.find(a => a.slug === slug) : undefined;
 
-  if (articleContent) {
+  if (article) {
     return (
       <div>
         <S.BackButton onClick={() => navigate('/artigos')}>
           ← Todos os artigos
         </S.BackButton>
         <div style={{ marginTop: 20 }}>
-          <Suspense fallback={null}>{articleContent}</Suspense>
+          <Suspense fallback={null}><article.Component /></Suspense>
         </div>
       </div>
     );
@@ -158,7 +152,7 @@ function Articles() {
     <S.Container>
       <S.ArticleGrid>
         {ARTICLES.map(a => (
-          <S.ArticleCard key={a.id} onClick={() => navigate(`/artigos/${a.slug}`)}>
+          <S.ArticleCard key={a.slug} onClick={() => navigate(`/artigos/${a.slug}`)}>
             <S.CardHeader>
               <S.CardIcon>{a.icon}</S.CardIcon>
               <S.CardMeta>

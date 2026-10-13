@@ -10,18 +10,19 @@ import { normalizeText } from '../../utils/text';
 import QtySelect from '../QtySelect/index.js';
 import NutrientTable from '../NutrientTable/index';
 import * as S from './styles';
+import { findNutrient, nutrientValue } from '../../utils/nutrients';
 
-export { useComposition, toggleInSet } from './useComposition';
+export { useComposition } from './useComposition';
 export type { Composition } from './useComposition';
 
 /** Modal de criação/edição: cabeçalho, formulário rolável e botão de salvar. */
-export function CompositionModal({ title, submitLabel, submitDisabled, onClose, onSubmit, children }: {
-  title: string;
-  submitLabel: string;
-  submitDisabled: boolean;
+export function CompositionModal({ children, onClose, onSubmit, submitDisabled, submitLabel, title }: {
+  children: ReactNode;
   onClose: () => void;
   onSubmit: () => void;
-  children: ReactNode;
+  submitDisabled: boolean;
+  submitLabel: string;
+  title: string;
 }) {
   useBodyScrollLock(true);
   return createPortal(
@@ -33,7 +34,7 @@ export function CompositionModal({ title, submitLabel, submitDisabled, onClose, 
         </S.ModalHeader>
         <S.Form onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
           {children}
-          <S.SubmitButton type="submit" disabled={submitDisabled}>{submitLabel}</S.SubmitButton>
+          <S.SubmitButton disabled={submitDisabled} type="submit">{submitLabel}</S.SubmitButton>
         </S.Form>
       </S.ModalBox>
     </S.ModalOverlay>,
@@ -42,11 +43,11 @@ export function CompositionModal({ title, submitLabel, submitDisabled, onClose, 
 }
 
 /** Ingredientes escolhidos (quantidade editável) + busca de favoritos para adicionar. */
-export function IngredientPicker({ label, placeholder, ingredients, onChange }: {
-  label: string;
-  placeholder: string;
+export function IngredientPicker({ ingredients, label, onChange, placeholder }: {
   ingredients: Ingredient[];
+  label: string;
   onChange: (update: (prev: Ingredient[]) => Ingredient[]) => void;
+  placeholder: string;
 }) {
   const dvMap = useDvMap();
   const { favorites } = useFavorites();
@@ -64,12 +65,11 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
     : favorites;
 
   const addFavorite = (fav: FavoriteEntry) => {
-    const cal = fav.nutrients?.find(n => n.key === 'calories');
     onChange(prev => [...prev, {
+      calories: nutrientValue(fav.nutrients, 'calories'),
       food: fav.food,
-      quantity: fav.quantity,
-      calories: cal?.value ?? 0,
       nutrients: fav.nutrients || [],
+      quantity: fav.quantity,
     }]);
     setSearchQuery('');
     setShowDropdown(false);
@@ -88,9 +88,9 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
       i === index
         ? {
             ...item,
-            quantity: newQty,
             calories: item.calories * ratio,
             nutrients: scaleNutrients(item.nutrients, ratio, dvMap),
+            quantity: newQty,
           }
         : item
     )));
@@ -106,9 +106,9 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
             <S.SelectedItemName>{ing.food}</S.SelectedItemName>
             {editingQtyIndex === i ? (
               <QtySelect
-                quantity={ing.quantity}
-                onSelect={(qty) => handleQtySubmit(i, qty)}
                 onCancel={() => { setEditingQtyIndex(null); setQtyError(null); }}
+                onSelect={(qty) => handleQtySubmit(i, qty)}
+                quantity={ing.quantity}
               />
             ) : (
               <S.SelectedItemQty onClick={() => { setEditingQtyIndex(i); setQtyError(null); }}>
@@ -118,7 +118,7 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
             {editingQtyIndex === i && qtyError && <S.ErrorText>{qtyError}</S.ErrorText>}
             <S.IngredientCalorieBadge>{Math.round(ing.calories)} kcal</S.IngredientCalorieBadge>
           </S.SelectedItemInfo>
-          <S.RemoveButton type="button" onClick={() => onChange(prev => prev.filter((_, j) => j !== i))} title="Remover">
+          <S.RemoveButton onClick={() => onChange(prev => prev.filter((_, j) => j !== i))} title="Remover" type="button">
             &times;
           </S.RemoveButton>
         </S.SelectedItem>
@@ -126,17 +126,17 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
 
       <S.AutocompleteWrapper ref={dropdownRef}>
         <input
-          type="text"
-          value={searchQuery}
+          autoComplete="off"
           onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
           onFocus={() => setShowDropdown(true)}
           placeholder={placeholder}
-          autoComplete="off"
+          type="text"
+          value={searchQuery}
         />
         {showDropdown && (filtered.length > 0 ? (
           <S.Dropdown>
             {filtered.map(fav => {
-              const cal = fav.nutrients?.find(n => n.key === 'calories');
+              const cal = findNutrient(fav.nutrients, 'calories');
               return (
                 <S.DropdownItem key={fav._id} onMouseDown={() => addFavorite(fav)}>
                   <span>{fav.food}</span>
@@ -159,11 +159,11 @@ export function IngredientPicker({ label, placeholder, ingredients, onChange }: 
 }
 
 /** Cartão com o total nutricional; `children` entra no cabeçalho (ex.: alternador por porção). */
-export function NutritionTotalCard({ title, calories, nutrients, children }: {
-  title: string;
+export function NutritionTotalCard({ calories, children, nutrients, title }: {
   calories: number;
-  nutrients: Nutrient[];
   children?: ReactNode;
+  nutrients: Nutrient[];
+  title: string;
 }) {
   return (
     <S.NutritionCard>
@@ -180,19 +180,19 @@ export function NutritionTotalCard({ title, calories, nutrients, children }: {
 }
 
 /** Cartão expansível da lista; `lead` vem antes do nome e `badges` antes das calorias. */
-export function CompositionCard({ name, meta, calories, expanded, onToggle, onEdit, onDelete, kind, lead, badges, children }: {
-  name: string;
-  meta: string;
+export function CompositionCard({ badges, calories, children, expanded, kind, lead, meta, name, onDelete, onEdit, onToggle }: {
+  badges?: ReactNode;
   calories?: number;
+  children: ReactNode;
   expanded: boolean;
-  onToggle: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
   /** "refeição" ou "receita", para os títulos dos botões */
   kind: string;
   lead?: ReactNode;
-  badges?: ReactNode;
-  children: ReactNode;
+  meta: string;
+  name: string;
+  onDelete: () => void;
+  onEdit: () => void;
+  onToggle: () => void;
 }) {
   return (
     <S.Card>
@@ -217,7 +217,7 @@ export function CompositionCard({ name, meta, calories, expanded, onToggle, onEd
   );
 }
 
-export function IngredientListView({ title, ingredients }: { title: string; ingredients: Ingredient[] }) {
+export function IngredientListView({ ingredients, title }: { ingredients: Ingredient[]; title: string }) {
   return (
     <div>
       <S.SectionTitle>{title}</S.SectionTitle>
@@ -235,7 +235,7 @@ export function IngredientListView({ title, ingredients }: { title: string; ingr
   );
 }
 
-export function SavedToast({ visible, children }: { visible: boolean; children: ReactNode }) {
+export function SavedToast({ children, visible }: { children: ReactNode; visible: boolean }) {
   return createPortal(<S.Toast $visible={visible}>{children}</S.Toast>, document.body);
 }
 

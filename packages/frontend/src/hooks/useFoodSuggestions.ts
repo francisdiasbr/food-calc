@@ -17,21 +17,21 @@ export function useFoodSuggestions(): SuggestionItem[] {
 
   return useMemo(() => [
     ...favorites.map((f): SuggestionItem => (
-      { id: `fav-${f._id}`, name: f.food, quantity: f.quantity, type: 'alimento', nutrients: f.nutrients }
+      { id: `fav-${f._id}`, name: f.food, nutrients: f.nutrients, quantity: f.quantity, type: 'alimento' }
     )),
     ...meals.map((m): SuggestionItem => ({
       id: `meal-${m._id}`,
       name: m.name,
+      nutrients: m.totalNutrients || [],
       quantity: `${m.ingredients.length} alimento${m.ingredients.length !== 1 ? 's' : ''}`,
       type: 'refeição',
-      nutrients: m.totalNutrients || [],
     })),
     ...recipes.map((r): SuggestionItem => ({
       id: `recipe-${r._id}`,
       name: r.name,
+      nutrients: scaleNutrients(r.totalNutrients || [], 1 / (r.servings > 1 ? r.servings : 1)),
       quantity: '1 porção',
       type: 'receita',
-      nutrients: scaleNutrients(r.totalNutrients || [], 1 / (r.servings > 1 ? r.servings : 1)),
     })),
   ], [favorites, meals, recipes]);
 }

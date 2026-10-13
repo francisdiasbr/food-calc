@@ -370,7 +370,7 @@ export const CreditBarTrack = styled.div`
   overflow: hidden;
 `;
 
-export const CreditBarFill = styled.div<{ $pct: number; $overdrawn?: boolean }>`
+export const CreditBarFill = styled.div<{ $overdrawn?: boolean; $pct: number }>`
   background: ${({ $overdrawn }) => ($overdrawn ? '#dc2626' : '#16a34a')};
   border-radius: 2px;
   height: 100%;

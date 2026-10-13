@@ -35,8 +35,8 @@ function App() {
         <S.TopBarInner>
           <S.TitleRow>
             <S.HamburgerButton
-              onClick={() => setMobileMenuOpen(o => !o)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              onClick={() => setMobileMenuOpen(o => !o)}
             >
               <span />
               <span />
@@ -49,7 +49,7 @@ function App() {
             )}
           </S.TitleRow>
           <S.TabBar>
-            {TABS.map(({ path, label }) => (
+            {TABS.map(({ label, path }) => (
               <S.Tab key={path} $active={activeTab === path} onClick={() => handleNav(path)}>
                 {label}
               </S.Tab>
@@ -57,7 +57,7 @@ function App() {
           </S.TabBar>
         </S.TopBarInner>
         <S.MobileMenu $open={mobileMenuOpen}>
-          {TABS.map(({ path, label }) => (
+          {TABS.map(({ label, path }) => (
             <S.MobileTab key={path} $active={activeTab === path} onClick={() => handleNav(path)}>
               {label}
             </S.MobileTab>
@@ -67,21 +67,21 @@ function App() {
       <S.ContentArea>
         <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<Navigate to="/home" replace />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/alimentos" element={<FavoritesList />} />
-          <Route path="/diario"    element={<DailyTracker />} />
-          <Route path="/historico" element={<HistoryChart />} />
-          <Route path="/receitas"  element={<RecipeForm />} />
-          <Route path="/refeicoes" element={<MealForm />} />
-          <Route path="/artigos"        element={<Articles />} />
-          <Route path="/artigos/:slug"  element={<Articles />} />
-          <Route path="/compras"   element={<Purchases />} />
-          <Route path="/lista"     element={<ShoppingList />} />
-          <Route path="/despensa"  element={<StockList />} />
-          <Route path="/perfil"    element={<Profile />} />
-          <Route path="/estoque"   element={<Navigate to="/despensa" replace />} />
-          <Route path="*"          element={<Navigate to="/home" replace />} />
+          <Route element={<Navigate replace to="/home" />} path="/" />
+          <Route element={<Home />} path="/home" />
+          <Route element={<FavoritesList />} path="/alimentos" />
+          <Route element={<DailyTracker />} path="/diario" />
+          <Route element={<HistoryChart />} path="/historico" />
+          <Route element={<RecipeForm />} path="/receitas" />
+          <Route element={<MealForm />} path="/refeicoes" />
+          <Route element={<Articles />} path="/artigos" />
+          <Route element={<Articles />} path="/artigos/:slug" />
+          <Route element={<Purchases />} path="/compras" />
+          <Route element={<ShoppingList />} path="/lista" />
+          <Route element={<StockList />} path="/despensa" />
+          <Route element={<Profile />} path="/perfil" />
+          <Route element={<Navigate replace to="/despensa" />} path="/estoque" />
+          <Route element={<Navigate replace to="/home" />} path="*" />
         </Routes>
         </Suspense>
       </S.ContentArea>

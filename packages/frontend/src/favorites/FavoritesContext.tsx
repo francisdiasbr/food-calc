@@ -7,16 +7,16 @@ import { useDvMap } from '../dv/DvContext';
 export const favoriteKey = (f: Pick<FavoriteEntry, 'foodKey' | 'quantityKey'>) => `${f.foodKey}::${f.quantityKey}`;
 
 interface FavoritesContextValue {
+  error: string;
   /** Ordenados por nome, com o %VD já renormalizado pelo perfil atual. */
   favorites: FavoriteEntry[];
   loading: boolean;
-  error: string;
-  refresh: () => Promise<void>;
   /** Grava campos no servidor e reflete no estado; `local` troca o que entra no estado. */
   patchFavorite: (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => Promise<void>;
   patchLocal: (key: string, fields: Partial<FavoriteEntry>) => void;
-  upsertLocal: (saved: FavoriteEntry) => void;
+  refresh: () => Promise<void>;
   removeLocal: (key: string) => void;
+  upsertLocal: (saved: FavoriteEntry) => void;
 }
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
@@ -76,8 +76,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ favorites, loading, error, refresh, patchFavorite, patchLocal, upsertLocal, removeLocal }),
-    [favorites, loading, error, refresh, patchFavorite, patchLocal, upsertLocal, removeLocal]
+    () => ({ error, favorites, loading, patchFavorite, patchLocal, refresh, removeLocal, upsertLocal }),
+    [error, favorites, loading, patchFavorite, patchLocal, refresh, removeLocal, upsertLocal]
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

@@ -5,25 +5,24 @@ import { Receipt } from './types';
 import { formatMonth, formatMonthShort, formatBRL } from './helpers';
 
 export interface MonthPoint {
-  month: string;
-  label: string;
-  total: number;
   count: number;
+  label: string;
+  month: string;
+  total: number;
 }
 
 export function buildMonthlyExpenses(receipts: Receipt[]): MonthPoint[] {
-  const byMonth = new Map<string, { total: number; count: number }>();
+  const byMonth = new Map<string, { count: number; total: number }>();
 
   receipts.forEach(r => {
-    const d = new Date(r.issuedAt);
-    const month = monthKey(d);
-    const entry = byMonth.get(month) ?? { total: 0, count: 0 };
-    byMonth.set(month, { total: entry.total + r.total, count: entry.count + 1 });
+    const month = monthKey(new Date(r.issuedAt));
+    const entry = byMonth.get(month) ?? { count: 0, total: 0 };
+    byMonth.set(month, { count: entry.count + 1, total: entry.total + r.total });
   });
 
   return [...byMonth.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([month, { total, count }]) => ({ month, label: formatMonthShort(month), total, count }));
+    .map(([month, { count, total }]) => ({ count, label: formatMonthShort(month), month, total }));
 }
 
 export function ExpensesTooltip({ active, payload }: { active?: boolean; payload?: { payload: MonthPoint }[] }) {
@@ -51,24 +50,24 @@ export function ExpensesChart({ data }: { data: MonthPoint[] }) {
         <S.ChartAvg>Média: {formatBRL(average)}/mês</S.ChartAvg>
       </S.ChartHeader>
 
-      <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#EDE7F5" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} interval={0} height={28} />
+      <ResponsiveContainer height={240} width="100%">
+        <LineChart data={data} margin={{ bottom: 4, left: 4, right: 16, top: 8 }}>
+          <CartesianGrid stroke="#EDE7F5" strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" height={28} interval={0} tick={{ fill: '#64748b', fontSize: 11 }} />
           <YAxis
-            tick={{ fontSize: 11, fill: '#64748b' }}
-            width={56}
+            tick={{ fill: '#64748b', fontSize: 11 }}
             tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)}
+            width={56}
           />
-          <ReferenceLine y={average} stroke="#C05470" strokeDasharray="6 3" strokeOpacity={0.5} />
+          <ReferenceLine stroke="#C05470" strokeDasharray="6 3" strokeOpacity={0.5} y={average} />
           <Tooltip content={<ExpensesTooltip />} cursor={{ stroke: '#DDD5EA' }} />
           <Line
-            type="monotone"
+            activeDot={{ r: 6 }}
             dataKey="total"
+            dot={{ fill: '#fff', r: 4, stroke: '#C05470', strokeWidth: 2 }}
             stroke="#C05470"
             strokeWidth={2}
-            dot={{ r: 4, fill: '#fff', stroke: '#C05470', strokeWidth: 2 }}
-            activeDot={{ r: 6 }}
+            type="monotone"
           />
         </LineChart>
       </ResponsiveContainer>

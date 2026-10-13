@@ -16,15 +16,16 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+type Method = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
 
 const DAILY = '/api/daily-meals';
 const isDailyEntry = (path: string) => path.startsWith(DAILY + '/') && !path.startsWith(DAILY + '/bulk');
+const entryId = (path: string) => path.slice(DAILY.length + 1);
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   // Lançamento ainda não enviado: a edição/remoção vai para a fila, não para o servidor
-  if (isDailyEntry(path) && isLocalId(path.slice(DAILY.length + 1))) {
-    const id = path.slice(DAILY.length + 1);
+  if (isDailyEntry(path) && isLocalId(entryId(path))) {
+    const id = entryId(path);
     if (method === 'PATCH') return queuePatch(id, body as Partial<never>) as T;
     if (method === 'DELETE') return queueDelete(id) as T;
   }
@@ -34,8 +35,8 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
     res = await fetch(`${API_BASE}${path}`, {
       method,
       ...(body !== undefined && {
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
       }),
     });
   } catch (err) {
@@ -46,8 +47,8 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
       if (cached !== undefined) return cached;
     }
     if (method === 'POST' && path === DAILY) return queueCreate(body as Parameters<typeof queueCreate>[0]) as T;
-    if (method === 'PATCH' && isDailyEntry(path)) return queuePatch(path.slice(DAILY.length + 1), body as Partial<never>) as T;
-    if (method === 'DELETE' && isDailyEntry(path)) return queueDelete(path.slice(DAILY.length + 1)) as T;
+    if (method === 'PATCH' && isDailyEntry(path)) return queuePatch(entryId(path), body as Partial<never>) as T;
+    if (method === 'DELETE' && isDailyEntry(path)) return queueDelete(entryId(path)) as T;
     throw err;
   }
   setOffline(false);
@@ -75,9 +76,9 @@ function safeParse(text: string): unknown {
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   delete: <T = void>(path: string, body?: unknown) => request<T>('DELETE', path, body),
+  get: <T>(path: string) => request<T>('GET', path),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
 };

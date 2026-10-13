@@ -39,52 +39,52 @@ function MealForm() {
         c.items.map(meal => (
           <CompositionCard
             key={meal._id}
-            kind="refeição"
-            name={meal.name}
-            meta={`${meal.ingredients.length} alimento${meal.ingredients.length !== 1 ? 's' : ''}`}
             calories={meal.totalCalories}
             expanded={c.expandedIds.has(meal._id)}
-            onToggle={() => c.toggleExpand(meal._id)}
-            onEdit={() => c.openEdit(meal)}
+            kind="refeição"
+            meta={`${meal.ingredients.length} alimento${meal.ingredients.length !== 1 ? 's' : ''}`}
+            name={meal.name}
             onDelete={() => handleDelete(meal._id)}
+            onEdit={() => c.openEdit(meal)}
+            onToggle={() => c.toggleExpand(meal._id)}
           >
             {meal.totalNutrients && meal.totalNutrients.length > 0 && (
-              <NutritionTotalCard title="Total da Refeição" calories={meal.totalCalories ?? 0} nutrients={meal.totalNutrients} />
+              <NutritionTotalCard calories={meal.totalCalories ?? 0} nutrients={meal.totalNutrients} title="Total da Refeição" />
             )}
-            <IngredientListView title="Alimentos" ingredients={meal.ingredients} />
+            <IngredientListView ingredients={meal.ingredients} title="Alimentos" />
           </CompositionCard>
         ))
       )}
 
       {c.showModal && (
         <CompositionModal
-          title={c.editing ? 'Editar Refeição' : 'Nova Refeição'}
-          submitLabel={c.saving ? 'Salvando...' : c.editing ? 'Salvar Alterações' : 'Salvar Refeição'}
-          submitDisabled={c.saving || c.ingredients.length === 0}
           onClose={c.closeModal}
           onSubmit={handleSubmit}
+          submitDisabled={c.saving || c.ingredients.length === 0}
+          submitLabel={c.saving ? 'Salvando...' : c.editing ? 'Salvar Alterações' : 'Salvar Refeição'}
+          title={c.editing ? 'Editar Refeição' : 'Nova Refeição'}
         >
           <S.FormGroup>
             <label htmlFor="meal-name">Nome da refeição</label>
             <input
               id="meal-name"
-              type="text"
-              value={c.name}
               onChange={(e) => c.setName(e.target.value)}
               placeholder="Ex: Almoço de domingo"
               required
+              type="text"
+              value={c.name}
             />
           </S.FormGroup>
 
           <IngredientPicker
-            label="Alimentos"
-            placeholder="Buscar alimento..."
             ingredients={c.ingredients}
+            label="Alimentos"
             onChange={c.setIngredients}
+            placeholder="Buscar alimento..."
           />
 
           {c.totalNutrients.length > 0 && (
-            <NutritionTotalCard title="Total da Refeição" calories={Math.round(c.totalCalories)} nutrients={c.totalNutrients} />
+            <NutritionTotalCard calories={Math.round(c.totalCalories)} nutrients={c.totalNutrients} title="Total da Refeição" />
           )}
         </CompositionModal>
       )}

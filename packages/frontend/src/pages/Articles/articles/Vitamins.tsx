@@ -1,124 +1,151 @@
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
 
-const FAT_VITAMINS = [
+interface VitaminInfo {
+  /** Só hidrossolúveis: aproveitamento conforme a dose */
+  absorption?: string;
+  excess: string;
+  idr: string;
+  name: string;
+  /** Só lipossolúveis: observação em destaque */
+  note?: string;
+  sources: string;
+  ul: string;
+}
+
+const FAT_VITAMINS: VitaminInfo[] = [
   {
-    name: 'A (Retinol)',
-    idr: '700–900 mcg',
-    ul: '3.000 mcg',
     excess: 'Acumula no fígado → toxicidade hepática, dor de cabeça, descamação de pele',
+    idr: '700–900 mcg',
+    name: 'A (Retinol)',
     note: 'UL vale só para suplementos. Beta-caroteno de alimentos não tem UL.',
     sources: 'Fígado bovino, batata-doce, cenoura, espinafre, manga',
+    ul: '3.000 mcg',
   },
   {
-    name: 'D (Calciferol)',
-    idr: '600–800 UI (15–20 mcg)',
-    ul: '4.000 UI (100 mcg)',
     excess: 'Hipercalcemia: fraqueza, náusea, cálculo renal, arritmia',
+    idr: '600–800 UI (15–20 mcg)',
+    name: 'D (Calciferol)',
     note: 'A produção cutânea via sol não causa toxicidade — o risco é dos suplementos.',
     sources: 'Salmão, atum, sardinha, gema de ovo, leite e cereais fortif.',
+    ul: '4.000 UI (100 mcg)',
   },
   {
-    name: 'E (Tocoferol)',
-    idr: '15 mg',
-    ul: '1.000 mg',
     excess: 'Inibe coagulação, eleva risco de sangramento em altas doses',
+    idr: '15 mg',
+    name: 'E (Tocoferol)',
     note: 'Toxicidade rara por alimentação; risco vem de suplementos acima do UL.',
     sources: 'Semente de girassol, amêndoa, avelã, abacate, espinafre',
+    ul: '1.000 mg',
   },
   {
-    name: 'K (Filoquinona)',
-    idr: '90–120 mcg',
-    ul: 'Sem UL estabelecido',
     excess: 'Excesso alimentar sem toxicidade conhecida; interfere com anticoagulantes',
+    idr: '90–120 mcg',
+    name: 'K (Filoquinona)',
     note: 'Pacientes com warfarina devem manter ingestão constante de vitamina K.',
     sources: 'Couve, espinafre, brócolis, natto, soja',
+    ul: 'Sem UL estabelecido',
   },
 ];
 
-const WATER_VITAMINS = [
+const WATER_VITAMINS: VitaminInfo[] = [
   {
-    name: 'C (Ácido ascórbico)',
-    idr: '75–90 mg',
-    ul: '2.000 mg',
     absorption: 'Quase 100% até ~200 mg; cai para ~50% em 1.250 mg',
     excess: 'Acima do UL: cálculo renal, diarreia osmótica',
+    idr: '75–90 mg',
+    name: 'C (Ácido ascórbico)',
     sources: 'Pimentão vermelho, goiaba, kiwi, laranja, morango, brócolis',
+    ul: '2.000 mg',
   },
   {
-    name: 'B1 (Tiamina)',
-    idr: '1,1–1,2 mg',
-    ul: 'Sem UL estabelecido',
     absorption: 'Alta em doses baixas (~100%), reduz em doses elevadas (> 5 mg)',
     excess: 'Excesso excretado na urina; toxicidade não documentada por alimentos',
+    idr: '1,1–1,2 mg',
+    name: 'B1 (Tiamina)',
     sources: 'Grãos integrais, carne de porco, leguminosas, nozes',
+    ul: 'Sem UL estabelecido',
   },
   {
-    name: 'B2 (Riboflavina)',
-    idr: '1,1–1,3 mg',
-    ul: 'Sem UL estabelecido',
     absorption: 'Limitada a ~27 mg por dose; excesso excretado (urina amarela)',
     excess: 'Toxicidade não documentada',
+    idr: '1,1–1,3 mg',
+    name: 'B2 (Riboflavina)',
     sources: 'Fígado, leite, iogurte, ovo, amêndoa',
+    ul: 'Sem UL estabelecido',
   },
   {
-    name: 'B3 (Niacina)',
-    idr: '14–16 mg NE',
-    ul: '35 mg (suplementos)',
     absorption: 'Quase completa; altas doses de ácido nicotínico causam flush',
     excess: 'Acima do UL: rubor cutâneo, lesão hepática (forma ácido nicotínico)',
+    idr: '14–16 mg NE',
+    name: 'B3 (Niacina)',
     sources: 'Frango, atum, peru, amendoim, cogumelo',
+    ul: '35 mg (suplementos)',
   },
   {
-    name: 'B5 (Ácido pantotênico)',
-    idr: '5 mg',
-    ul: 'Sem UL estabelecido',
     absorption: 'Alta (~50% como pantotenato de cálcio); excesso excretado',
     excess: 'Toxicidade não documentada',
+    idr: '5 mg',
+    name: 'B5 (Ácido pantotênico)',
     sources: 'Fígado, semente de girassol, cogumelo, abacate, batata-doce',
+    ul: 'Sem UL estabelecido',
   },
   {
-    name: 'B6 (Piridoxina)',
-    idr: '1,3–1,7 mg',
-    ul: '100 mg',
     absorption: 'Alta em doses fisiológicas; saturação em doses acima de 50 mg',
     excess: 'Neuropatia periférica (formigamento, perda sensorial) com uso crônico > UL',
+    idr: '1,3–1,7 mg',
+    name: 'B6 (Piridoxina)',
     sources: 'Salmão, atum, frango, banana, batata',
+    ul: '100 mg',
   },
   {
-    name: 'B7 (Biotina)',
-    idr: '30 mcg',
-    ul: 'Sem UL estabelecido',
     absorption: 'Alta; excesso excretado sem toxicidade conhecida',
     excess: 'Sem toxicidade documentada; interfere em exames laboratoriais (troponina)',
+    idr: '30 mcg',
+    name: 'B7 (Biotina)',
     sources: 'Ovo cozido, fígado, salmão, abacate, nozes',
+    ul: 'Sem UL estabelecido',
   },
   {
-    name: 'B9 (Folato / Ácido fólico)',
-    idr: '400 mcg DFE (600 na gravidez)',
-    ul: '1.000 mcg (suplementos)',
     absorption: 'Ácido fólico sintético: ~85%; folato de alimentos: ~50%',
     excess: 'Mascara deficiência de B12; acima do UL: dano neurológico potencial em idosos',
+    idr: '400 mcg DFE (600 na gravidez)',
+    name: 'B9 (Folato / Ácido fólico)',
     sources: 'Edamame, aspargo, espinafre, feijão-fradinho, lentilha, abacate',
+    ul: '1.000 mcg (suplementos)',
   },
   {
-    name: 'B12 (Cobalamina)',
-    idr: '2,4 mcg',
-    ul: 'Sem UL estabelecido',
     absorption: 'Baixa em doses altas (~1%); alta em doses fisiológicas via fator intrínseco',
     excess: 'Excretada; sem toxicidade conhecida',
+    idr: '2,4 mcg',
+    name: 'B12 (Cobalamina)',
     sources: 'Mariscos, fígado, atum, salmão, carne bovina, laticínios, ovos',
+    ul: 'Sem UL estabelecido',
   },
 ];
+
+function VitaminSection({ vitamin }: { vitamin: VitaminInfo }) {
+  return (
+    <S.Section>
+      <S.H2>{vitamin.name}</S.H2>
+      <S.Table>
+        <tbody>
+          <tr><td><strong>IDR</strong></td><td>{vitamin.idr}</td></tr>
+          <tr><td><strong>Limite superior (UL)</strong></td><td>{vitamin.ul}</td></tr>
+          {vitamin.absorption && <tr><td><strong>Absorção</strong></td><td>{vitamin.absorption}</td></tr>}
+          <tr><td><strong>Excesso causa</strong></td><td>{vitamin.excess}</td></tr>
+          <tr><td><strong>Melhores fontes</strong></td><td>{vitamin.sources}</td></tr>
+        </tbody>
+      </S.Table>
+      {vitamin.note && <S.Callout $color="#fff9c4">{vitamin.note}</S.Callout>}
+    </S.Section>
+  );
+}
 
 export function ArticleVitamins() {
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>Vitaminas: IDR, dose máxima e melhores fontes</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'].map(t => (
-          <S.Tag key={t}>{t}</S.Tag>
-        ))}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR']} />
 
       <S.Section>
         <S.H2>Vitaminas lipossolúveis vs. hidrossolúveis</S.H2>
@@ -152,20 +179,7 @@ export function ArticleVitamins() {
         <S.P>
           Ingestão Diária Recomendada (IDR) para adultos saudáveis. O Limite Superior Tolerável (UL) é a quantidade máxima diária considerada segura sem risco de efeitos adversos.
         </S.P>
-        {FAT_VITAMINS.map(v => (
-          <S.Section key={v.name}>
-            <S.H2>{v.name}</S.H2>
-            <S.Table>
-              <tbody>
-                <tr><td><strong>IDR</strong></td><td>{v.idr}</td></tr>
-                <tr><td><strong>Limite superior (UL)</strong></td><td>{v.ul}</td></tr>
-                <tr><td><strong>Excesso causa</strong></td><td>{v.excess}</td></tr>
-                <tr><td><strong>Melhores fontes</strong></td><td>{v.sources}</td></tr>
-              </tbody>
-            </S.Table>
-            <S.Callout $color="#fff9c4">{v.note}</S.Callout>
-          </S.Section>
-        ))}
+        {FAT_VITAMINS.map(v => <VitaminSection key={v.name} vitamin={v} />)}
       </S.Section>
 
       <S.Divider />
@@ -175,20 +189,7 @@ export function ArticleVitamins() {
         <S.P>
           O corpo absorve vitaminas hidrossolúveis com eficiência variável conforme a dose. Abaixo, as IDRs, limites de segurança e a faixa de melhor aproveitamento para cada vitamina.
         </S.P>
-        {WATER_VITAMINS.map(v => (
-          <S.Section key={v.name}>
-            <S.H2>{v.name}</S.H2>
-            <S.Table>
-              <tbody>
-                <tr><td><strong>IDR</strong></td><td>{v.idr}</td></tr>
-                <tr><td><strong>Limite superior (UL)</strong></td><td>{v.ul}</td></tr>
-                <tr><td><strong>Absorção</strong></td><td>{v.absorption}</td></tr>
-                <tr><td><strong>Excesso causa</strong></td><td>{v.excess}</td></tr>
-                <tr><td><strong>Melhores fontes</strong></td><td>{v.sources}</td></tr>
-              </tbody>
-            </S.Table>
-          </S.Section>
-        ))}
+        {WATER_VITAMINS.map(v => <VitaminSection key={v.name} vitamin={v} />)}
       </S.Section>
 
       <S.Divider />

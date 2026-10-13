@@ -233,7 +233,7 @@ export const NutriScaleDemo = styled.div`
   margin: 20px 0;
 `;
 
-export const NutriSegmentDemo = styled.div<{ $color: string; $light: string; $active?: boolean }>`
+export const NutriSegmentDemo = styled.div<{ $active?: boolean; $color: string; $light: string }>`
   align-items: center;
   background: ${p => p.$active ? p.$color : p.$light};
   border-radius: ${p => p.$active ? '10px' : '6px'};
@@ -277,7 +277,7 @@ export const IndGaugeLabel = styled.span`
   min-width: 180px;
 `;
 
-export const IndGaugeBar = styled.div<{ $width: number; $color: string }>`
+export const IndGaugeBar = styled.div<{ $color: string; $width: number }>`
   background: ${p => p.$color};
   border-radius: 4px;
   height: 10px;

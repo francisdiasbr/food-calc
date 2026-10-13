@@ -4,6 +4,7 @@ import * as S from './styles';
 import { StockItem } from '../../types';
 import { useCrudList } from '../../hooks/useCrudList';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { toggleInSet } from '../../utils/sets';
 
 const STOCK_CATEGORIES = [
   'Especiarias', 'Grãos/Cereais', 'Proteínas',
@@ -13,8 +14,13 @@ const STOCK_CATEGORIES = [
 
 type EditingField = 'name' | 'qty' | null;
 
+/** Grupo de quem não tem categoria; vai para o fim da lista */
+const OTHER_CATEGORY = 'Outros';
+
+const categoryOf = (item: StockItem) => item.category || OTHER_CATEGORY;
+
 const byCategoryAndName = (a: StockItem, b: StockItem) => {
-  const catCmp = (a.category || 'Outros').localeCompare(b.category || 'Outros', 'pt-BR');
+  const catCmp = categoryOf(a).localeCompare(categoryOf(b), 'pt-BR');
   return catCmp !== 0 ? catCmp : a.name.localeCompare(b.name, 'pt-BR');
 };
 
@@ -23,7 +29,7 @@ function formatDate(iso?: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 }
 
-function expiryStatus(iso?: string): 'expired' | 'soon' | 'upcoming' | 'ok' | null {
+function expiryStatus(iso?: string): S.ExpiryStatus | null {
   if (!iso) return null;
   const diff = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
   if (diff < 0) return 'expired';
@@ -33,10 +39,10 @@ function expiryStatus(iso?: string): 'expired' | 'soon' | 'upcoming' | 'ok' | nu
 }
 
 function StockList() {
-  const { items, loading, error, add, update, remove } = useCrudList<StockItem>('/api/stock', {
+  const { add, error, items, loading, remove, update } = useCrudList<StockItem>('/api/stock', {
     loadError: 'Erro ao carregar a despensa.',
+    onLoaded: (data) => setCollapsedCats(new Set(data.map(categoryOf))),
     sort: byCategoryAndName,
-    onLoaded: (data) => setCollapsedCats(new Set(data.map(i => i.category || 'Outros'))),
   });
   const [search, setSearch] = useState('');
   const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
@@ -69,11 +75,11 @@ function StockList() {
     setAdding(true);
     try {
       const saved = await add({
-        name: addName.trim(),
-        quantity: addQty.trim(),
         category: addCategory || undefined,
-        purchaseDate: addPurchaseDate || undefined,
         expiryDate: addExpiryDate || undefined,
+        name: addName.trim(),
+        purchaseDate: addPurchaseDate || undefined,
+        quantity: addQty.trim(),
       }, 'Erro ao adicionar item.');
       if (!saved) return;
       setAddName('');
@@ -98,8 +104,8 @@ function StockList() {
 
   const commitEdit = (item: StockItem) => {
     if (!editValue.trim()) { cancelEdit(); return; }
-    const update = editingField === 'name' ? { name: editValue.trim() } : { quantity: editValue.trim() };
-    patchItem(item._id, update);
+    const fields = editingField === 'name' ? { name: editValue.trim() } : { quantity: editValue.trim() };
+    patchItem(item._id, fields);
     cancelEdit();
   };
 
@@ -109,13 +115,7 @@ function StockList() {
     setEditValue('');
   };
 
-  const toggleCat = (cat: string) => {
-    setCollapsedCats(prev => {
-      const next = new Set(prev);
-      next.has(cat) ? next.delete(cat) : next.add(cat);
-      return next;
-    });
-  };
+  const toggleCat = (cat: string) => setCollapsedCats(prev => toggleInSet(prev, cat));
 
   const handleCategoryChange = (id: string, category: string) => {
     patchItem(id, { category });
@@ -156,13 +156,13 @@ function StockList() {
 
   const grouped = new Map<string, StockItem[]>();
   for (const item of filtered) {
-    const cat = item.category || 'Outros';
+    const cat = categoryOf(item);
     if (!grouped.has(cat)) grouped.set(cat, []);
     grouped.get(cat)!.push(item);
   }
   const sortedCats = [...grouped.keys()].sort((a, b) => {
-    if (a === 'Outros') return 1;
-    if (b === 'Outros') return -1;
+    if (a === OTHER_CATEGORY) return 1;
+    if (b === OTHER_CATEGORY) return -1;
     return a.localeCompare(b, 'pt-BR');
   });
 
@@ -172,51 +172,51 @@ function StockList() {
 
       <S.AddForm onSubmit={handleAdd}>
         <S.NameInput
-          type="text"
-          value={addName}
           onChange={e => setAddName(e.target.value)}
           placeholder="Nome do item"
           required
+          type="text"
+          value={addName}
         />
         <S.QtyInput
-          type="text"
-          value={addQty}
           onChange={e => setAddQty(e.target.value)}
           placeholder="Quantidade"
           required
+          type="text"
+          value={addQty}
         />
         <CustomSelect
-          value={addCategory}
           onChange={setAddCategory}
+          options={STOCK_CATEGORIES.map(c => ({ label: c, value: c }))}
           placeholder="Categoria"
-          options={STOCK_CATEGORIES.map(c => ({ value: c, label: c }))}
+          value={addCategory}
         />
         <S.DateField>
           Compra
           <S.DateInput
+            onChange={e => setAddPurchaseDate(e.target.value)}
             type="date"
             value={addPurchaseDate}
-            onChange={e => setAddPurchaseDate(e.target.value)}
           />
         </S.DateField>
         <S.DateField>
           Validade
           <S.DateInput
+            onChange={e => setAddExpiryDate(e.target.value)}
             type="date"
             value={addExpiryDate}
-            onChange={e => setAddExpiryDate(e.target.value)}
           />
         </S.DateField>
-        <S.AddButton type="submit" disabled={adding || !addName.trim() || !addQty.trim()}>
+        <S.AddButton disabled={adding || !addName.trim() || !addQty.trim()} type="submit">
           + Adicionar
         </S.AddButton>
       </S.AddForm>
 
       <S.SearchInput
-        type="text"
-        value={search}
         onChange={e => setSearch(e.target.value)}
         placeholder="Buscar na despensa..."
+        type="text"
+        value={search}
       />
 
       {loading ? (
@@ -228,16 +228,16 @@ function StockList() {
           <S.StockGroup
             key={cat}
             $dragOver={dragOverCat === cat}
-            onDragOver={e => handleDragOverCat(e, cat)}
             onDragLeave={e => {
               if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) return;
               setDragOverCat(null);
             }}
+            onDragOver={e => handleDragOverCat(e, cat)}
             onDrop={e => handleDropOnCat(e, cat)}
           >
             <S.StockGroupLabel
-              onClick={() => toggleCat(cat)}
               $dragOver={dragOverCat === cat}
+              onClick={() => toggleCat(cat)}
             >
               <S.Chevron $collapsed={collapsedCats.has(cat)}>›</S.Chevron>
               {cat} <S.Count>({grouped.get(cat)!.length})</S.Count>
@@ -246,22 +246,22 @@ function StockList() {
               <S.StockRow
                 key={item._id}
                 draggable
-                onDragStart={e => handleDragStart(e, item._id)}
-                onDragEnd={handleDragEnd}
                 $dragging={draggingId === item._id}
+                onDragEnd={handleDragEnd}
+                onDragStart={e => handleDragStart(e, item._id)}
               >
                 <S.DragHandle title="Arrastar para outra categoria">⠿</S.DragHandle>
 
                 {editingId === item._id && editingField === 'name' ? (
                   <S.NameInlineInput
                     autoFocus
-                    value={editValue}
-                    onChange={e => setEditValue(e.target.value)}
                     onBlur={() => commitEdit(item)}
+                    onChange={e => setEditValue(e.target.value)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') commitEdit(item);
                       if (e.key === 'Escape') cancelEdit();
                     }}
+                    value={editValue}
                   />
                 ) : (
                   <S.ItemName>{item.name}</S.ItemName>
@@ -270,13 +270,13 @@ function StockList() {
                 {editingId === item._id && editingField === 'qty' ? (
                   <S.QtyInlineInput
                     autoFocus
-                    value={editValue}
-                    onChange={e => setEditValue(e.target.value)}
                     onBlur={() => commitEdit(item)}
+                    onChange={e => setEditValue(e.target.value)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') commitEdit(item);
                       if (e.key === 'Escape') cancelEdit();
                     }}
+                    value={editValue}
                   />
                 ) : (
                   <S.ItemQty onClick={() => startEdit(item, 'qty')} title="Clique para editar">

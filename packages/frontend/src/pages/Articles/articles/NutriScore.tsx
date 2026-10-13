@@ -1,22 +1,19 @@
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
 
 const NUTRI_SEGMENTS = [
-  { grade: 'A', color: '#2e7d32', light: '#c8e6c9', label: 'Ótimo' },
-  { grade: 'B', color: '#7cb342', light: '#dcedc8', label: 'Bom' },
-  { grade: 'C', color: '#f9a825', light: '#fff9c4', label: 'Médio' },
-  { grade: 'D', color: '#ef6c00', light: '#ffe0b2', label: 'Ruim' },
-  { grade: 'E', color: '#c62828', light: '#ffcdd2', label: 'Péssimo' },
+  { color: '#2e7d32', grade: 'A', label: 'Ótimo', light: '#c8e6c9' },
+  { color: '#7cb342', grade: 'B', label: 'Bom', light: '#dcedc8' },
+  { color: '#f9a825', grade: 'C', label: 'Médio', light: '#fff9c4' },
+  { color: '#ef6c00', grade: 'D', label: 'Ruim', light: '#ffe0b2' },
+  { color: '#c62828', grade: 'E', label: 'Péssimo', light: '#ffcdd2' },
 ];
 
 export function ArticleNutriScore() {
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>Nutri-Score: como classificar alimentos industrializados</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Pães'].map(t => (
-          <S.Tag key={t}>{t}</S.Tag>
-        ))}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['Industrializado', 'Fast Food', 'Doces', 'Bebidas', 'Pães']} />
 
       <S.Section>
         <S.H2>O que é o Nutri-Score?</S.H2>
@@ -32,7 +29,7 @@ export function ArticleNutriScore() {
         <S.H2>A escala A–E</S.H2>
         <S.NutriScaleDemo>
           {NUTRI_SEGMENTS.map((s, i) => (
-            <S.NutriSegmentDemo key={s.grade} $color={s.color} $light={s.light} $active={i === 0}>
+            <S.NutriSegmentDemo key={s.grade} $active={i === 0} $color={s.color} $light={s.light}>
               {s.grade}
               <S.NutriSegmentLabel>{s.label}</S.NutriSegmentLabel>
             </S.NutriSegmentDemo>

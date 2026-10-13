@@ -323,7 +323,9 @@ const EXPIRY_COLORS = {
   ok:       { bg: '#f0fdf4', border: '#bbf7d0', color: '#15803d' },
 };
 
-export const ExpiryBadge = styled.span<{ $status: 'expired' | 'soon' | 'upcoming' | 'ok' | null }>`
+export type ExpiryStatus = 'expired' | 'ok' | 'soon' | 'upcoming';
+
+export const ExpiryBadge = styled.span<{ $status: ExpiryStatus | null }>`
   background: ${p => EXPIRY_COLORS[p.$status ?? 'ok'].bg};
   border: 1px solid ${p => EXPIRY_COLORS[p.$status ?? 'ok'].border};
   border-radius: 20px;

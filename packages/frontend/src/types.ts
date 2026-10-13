@@ -1,76 +1,74 @@
-export interface FavoriteEntry {
-  _id: string;
-  foodKey: string;
-  quantityKey: string;
-  food: string;
-  quantity: string;
-  source?: string;
-  category?: string;
-  image?: string;
-  foodImage?: string;
-  brand?: string;
-  composition?: string;
-  foodEN?: string;
-  nutriScore?: number;
-  nutriScoreGrade?: string | null;
-  createdAt?: string;
-  nutrients: Nutrient[];
-}
-
 export interface Nutrient {
+  dv: number;
   key: string;
   label: string;
-  value: number;
-  unit: string;
-  dv: number;
   percent: number;
+  unit: string;
+  value: number;
+}
+
+/** Alimento + quantidade + nutrientes: a base de favoritos, ingredientes, buscas e entradas do diário. */
+export interface FoodNutrition {
+  food: string;
+  nutrients: Nutrient[];
+  quantity: string;
+}
+
+/**
+ * Calculados no backend (routes/calories.ts) — o front apenas exibe.
+ * grade null/ausente = item in natura, pontuado por IND em vez de Nutri-Score.
+ */
+export interface NutriScoreFields {
+  nutriScore?: number;
+  nutriScoreGrade?: string | null;
+}
+
+export interface FavoriteEntry extends FoodNutrition, NutriScoreFields {
+  _id: string;
+  brand?: string;
+  category?: string;
+  composition?: string;
+  createdAt?: string;
+  foodEN?: string;
+  foodImage?: string;
+  foodKey: string;
+  image?: string;
+  quantityKey: string;
+  source?: string;
+}
+
+export interface NutritionResult extends FoodNutrition, NutriScoreFields {
+  favorited?: boolean;
+  foodKey?: string;
+  image?: string;
+  quantityKey?: string;
+  source?: 'claude' | 'edamam' | 'manual';
 }
 
 /** Um alimento com quantidade dentro de uma receita ou refeição. */
-export interface Ingredient {
-  food: string;
-  quantity: string;
+export interface Ingredient extends FoodNutrition {
   calories: number;
-  nutrients: Nutrient[];
 }
 
-export interface Meal {
+/** Campos comuns a Meal e Recipe (espelho de `Composition` no backend). */
+export interface Composition {
   _id: string;
-  name: string;
+  createdAt: string;
   ingredients: Ingredient[];
+  name: string;
   totalCalories?: number;
   totalNutrients?: Nutrient[];
-  createdAt: string;
 }
+
+export type Meal = Composition;
 
 /** `totalNutrients` é da receita inteira; a porção é o total dividido por `servings`. */
-export interface Recipe {
-  _id: string;
-  name: string;
+export interface Recipe extends Composition {
   category?: string;
-  ingredients: Ingredient[];
-  instructions: string;
-  url?: string;
   image?: string | null;
+  instructions: string;
   servings: number;
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-  createdAt: string;
-}
-
-export interface NutritionResult {
-  food: string;
-  quantity: string;
-  source?: 'edamam' | 'claude' | 'manual';
-  nutrients: Nutrient[];
-  // Calculados no backend (routes/calories.ts) — o front apenas exibe.
-  // grade null/ausente = item in natura, pontuado por IND em vez de Nutri-Score.
-  nutriScore?: number;
-  nutriScoreGrade?: string | null;
-  image?: string;
-  favorited?: boolean;
-  foodKey?: string;
-  quantityKey?: string;
+  url?: string;
 }
 
 /** Total de nutrientes de um dia, como devolvido por /api/daily-meals/summary. */
@@ -79,42 +77,42 @@ export interface DaySummary {
   nutrients: Record<string, number>;
 }
 
-export type Period = 'manha' | 'almoco' | 'tarde' | 'noite';
+/** Períodos do dia na ordem de exibição (espelho de `MEAL_PERIODS` no backend). */
+export const PERIODS = ['manha', 'almoco', 'tarde', 'noite'] as const;
 
-export interface DailyMealEntry {
+export type Period = typeof PERIODS[number];
+
+export interface DailyMealEntry extends FoodNutrition {
   _id: string;
   date: string;
   period: Period;
-  food: string;
-  quantity: string;
   source?: string;
-  nutrients: Nutrient[];
 }
 
 export interface StockItem {
   _id: string;
-  name: string;
-  quantity: string;
   category?: string;
+  expiryDate?: string;
+  name: string;
   notes?: string;
   purchaseDate?: string;
-  expiryDate?: string;
+  quantity: string;
 }
 
 export interface ShoppingItem {
   _id: string;
-  name: string;
-  quantity: string;
   category: string;
   checked: boolean;
   createdAt: string;
+  name: string;
+  quantity: string;
 }
 
 /** Item do autocomplete do Planner: favorito, refeição ou receita (por porção). */
 export interface SuggestionItem {
   id: string;
   name: string;
-  quantity: string;
-  type: 'alimento' | 'refeição' | 'receita';
   nutrients: Nutrient[];
+  quantity: string;
+  type: 'alimento' | 'receita' | 'refeição';
 }

@@ -1,16 +1,38 @@
 import { useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
-import { PERIODS, PERIOD_LABELS } from './constants';
+import { PERIODS } from '../../types';
+import { PERIOD_LABELS } from './constants';
 import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../constants/chartNutrients';
 import { DailyMealEntry } from '../../types';
+import { findNutrient } from '../../utils/nutrients';
 
-type ChartMode = 'macros' | 'vitaminas' | 'minerais';
+type ChartMode = 'macros' | 'minerais' | 'vitaminas';
+
+interface ChartSeries {
+  color: string;
+  /** Só as vitaminas têm: "Vitamina A (Retinol)", usado no tooltip */
+  fullLabel?: string;
+  key: string;
+  label: string;
+}
+
+/** Alternador do gráfico, na ordem de exibição */
+const CHART_MODES: { label: string; mode: ChartMode; series: ChartSeries[] }[] = [
+  { label: 'Macros', mode: 'macros', series: MACRO_KEYS },
+  { label: 'Vitaminas', mode: 'vitaminas', series: VITAMIN_KEYS },
+  { label: 'Minerais', mode: 'minerais', series: MINERAL_KEYS },
+];
+
+interface DayChartProps {
+  dayEntries: DailyMealEntry[];
+  dvMap: Record<string, number>;
+}
 
 /** Gráfico cumulativo do dia (% do VD ao longo dos períodos), com alternador macros/vitaminas/minerais. */
-export function DayChart({ dayEntries, dvMap }: { dayEntries: DailyMealEntry[]; dvMap: Record<string, number> }) {
+export function DayChart({ dayEntries, dvMap }: DayChartProps) {
   const [chartMode, setChartMode] = useState<ChartMode>('macros');
-  const nutrientKeys = chartMode === 'macros' ? MACRO_KEYS : chartMode === 'vitaminas' ? VITAMIN_KEYS : MINERAL_KEYS;
+  const nutrientKeys = CHART_MODES.find(m => m.mode === chartMode)!.series;
 
   // Build cumulative data grouped by meal period (Manhã → Tarde → Noite)
   const accumulator: Record<string, number> = {};
@@ -26,7 +48,7 @@ export function DayChart({ dayEntries, dvMap }: { dayEntries: DailyMealEntry[]; 
     if (hasData) {
       for (const e of periodEntries) {
         for (const nk of nutrientKeys) {
-          const n = e.nutrients.find(nu => nu.key === nk.key);
+          const n = findNutrient(e.nutrients, nk.key);
           const dv = dvMap[nk.key] ?? 0;
           if (n && dv > 0) {
             accumulator[nk.key] += (n.value / dv) * 100;
@@ -46,42 +68,34 @@ export function DayChart({ dayEntries, dvMap }: { dayEntries: DailyMealEntry[]; 
       <S.ChartHeader>
         <S.ChartTitle>% Valor Diário (acumulado)</S.ChartTitle>
         <S.ChartToggle>
-          <S.ChartToggleOption
-            $active={chartMode === 'macros'}
-            onClick={() => setChartMode('macros')}
-          >
-            Macros
-          </S.ChartToggleOption>
-          <S.ChartToggleOption
-            $active={chartMode === 'vitaminas'}
-            onClick={() => setChartMode('vitaminas')}
-          >
-            Vitaminas
-          </S.ChartToggleOption>
-          <S.ChartToggleOption
-            $active={chartMode === 'minerais'}
-            onClick={() => setChartMode('minerais')}
-          >
-            Minerais
-          </S.ChartToggleOption>
+          {CHART_MODES.map(({ label, mode }) => (
+            <S.ChartToggleOption
+              key={mode}
+              $active={chartMode === mode}
+              onClick={() => setChartMode(mode)}
+            >
+              {label}
+            </S.ChartToggleOption>
+          ))}
         </S.ChartToggle>
       </S.ChartHeader>
-      <ResponsiveContainer width="100%" height={280}>
-        <LineChart data={chartData} margin={{ top: 8, right: 24, bottom: 4, left: -12 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+      <ResponsiveContainer height={280} width="100%">
+        <LineChart data={chartData} margin={{ bottom: 4, left: -12, right: 24, top: 8 }}>
+          <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
           <XAxis
             dataKey="name"
-            tick={{ fontSize: 12, fill: '#64748b' }}
             interval={0}
+            tick={{ fill: '#64748b', fontSize: 12 }}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: '#64748b' }}
+            tick={{ fill: '#64748b', fontSize: 11 }}
             tickFormatter={(v: number) => `${v}%`}
           />
-          <ReferenceLine y={50}  stroke="#ef4444" strokeDasharray="6 3" label={{ value: '50%',  fill: '#ef4444', fontSize: 11, position: 'right' }} />
-          <ReferenceLine y={100} stroke="#a3e635" strokeDasharray="6 3" label={{ value: '100%', fill: '#a3e635', fontSize: 11, position: 'right' }} />
+          <ReferenceLine label={{ fill: '#ef4444', fontSize: 11, position: 'right', value: '50%' }} stroke="#ef4444" strokeDasharray="6 3" y={50} />
+          <ReferenceLine label={{ fill: '#a3e635', fontSize: 11, position: 'right', value: '100%' }} stroke="#a3e635" strokeDasharray="6 3" y={100} />
           <Tooltip
-            content={({ active, payload, label }) => {
+            allowEscapeViewBox={{ x: false, y: true }}
+            content={({ active, label, payload }) => {
               if (!active || !payload || payload.length === 0) return null;
               const sorted = [...payload]
                 .filter(p => p.value !== null && p.value !== undefined)
@@ -90,37 +104,36 @@ export function DayChart({ dayEntries, dvMap }: { dayEntries: DailyMealEntry[]; 
               const below = sorted.filter(p => Number(p.value) < 50);
               const renderRow = (p: typeof sorted[0]) => {
                 const nk = nutrientKeys.find(n => n.key === p.dataKey);
-                const tooltipLabel = (nk as { fullLabel?: string })?.fullLabel || nk?.label || String(p.dataKey);
+                const tooltipLabel = nk?.fullLabel || nk?.label || String(p.dataKey);
                 return (
-                  <p key={String(p.dataKey)} style={{ margin: '2px 0', color: p.color }}>
+                  <p key={String(p.dataKey)} style={{ color: p.color, margin: '2px 0' }}>
                     {tooltipLabel}: {p.value}%
                   </p>
                 );
               };
               return (
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem', padding: '8px 12px', fontWeight: 700 }}>
-                  {label && <p style={{ margin: '0', fontWeight: 600, color: '#1e293b' }}>{label}</p>}
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700, padding: '8px 12px' }}>
+                  {label && <p style={{ color: '#1e293b', fontWeight: 600, margin: '0' }}>{label}</p>}
                   {above.length > 0 && <div style={{ marginTop: 16 }}>{above.map(renderRow)}</div>}
                   {below.length > 0 && <div style={{ marginTop: (above.length > 0 || label) ? 16 : 4 }}>{below.map(renderRow)}</div>}
                 </div>
               );
             }}
-            wrapperStyle={{ zIndex: 10 }}
             position={{ y: 0 }}
-            allowEscapeViewBox={{ x: false, y: true }}
+            wrapperStyle={{ zIndex: 10 }}
           />
           <Legend wrapperStyle={{ fontSize: '0.75rem', fontWeight: 700 }} />
           {nutrientKeys.map(nk => (
             <Line
               key={nk.key}
-              name={nk.label}
-              type="monotone"
+              activeDot={{ r: 6 }}
+              connectNulls
               dataKey={nk.key}
+              dot={{ fill: nk.color, r: 4 }}
+              name={nk.label}
               stroke={nk.color}
               strokeWidth={2}
-              dot={{ r: 4, fill: nk.color }}
-              activeDot={{ r: 6 }}
-              connectNulls={true}
+              type="monotone"
             />
           ))}
         </LineChart>

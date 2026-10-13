@@ -1,11 +1,12 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { useDvMap } from '../../dv/DvContext';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
-import { sumNutrients, withCurrentDv } from '../../utils/nutrients';
+import { findNutrient, nutrientValue, sumNutrients, withCurrentDv } from '../../utils/nutrients';
 import QtySelect from '../../components/QtySelect/index.js';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
-import { type Period, PERIODS, PERIOD_LABELS } from './constants';
+import { type Period, PERIODS } from '../../types';
+import { PERIOD_LABELS, typeLabel } from './constants';
 import { toISODate, todayISO, shiftDays } from '../../utils/date';
 import { api } from '../../utils/api';
 import { useFoodSuggestions } from '../../hooks/useFoodSuggestions';
@@ -14,6 +15,7 @@ import FoodAutocomplete from './FoodAutocomplete';
 import { DayChart } from './DayChart';
 import { useOffline } from '../../hooks/useOffline';
 import { isLocalId } from '../../offline';
+import { toggleInSet } from '../../utils/sets';
 
 function formatDateLabel(dateStr: string): string {
   const today = todayISO();
@@ -25,6 +27,8 @@ function formatDateLabel(dateStr: string): string {
 }
 
 const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+/** Cópia do Set com `id` invertido (entra se não estava, sai se estava) */
 
 interface WeekDay {
   dateStr: string;
@@ -72,6 +76,7 @@ function DailyTracker() {
   const weekDays = useMemo(() => getWeekWindow(selectedDate, today), [selectedDate, today]);
   const weekStart = weekDays[0].dateStr;
   const weekEnd = weekDays[6].dateStr;
+  const weekPath = `/api/daily-meals?from=${weekStart}&to=${weekEnd}`;
 
   // Busca a semana visível inteira; a visão diária filtra a data selecionada
   useEffect(() => {
@@ -79,12 +84,12 @@ function DailyTracker() {
     setExpandedIds(new Set());
     const fetchEntries = async () => {
       try {
-        setEntries(await api.get(`/api/daily-meals?from=${weekStart}&to=${weekEnd}`));
+        setEntries(await api.get(weekPath));
       } catch { setEntries([]); }
       finally { setLoadingEntries(false); }
     };
     fetchEntries();
-  }, [weekStart, weekEnd]);
+  }, [weekPath]);
 
   // Fila esvaziada: os lançamentos provisórios viraram registros do servidor — recarrega
   const hadPending = useRef(false);
@@ -92,9 +97,9 @@ function DailyTracker() {
     if (pending > 0) hadPending.current = true;
     else if (hadPending.current) {
       hadPending.current = false;
-      api.get<DailyMealEntry[]>(`/api/daily-meals?from=${weekStart}&to=${weekEnd}`).then(setEntries).catch(() => {});
+      api.get<DailyMealEntry[]>(weekPath).then(setEntries).catch(() => {});
     }
-  }, [pending, weekStart, weekEnd]);
+  }, [pending, weekPath]);
 
   const handleSelect = async (date: string, period: Period, item: SuggestionItem) => {
     setActiveCell(null);
@@ -104,11 +109,11 @@ function DailyTracker() {
     try {
       const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
         date,
-        period,
         food: item.name,
+        nutrients: item.nutrients,
+        period,
         quantity: item.quantity,
         source: item.type,
-        nutrients: item.nutrients,
       });
       setEntries(prev => [...prev, saved]);
     } catch { /* ignore */ }
@@ -127,14 +132,7 @@ function DailyTracker() {
     } catch { /* ignore */ }
   };
 
-  const toggleSelected = (id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const toggleSelected = (id: string) => setSelectedIds(prev => toggleInSet(prev, id));
 
   // Arrastar leva a seleção inteira; um item fora da seleção viaja sozinho
   const handleDragStart = (e: React.DragEvent, entry: DailyMealEntry) => {
@@ -164,8 +162,8 @@ function DailyTracker() {
       if (move) {
         // Mover é atualizar a data/período do próprio documento, não recriá-lo
         const moved = await api.patch<DailyMealEntry[]>('/api/daily-meals/bulk', {
-          ids: targets.map(e => e._id),
           date,
+          ids: targets.map(e => e._id),
           period,
         });
         const byId = new Map(moved.map(e => [e._id, e]));
@@ -174,17 +172,27 @@ function DailyTracker() {
         const created = await api.post<DailyMealEntry[]>('/api/daily-meals/bulk', {
           entries: targets.map(e => ({
             date,
-            period,
             food: e.food,
+            nutrients: e.nutrients,
+            period,
             quantity: e.quantity,
             source: e.source,
-            nutrients: e.nutrients,
           })),
         });
         setEntries(prev => [...prev, ...created]);
       }
       setSelectedIds(new Set());
     } catch { /* ignore */ }
+  };
+
+  const startQtyEdit = (id: string) => {
+    setEditingQtyId(id);
+    setQtyError(null);
+  };
+
+  const cancelQtyEdit = () => {
+    setEditingQtyId(null);
+    setQtyError(null);
   };
 
   const handleQtySubmit = async (entry: DailyMealEntry, qty: string) => {
@@ -205,28 +213,21 @@ function DailyTracker() {
 
     try {
       const updated = await api.patch<DailyMealEntry>(`/api/daily-meals/${entry._id}`, {
-        quantity: newQty, nutrients: newNutrients,
+        nutrients: newNutrients, quantity: newQty,
       });
       setEntries(prev => prev.map(e => e._id === entry._id ? updated : e));
     } catch { /* ignore */ }
     finally { setEditingQtyId(null); }
   };
 
-  const toggleExpand = (id: string) => {
-    setExpandedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const toggleExpand = (id: string) => setExpandedIds(prev => toggleInSet(prev, id));
 
   const dayEntries = useMemo(() => entries.filter(e => e.date === selectedDate), [entries, selectedDate]);
 
   // Compute totals (visão diária)
   const allNutrients = dayEntries.filter(e => e.nutrients.length > 0).map(e => e.nutrients);
   const dayTotals = allNutrients.length > 0 ? sumNutrients(allNutrients, dvMap) : [];
-  const dayCalories = dayTotals.find(n => n.key === 'calories')?.value ?? 0;
+  const dayCalories = nutrientValue(dayTotals, 'calories');
 
   const entriesByPeriod = (period: Period) => dayEntries.filter(e => e.period === period);
 
@@ -237,12 +238,10 @@ function DailyTracker() {
     const withNutrients = list.filter(e => e.nutrients.length > 0);
     if (withNutrients.length === 0) return 0;
     const merged = sumNutrients(withNutrients.map(e => e.nutrients), dvMap);
-    return merged.find(n => n.key === 'calories')?.value ?? 0;
+    return nutrientValue(merged, 'calories');
   };
 
   const periodCalories = (period: Period) => caloriesOf(entriesByPeriod(period));
-
-  const TYPE_LABELS: Record<string, string> = { alimento: 'Alimento', 'refeição': 'Refeição', receita: 'Receita' };
 
   // Na visão semanal as setas andam de semana em semana
   const step = viewMode === 'dia' ? 1 : 7;
@@ -284,7 +283,7 @@ function DailyTracker() {
             </S.DateNavToday>
           )}
         </S.DateNavCenter>
-        <S.DateNavButton onClick={goToNextDate} disabled={atLatest} title={viewMode === 'dia' ? 'Próximo dia' : 'Próxima semana'}>
+        <S.DateNavButton disabled={atLatest} onClick={goToNextDate} title={viewMode === 'dia' ? 'Próximo dia' : 'Próxima semana'}>
           &#8250;
         </S.DateNavButton>
       </S.DateNav>
@@ -296,9 +295,9 @@ function DailyTracker() {
             <S.WeekDayBtn
               key={dateStr}
               $active={dateStr === selectedDate}
-              $today={dateStr === today}
               onClick={() => setSelectedDate(dateStr)}
               title={dateStr}
+              $today={dateStr === today}
             >
               <S.WeekDayName>{name}</S.WeekDayName>
               <S.WeekDayNum>{num}</S.WeekDayNum>
@@ -342,7 +341,7 @@ function DailyTracker() {
               <S.PeriodEmpty>Nenhum item adicionado.</S.PeriodEmpty>
             ) : (
               periodEntries.map(entry => {
-                const cal = entry.nutrients.find(n => n.key === 'calories');
+                const cal = findNutrient(entry.nutrients, 'calories');
                 const expanded = expandedIds.has(entry._id);
                 return (
                   <S.EntryCard key={entry._id}>
@@ -352,21 +351,21 @@ function DailyTracker() {
                       {editingQtyId === entry._id ? (
                         <S.EntryQtyForm onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.preventDefault()}>
                           <QtySelect
-                            quantity={entry.quantity}
+                            onCancel={cancelQtyEdit}
                             onSelect={(qty) => handleQtySubmit(entry, qty)}
-                            onCancel={() => { setEditingQtyId(null); setQtyError(null); }}
+                            quantity={entry.quantity}
                           />
                           {qtyError && <S.EntryQtyError>{qtyError}</S.EntryQtyError>}
                         </S.EntryQtyForm>
                       ) : (
                         <S.EntryQty
-                          onClick={(e) => { e.stopPropagation(); setEditingQtyId(entry._id); setQtyError(null); }}
+                          onClick={(e) => { e.stopPropagation(); startQtyEdit(entry._id); }}
                           title="Clique para editar quantidade"
                         >
                           {entry.quantity} &#9998;
                         </S.EntryQty>
                       )}
-                      {entry.source && <S.TypeBadge $type={entry.source}>{TYPE_LABELS[entry.source] || entry.source}</S.TypeBadge>}
+                      {entry.source && <S.TypeBadge $type={entry.source}>{typeLabel(entry.source)}</S.TypeBadge>}
                       {cal && <S.EntryCalories>{Math.round(cal.value)} kcal</S.EntryCalories>}
                       <S.RemoveButton
                         onClick={(e) => { e.stopPropagation(); handleRemove(entry._id); }}
@@ -410,9 +409,9 @@ function DailyTracker() {
               <S.GridDayHeader
                 key={dateStr}
                 $active={dateStr === selectedDate}
-                $today={dateStr === today}
                 onClick={() => { setSelectedDate(dateStr); setViewMode('dia'); }}
                 title={`Abrir ${formatDateLabel(dateStr)}`}
+                $today={dateStr === today}
               >
                 <S.GridDayName>{name}</S.GridDayName>
                 <S.GridDayNum>{num}</S.GridDayNum>
@@ -442,16 +441,16 @@ function DailyTracker() {
                     onDrop={(e) => { e.preventDefault(); handleDrop(dateStr, period, e.shiftKey); }}
                   >
                     {cellEntries.map(entry => {
-                      const cal = entry.nutrients.find(n => n.key === 'calories');
+                      const cal = findNutrient(entry.nutrients, 'calories');
                       const editingQty = editingQtyId === entry._id;
                       return (
                         <S.GridEntry
                           key={entry._id}
-                          $selected={selectedIds.has(entry._id)}
                           draggable={!editingQty}
                           onClick={() => { if (!editingQty) toggleSelected(entry._id); }}
                           onDragEnd={handleDragEnd}
                           onDragStart={(e) => handleDragStart(e, entry)}
+                          $selected={selectedIds.has(entry._id)}
                           title={`${entry.food} — ${entry.quantity}\nClique para selecionar, arraste para copiar, Shift+arraste para mover`}
                         >
                           <S.GridEntryRow>
@@ -466,16 +465,16 @@ function DailyTracker() {
                           {editingQty ? (
                             <div onClick={(e) => e.stopPropagation()}>
                               <QtySelect
-                                quantity={entry.quantity}
+                                onCancel={cancelQtyEdit}
                                 onSelect={(qty) => handleQtySubmit(entry, qty)}
-                                onCancel={() => { setEditingQtyId(null); setQtyError(null); }}
+                                quantity={entry.quantity}
                               />
                               {qtyError && <S.EntryQtyError>{qtyError}</S.EntryQtyError>}
                             </div>
                           ) : (
                             <S.GridEntryRow>
                               <S.GridEntryQty
-                                onClick={(e) => { e.stopPropagation(); setEditingQtyId(entry._id); setQtyError(null); }}
+                                onClick={(e) => { e.stopPropagation(); startQtyEdit(entry._id); }}
                                 title="Clique para editar a quantidade"
                               >
                                 {entry.quantity} &#9998;

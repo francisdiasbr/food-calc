@@ -9,28 +9,29 @@ export const ADEQUATE_PERCENT = 75;
 /** Abaixo daqui o nutriente conta como deficiente */
 export const DEFICIENT_PERCENT = 50;
 
-const DEFICIENT = '#ef4444';
-const INSUFFICIENT = '#f59e0b';
-const ADEQUATE = '#22c55e';
+interface AdequacyLevel {
+  color: string;
+  label: string;
+  /** Trilho do anel: tom claro da mesma cor, para o estado ler no anel inteiro */
+  track: string;
+}
 
-export const ADEQUACY_LEVELS = [
-  { color: DEFICIENT,    label: `< ${DEFICIENT_PERCENT}% — Deficiente` },
-  { color: INSUFFICIENT, label: `${DEFICIENT_PERCENT}–${ADEQUATE_PERCENT - 1}% — Insuficiente` },
-  { color: ADEQUATE,     label: `≥ ${ADEQUATE_PERCENT}% — Adequado` },
+/** Do pior para o melhor: deficiente, insuficiente, adequado */
+export const ADEQUACY_LEVELS: AdequacyLevel[] = [
+  { color: '#ef4444', label: `< ${DEFICIENT_PERCENT}% — Deficiente`, track: '#fee2e2' },
+  { color: '#f59e0b', label: `${DEFICIENT_PERCENT}–${ADEQUATE_PERCENT - 1}% — Insuficiente`, track: '#fef3c7' },
+  { color: '#22c55e', label: `≥ ${ADEQUATE_PERCENT}% — Adequado`, track: '#dcfce7' },
 ];
 
-export function getAdequacyColor(percent: number): string {
-  if (percent < DEFICIENT_PERCENT) return DEFICIENT;
-  if (percent < ADEQUATE_PERCENT) return INSUFFICIENT;
-  return ADEQUATE;
+function levelOf(percent: number): AdequacyLevel {
+  if (percent < DEFICIENT_PERCENT) return ADEQUACY_LEVELS[0];
+  if (percent < ADEQUATE_PERCENT) return ADEQUACY_LEVELS[1];
+  return ADEQUACY_LEVELS[2];
 }
 
-/** Trilho do anel: tom claro da mesma cor, para o estado ler no anel inteiro */
-export function getAdequacyTrack(percent: number): string {
-  if (percent < DEFICIENT_PERCENT) return '#fee2e2';
-  if (percent < ADEQUATE_PERCENT) return '#fef3c7';
-  return '#dcfce7';
-}
+export const getAdequacyColor = (percent: number): string => levelOf(percent).color;
+
+export const getAdequacyTrack = (percent: number): string => levelOf(percent).track;
 
 export function isAdequate(percent: number): boolean {
   return percent >= ADEQUATE_PERCENT;

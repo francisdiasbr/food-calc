@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 
-/** Aviso temporário: `show()` liga e desliga sozinho depois de `duration` ms. */
+/** Aviso temporário: `show(message?)` liga e desliga sozinho depois de `duration` ms. */
 export function useToast(duration = 2500) {
-  const [visible, setVisible] = useState(false);
-  const show = useCallback(() => {
-    setVisible(true);
-    setTimeout(() => setVisible(false), duration);
+  const [message, setMessage] = useState<string | null>(null);
+  const show = useCallback((text = '') => {
+    setMessage(text);
+    setTimeout(() => setMessage(null), duration);
   }, [duration]);
-  return { visible, show };
+  return { message, show, visible: message !== null };
 }

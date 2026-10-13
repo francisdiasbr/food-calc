@@ -1,22 +1,19 @@
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
 
 const IND_EXAMPLES = [
-  { label: 'Folhas verdes (couve, espinafre)', score: 665, max: 1000, color: '#2e7d32' },
-  { label: 'Legumes (brócolis, cenoura)', score: 355, max: 1000, color: '#7cb342' },
-  { label: 'Frutas cítricas (laranja, morango)', score: 215, max: 1000, color: '#f9a825' },
-  { label: 'Frutas calóricas (banana, abacate)', score: 42, max: 1000, color: '#ef6c00' },
-  { label: 'Processados (pão, arroz)', score: 12, max: 1000, color: '#c62828' },
+  { color: '#2e7d32', label: 'Folhas verdes (couve, espinafre)', max: 1000, score: 665 },
+  { color: '#7cb342', label: 'Legumes (brócolis, cenoura)', max: 1000, score: 355 },
+  { color: '#f9a825', label: 'Frutas cítricas (laranja, morango)', max: 1000, score: 215 },
+  { color: '#ef6c00', label: 'Frutas calóricas (banana, abacate)', max: 1000, score: 42 },
+  { color: '#c62828', label: 'Processados (pão, arroz)', max: 1000, score: 12 },
 ];
 
 export function ArticleIND() {
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>IND: Índice de Densidade Nutricional</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['In Natura', 'Frutas', 'Vegetais', 'Proteínas', 'Cereais'].map(t => (
-          <S.Tag key={t}>{t}</S.Tag>
-        ))}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['In Natura', 'Frutas', 'Vegetais', 'Proteínas', 'Cereais']} />
 
       <S.Section>
         <S.H2>O que é o IND?</S.H2>
@@ -91,7 +88,7 @@ export function ArticleIND() {
           {IND_EXAMPLES.map(e => (
             <S.IndGaugeItem key={e.label}>
               <S.IndGaugeLabel>{e.label}</S.IndGaugeLabel>
-              <S.IndGaugeBar $width={Math.round(e.score / e.max * 100)} $color={e.color} />
+              <S.IndGaugeBar $color={e.color} $width={Math.round(e.score / e.max * 100)} />
               <S.IndGaugeScore>~{e.score}</S.IndGaugeScore>
             </S.IndGaugeItem>
           ))}

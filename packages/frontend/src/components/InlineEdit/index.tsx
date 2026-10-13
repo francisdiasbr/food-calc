@@ -1,30 +1,30 @@
 import { ElementType, InputHTMLAttributes, ReactNode, useRef, useState } from 'react';
 
 interface Props {
-  value: string;
+  /** Aceita gravar vazio (ex.: limpar a marca). */
+  allowEmpty?: boolean;
+  Button?: ElementType;
+  /** Como o valor aparece fora da edição; `start` entra no modo de edição. */
+  children: (start: () => void) => ReactNode;
+  ErrorText?: ElementType;
+  /** Com `Form` e `Button`, a edição ganha um botão OK; sem eles é só o campo. */
+  Form?: ElementType;
+  /** Componentes de estilo da tela (styled-components): `Input`, `Form`, `Button`, `ErrorText` */
+  Input: ElementType;
+  inputProps?: InputHTMLAttributes<HTMLInputElement>;
   /**
    * Grava o novo valor (já sem espaços nas pontas). Devolver uma string mantém a
    * edição aberta e a exibe como erro; lançar exceção mostra a mensagem do erro.
    */
   onSubmit: (next: string) => Promise<string | void> | string | void;
-  /** Como o valor aparece fora da edição; `start` entra no modo de edição. */
-  children: (start: () => void) => ReactNode;
-  /** Componentes de estilo da tela (styled-components) */
-  Input: ElementType;
-  inputProps?: InputHTMLAttributes<HTMLInputElement>;
-  /** Com `Form` e `Button`, a edição ganha um botão OK; sem eles é só o campo. */
-  Form?: ElementType;
-  Button?: ElementType;
-  ErrorText?: ElementType;
-  /** Aceita gravar vazio (ex.: limpar a marca). */
-  allowEmpty?: boolean;
+  value: string;
 }
 
 /**
  * Texto que vira campo ao clicar. Enter, OK ou sair do campo gravam; Escape cancela.
  * Valor igual ao atual (ou vazio, sem `allowEmpty`) apenas fecha.
  */
-export default function InlineEdit({ value, onSubmit, children, Input, inputProps, Form, Button, ErrorText, allowEmpty }: Props) {
+export default function InlineEdit({ allowEmpty, Button, children, ErrorText, Form, Input, inputProps, onSubmit, value }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -54,16 +54,16 @@ export default function InlineEdit({ value, onSubmit, children, Input, inputProp
 
   const input = (
     <Input
-      type="text"
       autoFocus
+      type="text"
       {...inputProps}
-      value={draft}
-      onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setDraft(e.target.value); setError(null); }}
       onBlur={submit}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setDraft(e.target.value); setError(null); }}
       onKeyDown={(e: React.KeyboardEvent) => {
         if (e.key === 'Escape') close();
         if (e.key === 'Enter' && !Form) submit();
       }}
+      value={draft}
     />
   );
 
@@ -73,7 +73,7 @@ export default function InlineEdit({ value, onSubmit, children, Input, inputProp
         <Form onSubmit={(e: React.FormEvent) => { e.preventDefault(); e.stopPropagation(); submit(); }}>
           {input}
           {/* preventDefault no mousedown: clicar em OK não tira o foco do campo antes do submit */}
-          <Button type="submit" onMouseDown={(e: React.MouseEvent) => e.preventDefault()}>OK</Button>
+          <Button onMouseDown={(e: React.MouseEvent) => e.preventDefault()} type="submit">OK</Button>
         </Form>
       ) : input}
       {error && ErrorText && <ErrorText>{error}</ErrorText>}

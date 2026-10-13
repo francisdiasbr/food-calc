@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import * as S from './styles';
 import { api } from '../../utils/api';
 import { monthKey } from '../../utils/date';
-import { ReceiptProduct, CompareResult, PaymentMethod, PAYMENT_METHODS, PAYMENT_LABELS, Store, STORE_LABELS, ParsedReceipt, Receipt, CreditEntry, CreditBalance } from './types';
-import { formatMonth, formatDate, formatDateShort, getWeekOfMonth, formatBRL, formatQty, computeBalances, currentCardBalance } from './helpers';
+import { ReceiptProduct, CompareResult, PaymentMethod, PAYMENT_METHODS, PAYMENT_LABELS, Store, STORE_LABELS, ParsedReceipt, Receipt, CreditEntry, CreditBalance, STORES } from './types';
+import { formatMonth, formatDate, formatDateShort, getWeekOfMonth, formatBRL, formatQty, computeBalances, currentCardBalance, latestCredit, productKey } from './helpers';
 import { CompareSection } from './CompareSection';
 import { buildMonthlyExpenses, ExpensesChart } from './ExpensesChart';
 import { ManualReceiptForm } from './ManualReceiptForm';
@@ -57,8 +57,7 @@ function Purchases() {
     const pastMonths = new Set<string>();
     [...receipts, ...credits].forEach(item => {
       const dateStr = 'issuedAt' in item ? item.issuedAt : item.date;
-      const d = new Date(dateStr);
-      const m = monthKey(d);
+      const m = monthKey(new Date(dateStr));
       if (m < currentMonth) pastMonths.add(m);
     });
     setCollapsedMonths(pastMonths);
@@ -124,15 +123,15 @@ function Purchases() {
   }
 
   async function handleStar(product: ReceiptProduct) {
-    const key = `${product.name.toLowerCase()}:${formatQty(product.quantity, product.unit).toLowerCase()}`;
+    const key = productKey(product);
     if (starredKeys.has(key) || starring === key) return;
     setStarring(key);
     try {
       await api.post('/api/favorites', {
         food: product.name,
+        nutrients: [],
         quantity: formatQty(product.quantity, product.unit),
         source: 'manual',
-        nutrients: [],
       });
       setStarredKeys(prev => new Set([...prev, key]));
     } catch { /* ignore */ } finally {
@@ -170,31 +169,28 @@ function Purchases() {
   const balanceMap = computeBalances(credits, receipts);
 
   type TimelineEvent =
-    | { kind: 'receipt'; date: string; receipt: Receipt }
-    | { kind: 'credit'; date: string; credit: CreditEntry; balance: CreditBalance };
+    | { date: string; kind: 'receipt'; receipt: Receipt }
+    | { balance: CreditBalance; credit: CreditEntry; date: string; kind: 'credit' };
 
   const allEvents: TimelineEvent[] = [
-    ...receipts.map(r => ({ kind: 'receipt' as const, date: r.issuedAt, receipt: r })),
+    ...receipts.map(r => ({ date: r.issuedAt, kind: 'receipt' as const, receipt: r })),
     ...credits.map(c => ({
-      kind: 'credit' as const,
-      date: c.date,
+      balance: balanceMap.get(c._id) ?? { cardBalance: c.amount, creditId: c._id, remaining: c.amount, used: 0 },
       credit: c,
-      balance: balanceMap.get(c._id) ?? { creditId: c._id, used: 0, remaining: c.amount, cardBalance: c.amount },
+      date: c.date,
+      kind: 'credit' as const,
     })),
   ];
 
   const eventsByMonth = allEvents.reduce<Record<string, TimelineEvent[]>>((acc, e) => {
-    const d = new Date(e.date);
-    const month = monthKey(d);
+    const month = monthKey(new Date(e.date));
     acc[month] = [...(acc[month] || []), e];
     return acc;
   }, {});
 
   const months = Object.keys(eventsByMonth).sort().reverse();
   const cardBalance = currentCardBalance(credits, balanceMap);
-  const latestCreditId = credits.length
-    ? credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b))._id
-    : null;
+  const latestCreditId = latestCredit(credits)?._id ?? null;
 
   const monthlyExpenses = buildMonthlyExpenses(receipts);
 
@@ -202,21 +198,21 @@ function Purchases() {
     <S.Container>
       <S.AddForm onSubmit={handleFetch}>
         <S.UrlInput
-          placeholder="Cole o link do QR code, o link da SEFAZ-RS, ou os 44 dígitos da chave"
-          value={url}
           onChange={e => setUrl(e.target.value)}
+          placeholder="Cole o link do QR code, o link da SEFAZ-RS, ou os 44 dígitos da chave"
           type="url"
+          value={url}
         />
-        <S.FetchButton type="submit" disabled={fetching || !url.trim()}>
+        <S.FetchButton disabled={fetching || !url.trim()} type="submit">
           {fetching ? 'Buscando...' : 'Buscar NF-e'}
         </S.FetchButton>
       </S.AddForm>
 
       <S.TogglesRow>
-        <S.ManualToggle type="button" onClick={() => { setShowManual(v => !v); setShowCredit(false); setError(''); }}>
+        <S.ManualToggle onClick={() => { setShowManual(v => !v); setShowCredit(false); setError(''); }} type="button">
           {showManual ? '× Cancelar' : '+ Adicionar manualmente'}
         </S.ManualToggle>
-        <S.CreditToggle type="button" onClick={() => { setShowCredit(v => !v); setShowManual(false); setError(''); }}>
+        <S.CreditToggle onClick={() => { setShowCredit(v => !v); setShowManual(false); setError(''); }} type="button">
           {showCredit ? '× Cancelar' : '+ Registrar crédito'}
         </S.CreditToggle>
       </S.TogglesRow>
@@ -230,17 +226,17 @@ function Purchases() {
 
       {showManual && (
         <ManualReceiptForm
-          onSaved={(saved) => { setReceipts(prev => [saved, ...prev]); setShowManual(false); }}
-          onError={setError}
           onCancel={() => setShowManual(false)}
+          onError={setError}
+          onSaved={(saved) => { setReceipts(prev => [saved, ...prev]); setShowManual(false); }}
         />
       )}
 
       {showCredit && (
         <CreditForm
-          onSaved={(saved) => { setCredits(prev => [saved, ...prev]); setShowCredit(false); }}
-          onError={setError}
           onCancel={() => setShowCredit(false)}
+          onError={setError}
+          onSaved={(saved) => { setCredits(prev => [saved, ...prev]); setShowCredit(false); }}
         />
       )}
 
@@ -260,10 +256,10 @@ function Purchases() {
             <S.PreviewTotal>{formatBRL(preview.total)}</S.PreviewTotal>
           </S.PreviewHeader>
           <S.PreviewActions>
-            <S.CancelButton type="button" onClick={() => setPreview(null)}>
+            <S.CancelButton onClick={() => setPreview(null)} type="button">
               Cancelar
             </S.CancelButton>
-            <S.SaveButton onClick={handleSave} disabled={saving}>
+            <S.SaveButton disabled={saving} onClick={handleSave}>
               {saving ? 'Salvando...' : 'Salvar nota'}
             </S.SaveButton>
           </S.PreviewActions>
@@ -335,7 +331,7 @@ function Purchases() {
                               <S.CreditAmount>+{formatBRL(event.credit.amount)}</S.CreditAmount>
                             </S.CreditHeader>
                             <S.CreditBarTrack>
-                              <S.CreditBarFill $pct={pct} $overdrawn={overdrawn} />
+                              <S.CreditBarFill $overdrawn={overdrawn} $pct={pct} />
                             </S.CreditBarTrack>
                             <S.CreditFooter>
                               <S.DeleteButton onClick={() => handleDeleteCredit(event.credit._id)}>
@@ -369,11 +365,11 @@ function Purchases() {
                             {PAYMENT_METHODS.map(method => (
                               <S.PaymentOption key={method} $active={receipt.paymentMethod === method}>
                                 <input
-                                  type="radio"
-                                  name={`pay-${receipt._id}`}
                                   checked={receipt.paymentMethod === method}
+                                  name={`pay-${receipt._id}`}
                                   onChange={() => {}}
                                   onClick={() => handlePaymentMethod(receipt._id, receipt.paymentMethod === method ? '' : method)}
+                                  type="radio"
                                 />
                                 {PAYMENT_LABELS[method]}
                               </S.PaymentOption>
@@ -381,7 +377,7 @@ function Purchases() {
                           </S.PaymentRow>
 
                           {receipt.url && (
-                            <S.NFeLink href={receipt.url} target="_blank" rel="noopener noreferrer">
+                            <S.NFeLink href={receipt.url} rel="noopener noreferrer" target="_blank">
                               Ver NF-e ↗
                             </S.NFeLink>
                           )}
@@ -399,16 +395,16 @@ function Purchases() {
                                 </thead>
                                 <tbody>
                                   {receipt.products.map((p, i) => {
-                                    const starKey = `${p.name.toLowerCase()}:${formatQty(p.quantity, p.unit).toLowerCase()}`;
+                                    const starKey = productKey(p);
                                     const isStarred = starredKeys.has(starKey);
                                     const isStarring = starring === starKey;
                                     return (
                                       <S.ProductRow key={i}>
                                         <td title={p.name}>
                                           <S.StarButton
+                                            disabled={isStarring}
                                             onClick={e => { e.stopPropagation(); handleStar(p); }}
                                             $starred={isStarred}
-                                            disabled={isStarring}
                                             title={isStarred ? 'Já favoritado' : 'Salvar como favorito'}
                                           >
                                             {isStarred ? '★' : '☆'}
@@ -436,34 +432,34 @@ function Purchases() {
                                   <span>{formatBRL(receipt.total)}</span>
                                 </S.TotalsRow>
                               </S.Totals>
-                              {(['atacadao', 'carrefour'] as Store[]).map(store => {
+                              {STORES.map(store => {
                                 const key = `${receipt._id}:${store}`;
                                 const data = compareData[key];
                                 return data ? (
                                   <CompareSection
                                     key={store}
-                                    store={store}
-                                    results={data}
                                     onClose={() => clearCompare(key)}
-                                    selections={compareSelections[key] ?? data.map(() => 0)}
                                     onSelect={(pi, oi) => setCompareSelections(prev => ({
                                       ...prev,
                                       [key]: (prev[key] ?? data.map(() => 0)).map((v, idx) => idx === pi ? oi : v),
                                     }))}
+                                    results={data}
+                                    selections={compareSelections[key] ?? data.map(() => 0)}
+                                    store={store}
                                   />
                                 ) : null;
                               })}
-                              {(['atacadao', 'carrefour'] as Store[]).some(s => !compareData[`${receipt._id}:${s}`]) && (
+                              {STORES.some(s => !compareData[`${receipt._id}:${s}`]) && (
                                 <S.CompareBar>
-                                  {(['atacadao', 'carrefour'] as Store[]).map(store => {
+                                  {STORES.map(store => {
                                     const key = `${receipt._id}:${store}`;
                                     if (compareData[key]) return null;
                                     const isLoading = comparing === key;
                                     return (
                                       <S.CompareButton
                                         key={store}
-                                        onClick={() => handleCompare(receipt, store)}
                                         disabled={!!comparing}
+                                        onClick={() => handleCompare(receipt, store)}
                                       >
                                         {isLoading
                                           ? `Buscando ${receipt.products.length} produtos…`

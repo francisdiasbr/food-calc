@@ -2,8 +2,7 @@ import { useRef, useState } from 'react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { SuggestionItem } from '../../types';
 import * as S from './styles';
-
-const TYPE_LABELS: Record<string, string> = { alimento: 'Alimento', 'refeição': 'Refeição', receita: 'Receita' };
+import { TYPE_LABELS } from './constants';
 
 interface FoodAutocompleteProps {
   autoFocus?: boolean;

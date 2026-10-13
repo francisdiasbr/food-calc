@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
-import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import { NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { useProfile } from '../../dv/DvContext';
 import {
   ACTIVITY_FACTORS,
   ACTIVITY_LABELS,
+  ACTIVITY_LEVELS,
   ActivityLevel,
   DEFAULT_MACRO_SPLIT,
   GOAL_LABELS,
+  GOALS,
   Goal,
+  MacroSplit,
   Profile as ProfileData,
   SPLIT_KEYS,
   Sex,
@@ -20,20 +23,23 @@ import {
 import * as S from './styles';
 
 const EMPTY_PROFILE: ProfileData = {
-  sex: 'M',
-  birthDate: '1990-01-01',
-  heightCm: 175,
-  weightKg: 75,
   activityLevel: 'moderado',
+  birthDate: '1990-01-01',
   goal: 'manter',
+  heightCm: 175,
   macroSplit: DEFAULT_MACRO_SPLIT,
   overrides: {},
+  sex: 'M',
+  weightKg: 75,
 };
 
 // Alvos definidos acima (calorias e divisão em %) — não entram na grade de overrides
-const HIDDEN_KEYS = new Set<string>(['calories', 'bmr', ...SPLIT_KEYS]);
+const HIDDEN_KEYS = new Set<string>(['bmr', 'calories', ...SPLIT_KEYS]);
 
-const MACRO_LABELS = { protein: 'Proteína', carbs: 'Carboidratos', fat: 'Gordura' } as const;
+const MACRO_LABELS: Record<keyof MacroSplit, string> = { carbs: 'Carboidratos', fat: 'Gordura', protein: 'Proteína' };
+
+/** Ordem dos campos de divisão na tela */
+const MACRO_ORDER: (keyof MacroSplit)[] = ['protein', 'carbs', 'fat'];
 
 function Profile() {
   const { profile, saveProfile } = useProfile();
@@ -67,14 +73,8 @@ function Profile() {
     setSaved(false);
   };
 
-  const clearOverride = (key: string) => {
-    setForm(prev => {
-      const overrides = { ...prev.overrides };
-      delete overrides[key];
-      return { ...prev, overrides };
-    });
-    setSaved(false);
-  };
+  // Campo vazio remove o override — volta ao valor calculado
+  const clearOverride = (key: string) => setOverride(key, '');
 
   const handleSave = async () => {
     if (Math.round(splitSum) !== 100) {
@@ -105,36 +105,36 @@ function Profile() {
         <S.FieldGrid>
           <S.Field>
             <span>Sexo</span>
-            <select value={form.sex} onChange={(e) => set('sex', e.target.value as Sex)}>
+            <select onChange={(e) => set('sex', e.target.value as Sex)} value={form.sex}>
               <option value="M">Masculino</option>
               <option value="F">Feminino</option>
             </select>
           </S.Field>
           <S.Field>
             <span>Data de nascimento</span>
-            <input type="date" value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
+            <input onChange={(e) => set('birthDate', e.target.value)} type="date" value={form.birthDate} />
           </S.Field>
           <S.Field>
             <span>Altura (cm)</span>
-            <input type="number" value={form.heightCm} onChange={(e) => set('heightCm', Number(e.target.value))} />
+            <input onChange={(e) => set('heightCm', Number(e.target.value))} type="number" value={form.heightCm} />
           </S.Field>
           <S.Field>
             <span>Peso (kg)</span>
-            <input type="number" value={form.weightKg} onChange={(e) => set('weightKg', Number(e.target.value))} />
+            <input onChange={(e) => set('weightKg', Number(e.target.value))} type="number" value={form.weightKg} />
           </S.Field>
           <S.Field>
             <span>Nível de atividade</span>
-            <select value={form.activityLevel} onChange={(e) => set('activityLevel', e.target.value as ActivityLevel)}>
-              {Object.entries(ACTIVITY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+            <select onChange={(e) => set('activityLevel', e.target.value as ActivityLevel)} value={form.activityLevel}>
+              {ACTIVITY_LEVELS.map(value => (
+                <option key={value} value={value}>{ACTIVITY_LABELS[value]}</option>
               ))}
             </select>
           </S.Field>
           <S.Field>
             <span>Objetivo</span>
-            <select value={form.goal} onChange={(e) => set('goal', e.target.value as Goal)}>
-              {Object.entries(GOAL_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+            <select onChange={(e) => set('goal', e.target.value as Goal)} value={form.goal}>
+              {GOALS.map(value => (
+                <option key={value} value={value}>{GOAL_LABELS[value]}</option>
               ))}
             </select>
           </S.Field>
@@ -145,9 +145,9 @@ function Profile() {
           <S.Field>
             <span>Metabolismo basal (kcal)</span>
             <input
+              onChange={(e) => setOverride('bmr', e.target.value)}
               type="number"
               value={Math.round(basalMetabolicRate(form))}
-              onChange={(e) => setOverride('bmr', e.target.value)}
             />
             <S.FieldHint>
               {bmrOverridden ? (
@@ -161,9 +161,9 @@ function Profile() {
           <S.Field>
             <span>Calorias (kcal/dia)</span>
             <input
+              onChange={(e) => setOverride('calories', e.target.value)}
               type="number"
               value={dvMap.calories}
-              onChange={(e) => setOverride('calories', e.target.value)}
             />
             <S.FieldHint>
               {caloriesOverridden ? (
@@ -174,13 +174,13 @@ function Profile() {
               ) : 'calculado pelos seus dados'}
             </S.FieldHint>
           </S.Field>
-          {(['protein', 'carbs', 'fat'] as const).map(macro => (
+          {MACRO_ORDER.map(macro => (
             <S.Field key={macro}>
               <span>{MACRO_LABELS[macro]} (%)</span>
               <input
+                onChange={(e) => set('macroSplit', { ...form.macroSplit, [macro]: Number(e.target.value) })}
                 type="number"
                 value={form.macroSplit[macro]}
-                onChange={(e) => set('macroSplit', { ...form.macroSplit, [macro]: Number(e.target.value) })}
               />
               <S.FieldHint>= {dvMap[macro]} g</S.FieldHint>
             </S.Field>
@@ -216,7 +216,7 @@ function Profile() {
           )}
           <S.NutrientGrid>
             {section.keys.map(key => {
-              const def = NUTRIENT_DEFS.find(d => d.key === key);
+              const def = NUTRIENT_DEF_BY_KEY.get(key);
               if (!def || def.dv === 0 || HIDDEN_KEYS.has(key)) return null;
               const overridden = form.overrides[key] != null;
               const value = overridden ? form.overrides[key] : dvMap[key];
@@ -224,9 +224,9 @@ function Profile() {
                 <S.NutrientRow key={key} $overridden={overridden}>
                   <S.NutrientLabel title={def.label}>{def.label}</S.NutrientLabel>
                   <S.NutrientInput
+                    onChange={(e) => setOverride(key, e.target.value)}
                     type="number"
                     value={value}
-                    onChange={(e) => setOverride(key, e.target.value)}
                   />
                   <S.NutrientUnit>{def.unit}</S.NutrientUnit>
                   {overridden && (
@@ -240,7 +240,7 @@ function Profile() {
       ))}
 
       <S.SaveBar>
-        <S.SaveButton onClick={handleSave} disabled={saving}>
+        <S.SaveButton disabled={saving} onClick={handleSave}>
           {saving ? 'Salvando...' : 'Salvar perfil'}
         </S.SaveButton>
         {saved && <S.SavedNote>✓ Perfil salvo — os percentuais do app já usam seus valores.</S.SavedNote>}

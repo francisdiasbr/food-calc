@@ -1,14 +1,11 @@
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
 
 export function ArticleNOVA() {
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>Nutri-Score ou IND? Como escolher a categoria certa</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['Categorização', 'NOVA', 'Ricota', 'Laticínios'].map(t => (
-          <S.Tag key={t}>{t}</S.Tag>
-        ))}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['Categorização', 'NOVA', 'Ricota', 'Laticínios']} />
 
       <S.Section>
         <S.H2>A regra simples</S.H2>

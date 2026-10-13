@@ -1,9 +1,9 @@
 declare module 'smiles-drawer' {
   const SmilesDrawer: {
-    Drawer: new (options: { width: number; height: number; compactDrawing?: boolean }) => {
+    Drawer: new (options: { compactDrawing?: boolean; height: number; width: number }) => {
       draw: (tree: unknown, canvas: HTMLCanvasElement, theme: string, invert?: boolean) => void;
     };
-    SvgDrawer: new (options: { width: number; height: number }) => {
+    SvgDrawer: new (options: { height: number; width: number }) => {
       draw: (tree: unknown, target: string | SVGElement, theme: string, invert?: boolean) => void;
     };
     parse: (

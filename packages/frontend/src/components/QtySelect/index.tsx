@@ -3,8 +3,8 @@ import CreatableSelect from 'react-select/creatable';
 import type { StylesConfig, SingleValue } from 'react-select';
 
 interface Option {
-  value: string;
   label: string;
+  value: string;
 }
 
 function getPresets(quantity: string): Option[] {
@@ -16,16 +16,16 @@ function getPresets(quantity: string): Option[] {
       const n = i + 1;
       const label = `${n} unidade${n > 1 ? 's' : ''}`;
       const v = gramsPerUnit ? `${label} (${Math.round(n * gramsPerUnit)}g)` : label;
-      return { value: v, label: v };
+      return { label: v, value: v };
     });
   }
   if (q.includes('ml')) {
     const opts: Option[] = [];
-    for (let v = 20; v <= 500; v += 20) opts.push({ value: `${v}ml`, label: `${v}ml` });
+    for (let v = 20; v <= 500; v += 20) opts.push({ label: `${v}ml`, value: `${v}ml` });
     return opts;
   }
   const opts: Option[] = [];
-  for (let g = 100; g <= 500; g += 50) opts.push({ value: `${g}g`, label: `${g}g` });
+  for (let g = 100; g <= 500; g += 50) opts.push({ label: `${g}g`, value: `${g}g` });
   return opts;
 }
 
@@ -42,11 +42,10 @@ const selectStyles: StylesConfig<Option, false> = {
     cursor: 'pointer',
     '&:hover': { borderColor: '#C05470' },
   }),
-  valueContainer: (base) => ({ ...base, padding: '0 6px' }),
-  input: (base) => ({ ...base, margin: 0, padding: 0 }),
-  indicatorsContainer: (base) => ({ ...base, height: 28 }),
   dropdownIndicator: (base) => ({ ...base, padding: '0 4px', color: '#94a3b8' }),
+  indicatorsContainer: (base) => ({ ...base, height: 28 }),
   indicatorSeparator: () => ({ display: 'none' }),
+  input: (base) => ({ ...base, margin: 0, padding: 0 }),
   menu: (base) => ({
     ...base,
     borderRadius: 10,
@@ -55,6 +54,7 @@ const selectStyles: StylesConfig<Option, false> = {
     fontSize: '0.82rem',
   }),
   menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+  noOptionsMessage: (base) => ({ ...base, fontSize: '0.8rem', color: '#94a3b8' }),
   option: (base, state) => ({
     ...base,
     backgroundColor: state.isSelected ? '#EDE7F5' : state.isFocused ? '#EDE7F5' : 'transparent',
@@ -64,18 +64,18 @@ const selectStyles: StylesConfig<Option, false> = {
     cursor: 'pointer',
   }),
   singleValue: (base) => ({ ...base, color: '#1e293b', fontSize: '0.8rem' }),
-  noOptionsMessage: (base) => ({ ...base, fontSize: '0.8rem', color: '#94a3b8' }),
+  valueContainer: (base) => ({ ...base, padding: '0 6px' }),
 };
 
 interface Props {
-  quantity: string;
-  onSelect: (qty: string) => void;
   onCancel: () => void;
+  onSelect: (qty: string) => void;
+  quantity: string;
 }
 
-export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
+export default function QtySelect({ onCancel, onSelect, quantity }: Props) {
   const options = getPresets(quantity);
-  const current: Option = { value: quantity, label: quantity };
+  const current: Option = { label: quantity, value: quantity };
   const selectedRef = useRef(false);
 
   function handleChange(opt: SingleValue<Option>) {
@@ -95,19 +95,19 @@ export default function QtySelect({ quantity, onSelect, onCancel }: Props) {
   return (
     <CreatableSelect<Option, false>
       autoFocus
-      menuIsOpen
       defaultMenuIsOpen
-      options={options}
-      value={current}
-      onChange={handleChange}
-      onMenuClose={handleMenuClose}
-      styles={selectStyles}
       formatCreateLabel={(input) => `Usar "${input}"`}
-      noOptionsMessage={() => 'Digite uma quantidade'}
-      placeholder={quantity}
       isClearable={false}
+      menuIsOpen
       menuPortalTarget={document.body}
       menuPosition="fixed"
+      noOptionsMessage={() => 'Digite uma quantidade'}
+      onChange={handleChange}
+      onMenuClose={handleMenuClose}
+      options={options}
+      placeholder={quantity}
+      styles={selectStyles}
+      value={current}
     />
   );
 }

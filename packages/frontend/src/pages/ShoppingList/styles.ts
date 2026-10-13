@@ -140,7 +140,7 @@ export const Checkbox = styled.input`
   width: 17px;
 `;
 
-export const QtyBadge = styled.span<{ $empty?: boolean; $checked?: boolean }>`
+export const QtyBadge = styled.span<{ $checked?: boolean; $empty?: boolean }>`
   background: ${props => props.$empty ? 'transparent' : '#F1ECF9'};
   border: 1px solid ${props => props.$empty ? '#E0D8EC' : '#D4C8E0'};
   border-radius: 6px;

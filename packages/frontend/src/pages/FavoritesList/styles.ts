@@ -2,36 +2,36 @@ import styled from 'styled-components';
 import { bp, up } from '../../styles/breakpoints';
 import * as ui from '../../components/ui';
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; accent: string }> = {
-  'Frutas Tropicais':          { bg: '#fef9c3', text: '#854d0e', accent: '#f59e0b' },
-  'Frutas Subtropicais':       { bg: '#ecfdf5', text: '#065f46', accent: '#10b981' },
-  'Frutas Cítricas':           { bg: '#fff7ed', text: '#7c2d12', accent: '#f97316' },
-  'Rosáceas Pomóideas':        { bg: '#fef2f2', text: '#991b1b', accent: '#f87171' },
-  'Rosáceas Drupas':           { bg: '#fff1f2', text: '#9f1239', accent: '#fb7185' },
-  'Bagas & Frutas Vermelhas':  { bg: '#fdf2f8', text: '#831843', accent: '#db2777' },
-  Cucurbitáceas:               { bg: '#f0fdf4', text: '#14532d', accent: '#4ade80' },
-  Legumes:          { bg: '#d1fae5', text: '#065f46', accent: '#10b981' },
-  Crucíferas:       { bg: '#bbf7d0', text: '#14532d', accent: '#16a34a' },
-  Carnes:           { bg: '#fee2e2', text: '#7f1d1d', accent: '#dc2626' },
-  Proteínas:        { bg: '#fecaca', text: '#991b1b', accent: '#ef4444' },
-  Oleaginosas:      { bg: '#fef3c7', text: '#713f12', accent: '#b45309' },
-  Cereais:          { bg: '#fef9c3', text: '#92400e', accent: '#d97706' },
-  Grãos:            { bg: '#fefce8', text: '#713f12', accent: '#ca8a04' },
-  Farinhas:         { bg: '#fdf4e7', text: '#78350f', accent: '#d4a017' },
-  Massas:           { bg: '#fdf4e7', text: '#78350f', accent: '#c2820a' },
-  Pães:        { bg: '#f5f0e6', text: '#78350f', accent: '#a8742a' },
-  Laticínios:       { bg: '#dbeafe', text: '#1e40af', accent: '#3b82f6' },
-  Bebidas:          { bg: '#cffafe', text: '#155e75', accent: '#06b6d4' },
-  Gorduras:         { bg: '#fef08a', text: '#713f12', accent: '#eab308' },
-  Condimentos:      { bg: '#fff7ed', text: '#7c2d12', accent: '#f97316' },
-  'Fast Food':      { bg: '#ffedd5', text: '#9a3412', accent: '#ea580c' },
-  Industrializado:  { bg: '#FBF0F3', text: '#8A3048', accent: '#C05470' },
-  Doces:            { bg: '#fce7f3', text: '#9d174d', accent: '#ec4899' },
-  Leguminosas:      { bg: '#d9f5e8', text: '#14532d', accent: '#059669' },
-  Suplementos:      { bg: '#ede9fe', text: '#4c1d95', accent: '#7c3aed' },
-  Tubérculos:       { bg: '#fef0db', text: '#7c3000', accent: '#c47c2a' },
-  Refeições:        { bg: '#fef3c7', text: '#92400e', accent: '#f59e0b' },
-  'Não categorizado': { bg: '#EDE7F5', text: '#475569', accent: '#94a3b8' },
+const CATEGORY_COLORS: Record<string, { accent: string; bg: string; text: string }> = {
+  'Frutas Tropicais':          { accent: '#f59e0b', bg: '#fef9c3', text: '#854d0e' },
+  'Frutas Subtropicais':       { accent: '#10b981', bg: '#ecfdf5', text: '#065f46' },
+  'Frutas Cítricas':           { accent: '#f97316', bg: '#fff7ed', text: '#7c2d12' },
+  'Rosáceas Pomóideas':        { accent: '#f87171', bg: '#fef2f2', text: '#991b1b' },
+  'Rosáceas Drupas':           { accent: '#fb7185', bg: '#fff1f2', text: '#9f1239' },
+  'Bagas & Frutas Vermelhas':  { accent: '#db2777', bg: '#fdf2f8', text: '#831843' },
+  Cucurbitáceas:               { accent: '#4ade80', bg: '#f0fdf4', text: '#14532d' },
+  Legumes:          { accent: '#10b981', bg: '#d1fae5', text: '#065f46' },
+  Crucíferas:       { accent: '#16a34a', bg: '#bbf7d0', text: '#14532d' },
+  Carnes:           { accent: '#dc2626', bg: '#fee2e2', text: '#7f1d1d' },
+  Proteínas:        { accent: '#ef4444', bg: '#fecaca', text: '#991b1b' },
+  Oleaginosas:      { accent: '#b45309', bg: '#fef3c7', text: '#713f12' },
+  Cereais:          { accent: '#d97706', bg: '#fef9c3', text: '#92400e' },
+  Grãos:            { accent: '#ca8a04', bg: '#fefce8', text: '#713f12' },
+  Farinhas:         { accent: '#d4a017', bg: '#fdf4e7', text: '#78350f' },
+  Massas:           { accent: '#c2820a', bg: '#fdf4e7', text: '#78350f' },
+  Pães:        { accent: '#a8742a', bg: '#f5f0e6', text: '#78350f' },
+  Laticínios:       { accent: '#3b82f6', bg: '#dbeafe', text: '#1e40af' },
+  Bebidas:          { accent: '#06b6d4', bg: '#cffafe', text: '#155e75' },
+  Gorduras:         { accent: '#eab308', bg: '#fef08a', text: '#713f12' },
+  Condimentos:      { accent: '#f97316', bg: '#fff7ed', text: '#7c2d12' },
+  'Fast Food':      { accent: '#ea580c', bg: '#ffedd5', text: '#9a3412' },
+  Industrializado:  { accent: '#C05470', bg: '#FBF0F3', text: '#8A3048' },
+  Doces:            { accent: '#ec4899', bg: '#fce7f3', text: '#9d174d' },
+  Leguminosas:      { accent: '#059669', bg: '#d9f5e8', text: '#14532d' },
+  Suplementos:      { accent: '#7c3aed', bg: '#ede9fe', text: '#4c1d95' },
+  Tubérculos:       { accent: '#c47c2a', bg: '#fef0db', text: '#7c3000' },
+  Refeições:        { accent: '#f59e0b', bg: '#fef3c7', text: '#92400e' },
+  'Não categorizado': { accent: '#94a3b8', bg: '#EDE7F5', text: '#475569' },
 };
 
 function getCategoryColor(cat: string) {
@@ -109,7 +109,7 @@ const GROUP_COLORS: Record<string, { bg: string; border: string; text: string }>
 };
 
 function getGroupColor(label: string) {
-  return GROUP_COLORS[label] ?? { bg: '#f8fafc', border: '#e2e8f0', text: '#64748b' };
+  return GROUP_COLORS[label] ?? GROUP_COLORS.Outros;
 }
 
 export const SidebarGroupItem = styled.button<{ $active?: boolean; $groupLabel: string }>`
@@ -407,7 +407,7 @@ export const NutriScoreScale = styled.span`
   gap: 2px;
 `;
 
-export const NutriSegment = styled.span<{ $grade: string; $active: boolean }>`
+export const NutriSegment = styled.span<{ $active: boolean; $grade: string }>`
   align-items: center;
   background: ${p => p.$active
     ? (NUTRI_GRADE_FULL[p.$grade] ?? '#999')

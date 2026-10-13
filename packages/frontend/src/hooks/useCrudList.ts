@@ -3,9 +3,9 @@ import { api } from '../utils/api';
 
 interface Options<T> {
   loadError: string;
+  onLoaded?: (items: T[]) => void;
   /** Ordem mantida ao inserir e atualizar (sem `sort`, novos itens entram no fim). */
   sort?: (a: T, b: T) => number;
-  onLoaded?: (items: T[]) => void;
 }
 
 /**
@@ -13,55 +13,51 @@ interface Options<T> {
  * e remove com DELETE `path/:id`. Cada operação devolve o resultado (ou null/false)
  * e, em falha, grava a mensagem em `error`.
  */
-export function useCrudList<T extends { _id: string }>(path: string, { loadError, sort, onLoaded }: Options<T>) {
+export function useCrudList<T extends { _id: string }>(path: string, { loadError, onLoaded, sort }: Options<T>) {
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const place = (list: T[]) => (sort ? [...list].sort(sort) : list);
+
   useEffect(() => {
     api.get<T[]>(path)
-      .then(data => { setItems(sort ? [...data].sort(sort) : data); onLoaded?.(data); })
+      .then(data => { setItems(place(data)); onLoaded?.(data); })
       .catch(() => setError(loadError))
       .finally(() => setLoading(false));
   }, [path]);
 
-  const place = (list: T[]) => (sort ? [...list].sort(sort) : list);
-
-  const add = async (body: unknown, failMessage: string, { prepend = false } = {}): Promise<T | null> => {
+  // Limpa o erro, executa e, se falhar, grava `failMessage` e devolve `fallback`
+  const attempt = async <R,>(failMessage: string, fallback: R, op: () => Promise<R>): Promise<R> => {
     setError('');
     try {
+      return await op();
+    } catch {
+      setError(failMessage);
+      return fallback;
+    }
+  };
+
+  const add = (body: unknown, failMessage: string, { prepend = false } = {}): Promise<T | null> =>
+    attempt(failMessage, null, async () => {
       const saved = await api.post<T>(path, body);
       setItems(prev => place(prepend ? [saved, ...prev] : [...prev, saved]));
       return saved;
-    } catch {
-      setError(failMessage);
-      return null;
-    }
-  };
+    });
 
-  const update = async (id: string, body: unknown, failMessage: string): Promise<T | null> => {
-    setError('');
-    try {
+  const update = (id: string, body: unknown, failMessage: string): Promise<T | null> =>
+    attempt(failMessage, null, async () => {
       const saved = await api.patch<T>(`${path}/${id}`, body);
       setItems(prev => place(prev.map(item => item._id === id ? saved : item)));
       return saved;
-    } catch {
-      setError(failMessage);
-      return null;
-    }
-  };
+    });
 
-  const remove = async (id: string, failMessage: string): Promise<boolean> => {
-    setError('');
-    try {
+  const remove = (id: string, failMessage: string): Promise<boolean> =>
+    attempt(failMessage, false, async () => {
       await api.delete(`${path}/${id}`);
       setItems(prev => prev.filter(item => item._id !== id));
       return true;
-    } catch {
-      setError(failMessage);
-      return false;
-    }
-  };
+    });
 
-  return { items, setItems, loading, error, setError, add, update, remove };
+  return { add, error, items, loading, remove, setError, setItems, update };
 }

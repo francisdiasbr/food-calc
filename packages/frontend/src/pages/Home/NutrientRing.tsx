@@ -21,12 +21,12 @@ function NutrientRing({ avgValue, label, percent, title, unit }: NutrientRingPro
   return (
     <S.RingCard title={`${title} — ${percent}% do VD (${avgValue} ${unit}/dia)`}>
       <S.RingWrapper>
-        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+        <svg height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE}>
           <circle
             cx={SIZE / 2}
             cy={SIZE / 2}
-            r={RADIUS}
             fill="none"
+            r={RADIUS}
             stroke={getAdequacyTrack(percent)}
             strokeWidth={STROKE}
           />
@@ -34,12 +34,12 @@ function NutrientRing({ avgValue, label, percent, title, unit }: NutrientRingPro
             <circle
               cx={SIZE / 2}
               cy={SIZE / 2}
-              r={RADIUS}
               fill="none"
+              r={RADIUS}
               stroke={color}
-              strokeWidth={STROKE}
               strokeDasharray={`${CIRCUMFERENCE * filled} ${CIRCUMFERENCE}`}
               strokeLinecap="round"
+              strokeWidth={STROKE}
               transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
             />
           )}

@@ -1,32 +1,62 @@
 import * as S from '../styles';
+import { ArticleTags } from '../ArticleTags';
+
+const VARIETIES = ['Tommy Atkins', 'Palmer', 'Haden', 'Kent'];
+
+/** Valores na ordem de VARIETIES */
+interface ComparisonRow {
+  label: string;
+  values: number[];
+}
+
+interface MacroRow extends ComparisonRow {
+  /** Qual extremo é o melhor; null = nenhum destaque */
+  mode: 'max' | 'min' | null;
+}
+
+interface VitaminRow extends ComparisonRow {
+  idr: string;
+}
+
+const MACROS: MacroRow[] = [
+  { label: 'Energia (kcal)',   mode: null,  values: [130,  122,  126,  120] },
+  { label: 'Carboidratos (g)', mode: null,  values: [34.0, 31.8, 32.8, 31.2] },
+  { label: 'Açúcares (g)',     mode: 'min', values: [29.6, 27.4, 29.0, 28.0] },
+  { label: 'Fibras (g)',       mode: 'max', values: [3.6,  1.8,  2.8,  1.6] },
+  { label: 'Proteínas (g)',    mode: 'max', values: [1.0,  1.2,  1.0,  0.8] },
+  { label: 'Gorduras (g)',     mode: null,  values: [0.5,  0.8,  0.5,  0.4] },
+];
+
+// Vitaminas: o maior valor é sempre o destaque
+const VITAMINS: VitaminRow[] = [
+  { idr: '75–90',   label: 'Vitamina C (mg)',    values: [73,   64,   86,   78] },
+  { idr: '700–900', label: 'Vitamina A (µg RE)', values: [108,  96,   118,  88] },
+  { idr: '15',      label: 'Vitamina E (mg)',    values: [1.8,  1.6,  2.0,  1.6] },
+  { idr: '90–120',  label: 'Vitamina K (µg)',    values: [8.4,  6.0,  6.4,  5.6] },
+  { idr: '400',     label: 'Folato — B9 (µg)',   values: [28,   24,   30,   22] },
+  { idr: '1,3',     label: 'Vitamina B6 (mg)',   values: [0.24, 0.20, 0.22, 0.18] },
+];
+
+const BEST_STYLE = { color: '#2e7d32', fontWeight: 700 };
+
+/** Uma célula por variedade, com o melhor valor em verde */
+function ValueCells({ best, values }: { best: number | null; values: number[] }) {
+  return (
+    <>
+      {values.map((v, i) => (
+        <td key={i} style={best !== null && v === best ? BEST_STYLE : undefined}>
+          {v}
+        </td>
+      ))}
+    </>
+  );
+}
 
 export function ArticleManga() {
-  const varieties = ['Tommy Atkins', 'Palmer', 'Haden', 'Kent'];
-
-  const macros = [
-    { nutriente: 'Energia (kcal)',   values: [130,  122,  126,  120],  mode: null  },
-    { nutriente: 'Carboidratos (g)', values: [34.0, 31.8, 32.8, 31.2], mode: null  },
-    { nutriente: 'Açúcares (g)',     values: [29.6, 27.4, 29.0, 28.0], mode: 'min' },
-    { nutriente: 'Fibras (g)',       values: [3.6,  1.8,  2.8,  1.6],  mode: 'max' },
-    { nutriente: 'Proteínas (g)',    values: [1.0,  1.2,  1.0,  0.8],  mode: 'max' },
-    { nutriente: 'Gorduras (g)',     values: [0.5,  0.8,  0.5,  0.4],  mode: null  },
-  ];
-
-  const vitamins = [
-    { vitamina: 'Vitamina C (mg)',    values: [73,   64,   86,   78],   idr: '75–90'  },
-    { vitamina: 'Vitamina A (µg RE)', values: [108,  96,   118,  88],   idr: '700–900'},
-    { vitamina: 'Vitamina E (mg)',    values: [1.8,  1.6,  2.0,  1.6],  idr: '15'     },
-    { vitamina: 'Vitamina K (µg)',    values: [8.4,  6.0,  6.4,  5.6],  idr: '90–120' },
-    { vitamina: 'Folato — B9 (µg)',   values: [28,   24,   30,   22],   idr: '400'    },
-    { vitamina: 'Vitamina B6 (mg)',   values: [0.24, 0.20, 0.22, 0.18], idr: '1,3'    },
-  ];
-
   return (
     <S.ArticleWrapper>
       <S.ArticleTitle>Variedades de Manga: comparativo nutricional por 200 g</S.ArticleTitle>
-      <S.ArticleTagRow>
-        {['Frutas', 'Manga', 'Vitaminas', 'Comparativo'].map(t => <S.Tag key={t}>{t}</S.Tag>)}
-      </S.ArticleTagRow>
+      <ArticleTags tags={['Frutas', 'Manga', 'Vitaminas', 'Comparativo']} />
 
       <S.Section>
         <S.H2>Por que o tipo de manga importa?</S.H2>
@@ -86,22 +116,18 @@ export function ArticleManga() {
           <thead>
             <tr>
               <th>Nutriente</th>
-              {varieties.map(v => <th key={v}>{v}</th>)}
+              {VARIETIES.map(v => <th key={v}>{v}</th>)}
             </tr>
           </thead>
           <tbody>
-            {macros.map(row => {
+            {MACROS.map(row => {
               const best = row.mode === 'max' ? Math.max(...row.values)
                          : row.mode === 'min' ? Math.min(...row.values)
                          : null;
               return (
-                <tr key={row.nutriente}>
-                  <td>{row.nutriente}</td>
-                  {row.values.map((v, i) => (
-                    <td key={i} style={best !== null && v === best ? { fontWeight: 700, color: '#2e7d32' } : undefined}>
-                      {v}
-                    </td>
-                  ))}
+                <tr key={row.label}>
+                  <td>{row.label}</td>
+                  <ValueCells best={best} values={row.values} />
                 </tr>
               );
             })}
@@ -120,25 +146,18 @@ export function ArticleManga() {
           <thead>
             <tr>
               <th>Vitamina</th>
-              {varieties.map(v => <th key={v}>{v}</th>)}
+              {VARIETIES.map(v => <th key={v}>{v}</th>)}
               <th>IDR adulto</th>
             </tr>
           </thead>
           <tbody>
-            {vitamins.map(row => {
-              const best = Math.max(...row.values);
-              return (
-                <tr key={row.vitamina}>
-                  <td>{row.vitamina}</td>
-                  {row.values.map((v, i) => (
-                    <td key={i} style={v === best ? { fontWeight: 700, color: '#2e7d32' } : undefined}>
-                      {v}
-                    </td>
-                  ))}
-                  <td style={{ color: '#888' }}>{row.idr}</td>
-                </tr>
-              );
-            })}
+            {VITAMINS.map(row => (
+              <tr key={row.label}>
+                <td>{row.label}</td>
+                <ValueCells best={Math.max(...row.values)} values={row.values} />
+                <td style={{ color: '#888' }}>{row.idr}</td>
+              </tr>
+            ))}
           </tbody>
         </S.Table>
         <S.Callout $color="#e8f5e9">

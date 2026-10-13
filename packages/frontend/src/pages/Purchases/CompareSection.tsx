@@ -2,15 +2,17 @@ import * as S from './styles';
 import { CompareResult, Store, STORE_LABELS } from './types';
 import { formatBRL, calcOptionDiff } from './helpers';
 
-export function CompareSection({
-  results, store, onClose, selections, onSelect,
-}: {
-  results: CompareResult[];
-  store: Store;
+interface CompareSectionProps {
   onClose: () => void;
-  selections: number[];
   onSelect: (productIdx: number, optionIdx: number) => void;
-}) {
+  results: CompareResult[];
+  selections: number[];
+  store: Store;
+}
+
+export function CompareSection({
+  onClose, onSelect, results, selections, store,
+}: CompareSectionProps) {
   const foundCount = results.filter(r => r.options.length > 0).length;
 
   const diffs = results.map((r, i) => {
@@ -31,8 +33,7 @@ export function CompareSection({
 
       {results.map((r, i) => {
         const selectedIdx = selections[i] ?? 0;
-        const selectedOpt = r.options[selectedIdx];
-        const diff = selectedOpt ? calcOptionDiff(r, selectedOpt) : null;
+        const diff = diffs[i];
 
         return (
           <S.CompareCard key={i}>
@@ -51,16 +52,16 @@ export function CompareSection({
             ) : (
               <S.OptionsList>
                 {r.options.map((opt, j) => (
-                  <S.OptionRow key={j} $selected={j === selectedIdx} onClick={() => onSelect(i, j)}>
+                  <S.OptionRow key={j} onClick={() => onSelect(i, j)} $selected={j === selectedIdx}>
                     <input
-                      type="radio"
-                      name={`opt-${store}-${i}`}
                       checked={j === selectedIdx}
+                      name={`opt-${store}-${i}`}
                       onChange={() => onSelect(i, j)}
+                      type="radio"
                     />
                     <S.OptionLabel>
                       {opt.link ? (
-                        <a href={opt.link} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
+                        <a href={opt.link} onClick={e => e.stopPropagation()} rel="noopener noreferrer" target="_blank">
                           {opt.name}
                         </a>
                       ) : opt.name}

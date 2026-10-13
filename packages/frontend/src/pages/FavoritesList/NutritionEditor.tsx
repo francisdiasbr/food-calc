@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { FavoriteEntry, Nutrient } from '../../types';
-import { NUTRIENT_DEFS } from '../../nutrientDefs';
+import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY } from '../../nutrientDefs';
 import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
-import { BOLD_KEYS, INDENT_KEYS, NUTRIENT_ORDER } from '../../utils/nutrients';
+import { BOLD_KEYS, INDENT_KEYS, nutrientFromDef } from '../../utils/nutrients';
 
-export function NutritionEditor({ fav, onSave, onCancel }: {
+interface NutritionEditorProps {
   fav: FavoriteEntry;
-  onSave: (nutrients: Nutrient[], composition: string) => Promise<void>;
   onCancel: () => void;
-}) {
+  onSave: (nutrients: Nutrient[], composition: string) => Promise<void>;
+}
+
+// Calorias têm campo próprio no topo; água não é editada aqui
+const isListedKey = (key: string) => key !== 'calories' && key !== 'water';
+
+export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps) {
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     for (const n of fav.nutrients) {
@@ -21,15 +26,10 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
   const [saving, setSaving] = useState(false);
   const [addKey, setAddKey] = useState('');
 
-  const shownKeys = new Set(
-    NUTRIENT_DEFS
-      .filter(d => d.key !== 'calories' && d.key !== 'water' && draft[d.key])
-      .map(d => d.key)
-  );
-
-  const availableToAdd = NUTRIENT_DEFS.filter(
-    d => d.key !== 'calories' && d.key !== 'water' && !shownKeys.has(d.key)
-  );
+  // Linha visível = nutriente listável com valor no rascunho, na ordem de NUTRIENT_DEFS
+  const isShown = (key: string) => isListedKey(key) && !!draft[key];
+  const visibleNutrients = NUTRIENT_DEFS.filter(d => isShown(d.key));
+  const availableToAdd = NUTRIENT_DEFS.filter(d => isListedKey(d.key) && !isShown(d.key));
 
   const handleAdd = () => {
     if (!addKey) return;
@@ -44,19 +44,14 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
         const raw = draft[def.key];
         const value = raw ? parseFloat(raw.replace(',', '.')) : 0;
         if (!value || isNaN(value)) return null;
-        const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
-        return { key: def.key, label: def.label, value, unit: def.unit, dv: def.dv, percent };
+        return nutrientFromDef(def, value);
       })
       .filter((n): n is Nutrient => n !== null);
     await onSave(nutrients, composition);
     setSaving(false);
   };
 
-  const visibleNutrients = NUTRIENT_DEFS
-    .filter(d => d.key !== 'calories' && d.key !== 'water' && shownKeys.has(d.key))
-    .sort((a, b) => (NUTRIENT_ORDER.get(a.key) ?? 999) - (NUTRIENT_ORDER.get(b.key) ?? 999));
-
-  const calDef = NUTRIENT_DEFS.find(d => d.key === 'calories')!;
+  const calDef = NUTRIENT_DEF_BY_KEY.get('calories')!;
 
   return (
     <>
@@ -64,18 +59,18 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
         <label htmlFor="edit-composition">Composição / Ingredientes</label>
         <textarea
           id="edit-composition"
-          value={composition}
           onChange={e => setComposition(e.target.value)}
           placeholder="Ex: Tomates 82%, cebola, sal, azeite..."
           rows={3}
+          value={composition}
         />
       </S.NutrientEditCompositionGroup>
       <NL.Label style={{ padding: '4px 8px' }}>
         <S.NutrientLabelTitleRow>
           <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <S.AltQtyCancelBtn type="button" onClick={onCancel}>Cancelar</S.AltQtyCancelBtn>
-            <S.FoodNameEditBtn type="button" onClick={handleSave} disabled={saving}>
+          <div style={{ alignItems: 'center', display: 'flex', gap: 6 }}>
+            <S.AltQtyCancelBtn onClick={onCancel} type="button">Cancelar</S.AltQtyCancelBtn>
+            <S.FoodNameEditBtn disabled={saving} onClick={handleSave} type="button">
               {saving ? '...' : 'OK'}
             </S.FoodNameEditBtn>
           </div>
@@ -93,12 +88,12 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
             <NL.CalorieAmount>Calorias</NL.CalorieAmount>
           </div>
           <S.CalorieEditInput
-            type="number"
             min="0"
-            step="0.1"
-            value={draft[calDef.key] ?? ''}
             onChange={e => setDraft(prev => ({ ...prev, [calDef.key]: e.target.value }))}
             placeholder="0"
+            step="0.1"
+            type="number"
+            value={draft[calDef.key] ?? ''}
           />
         </NL.CalorieRow>
         <NL.MediumDivider />
@@ -117,12 +112,12 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
                 <NL.NutrientLeft $bold={isBold}>{def.label}</NL.NutrientLeft>
                 <S.NutrientInlineEdit>
                   <S.NutrientValueInput
-                    type="number"
                     min="0"
-                    step="0.01"
-                    value={draft[def.key] ?? ''}
                     onChange={e => setDraft(prev => ({ ...prev, [def.key]: e.target.value }))}
                     placeholder="0"
+                    step="0.01"
+                    type="number"
+                    value={draft[def.key] ?? ''}
                   />
                   <S.NutrientEditUnit>{def.unit}</S.NutrientEditUnit>
                 </S.NutrientInlineEdit>
@@ -133,14 +128,14 @@ export function NutritionEditor({ fav, onSave, onCancel }: {
 
         {availableToAdd.length > 0 && (
           <S.AddNutrientRow>
-            <select value={addKey} onChange={e => setAddKey(e.target.value)}>
+            <select onChange={e => setAddKey(e.target.value)} value={addKey}>
               <option value="">+ Adicionar nutriente</option>
               {availableToAdd.map(d => (
                 <option key={d.key} value={d.key}>{d.label} ({d.unit})</option>
               ))}
             </select>
             {addKey && (
-              <S.FoodNameEditBtn type="button" onClick={handleAdd}>+</S.FoodNameEditBtn>
+              <S.FoodNameEditBtn onClick={handleAdd} type="button">+</S.FoodNameEditBtn>
             )}
           </S.AddNutrientRow>
         )}

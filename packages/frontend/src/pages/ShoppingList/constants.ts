@@ -1,6 +1,8 @@
-export const CATEGORIES = [
-  'Bagas & Frutas Vermelhas', 'Bebidas', 'Carnes', 'Cereais', 'Condimentos', 'Crucíferas', 'Cucurbitáceas', 'Doces',
-  'Farinhas', 'Fast Food', 'Frutas Cítricas', 'Frutas Subtropicais', 'Frutas Tropicais', 'Gorduras', 'Grãos', 'Industrializado',
-  'Laticínios', 'Legumes', 'Leguminosas', 'Massas', 'Oleaginosas', 'Outros', 'Pães',
-  'Proteínas', 'Rosáceas Drupas', 'Rosáceas Pomóideas', 'Suplementos', 'Tubérculos',
-];
+import { FOOD_CATEGORIES } from '../../constants/categories';
+
+/** Categoria padrão de um item sem categoria escolhida */
+export const OTHER_CATEGORY = 'Outros';
+
+/** Categorias de alimento + "Outros", em ordem alfabética */
+export const CATEGORIES: string[] = [...FOOD_CATEGORIES, OTHER_CATEGORY]
+  .sort((a, b) => a.localeCompare(b, 'pt-BR'));

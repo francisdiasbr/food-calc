@@ -1,4 +1,4 @@
-import { CompareOption, CompareResult, Receipt, CreditEntry, CreditBalance, MONTH_NAMES } from './types';
+import { CompareOption, CompareResult, Receipt, CreditEntry, CreditBalance, MONTH_NAMES, ReceiptProduct } from './types';
 
 export function formatMonth(month: string): string {
   const [year, m] = month.split('-');
@@ -33,6 +33,22 @@ export function formatQty(quantity: number, unit: string): string {
   return `${n} ${unit}`;
 }
 
+/** Número digitado com vírgula ou ponto decimal ("682,50" → 682.5); NaN se inválido */
+export function parseDecimal(value: string): number {
+  return parseFloat(value.replace(',', '.'));
+}
+
+/** Identifica um produto da nota para o estado de "já favoritado" */
+export function productKey(product: ReceiptProduct): string {
+  return `${product.name.toLowerCase()}:${formatQty(product.quantity, product.unit).toLowerCase()}`;
+}
+
+/** Recarga mais recente; null sem créditos */
+export function latestCredit(credits: CreditEntry[]): CreditEntry | null {
+  if (credits.length === 0) return null;
+  return credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b));
+}
+
 export function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<string, CreditBalance> {
   const sorted = [...credits].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const result = new Map<string, CreditBalance>();
@@ -50,7 +66,7 @@ export function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Ma
       .reduce((sum, r) => sum + r.total, 0);
 
     cardBalance += credit.amount - used;
-    result.set(credit._id, { creditId: credit._id, used, remaining: credit.amount - used, cardBalance });
+    result.set(credit._id, { cardBalance, creditId: credit._id, remaining: credit.amount - used, used });
   });
 
   return result;
@@ -58,8 +74,8 @@ export function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Ma
 
 /** Saldo atual do cartão VA: acumulado após a recarga mais recente */
 export function currentCardBalance(credits: CreditEntry[], balances: Map<string, CreditBalance>): number | null {
-  if (credits.length === 0) return null;
-  const latest = credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b));
+  const latest = latestCredit(credits);
+  if (!latest) return null;
   return balances.get(latest._id)?.cardBalance ?? null;
 }
 

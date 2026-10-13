@@ -14,9 +14,9 @@ import { DailyMealEntry } from '../types';
 export const CACHED_GETS = ['/api/favorites', '/api/meals', '/api/recipes', '/api/profile', '/api/daily-meals', '/api/recipe-categories'];
 
 type Op =
-  | { kind: 'create'; localId: string; body: Omit<DailyMealEntry, '_id'> }
-  | { kind: 'patch'; id: string; body: Partial<DailyMealEntry> }
-  | { kind: 'delete'; id: string };
+  | { body: Omit<DailyMealEntry, '_id'>; kind: 'create'; localId: string }
+  | { body: Partial<DailyMealEntry>; id: string; kind: 'patch' }
+  | { id: string; kind: 'delete' };
 
 const QUEUE_KEY = 'queue';
 const LOCAL_PREFIX = 'local-';
@@ -87,7 +87,7 @@ function overlayQueue(entries: DailyMealEntry[]): DailyMealEntry[] {
 
 export async function queueCreate(body: Omit<DailyMealEntry, '_id'>): Promise<DailyMealEntry> {
   const localId = `${LOCAL_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  queue.push({ kind: 'create', localId, body });
+  queue.push({ body, kind: 'create', localId });
   await persist();
   return { ...body, _id: localId };
 }
@@ -95,14 +95,14 @@ export async function queueCreate(body: Omit<DailyMealEntry, '_id'>): Promise<Da
 export async function queuePatch(id: string, body: Partial<DailyMealEntry>): Promise<Partial<DailyMealEntry>> {
   const created = queue.find(op => op.kind === 'create' && op.localId === id);
   if (created && created.kind === 'create') created.body = { ...created.body, ...body };
-  else queue.push({ kind: 'patch', id, body });
+  else queue.push({ body, id, kind: 'patch' });
   await persist();
   return body;
 }
 
 export async function queueDelete(id: string): Promise<void> {
   if (isLocalId(id)) queue = queue.filter(op => !(op.kind === 'create' && op.localId === id));
-  else queue.push({ kind: 'delete', id });
+  else queue.push({ id, kind: 'delete' });
   await persist();
 }
 

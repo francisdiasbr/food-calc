@@ -72,7 +72,7 @@ export const WeekStrip = styled.div`
   width: 100%;
 `;
 
-export const WeekDayBtn = styled.button<{ $active?: boolean; $today?: boolean; $future?: boolean }>`
+export const WeekDayBtn = styled.button<{ $active?: boolean; $future?: boolean; $today?: boolean }>`
   align-items: center;
   background: ${props => props.$active ? '#C05470' : 'transparent'};
   border: 1.5px solid ${props => props.$active ? '#C05470' : props.$today ? '#C05470' : '#E0D8EC'};

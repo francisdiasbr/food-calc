@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { FavoriteEntry, NutritionResult } from '../../types';
-import { getNutrient } from '../../utils/nutrients';
+import { findNutrient } from '../../utils/nutrients';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import { UNCATEGORIZED } from '../../constants/categories';
 import * as NL from '../../components/NutritionLookup/styles';
 import { api } from '../../utils/api';
-import { useFavorites } from '../../favorites/FavoritesContext';
+import { favoriteKey, useFavorites } from '../../favorites/FavoritesContext';
 import { toKey } from '../../utils/text';
 import { NutriScoreWidget } from './NutritionLabel';
+import { sourceLabel } from './constants';
 import type { ReactNode } from 'react';
 
 /**
@@ -16,7 +17,7 @@ import type { ReactNode } from 'react';
  * e o botão de favoritar. `children` entra no fim do formulário (botões Manual e Imagem).
  */
 export function SearchPanel({ children }: { children?: ReactNode }) {
-  const { upsertLocal, removeLocal } = useFavorites();
+  const { removeLocal, upsertLocal } = useFavorites();
   const [searchFood, setSearchFood] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
@@ -91,16 +92,16 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
         // Unfavorite: delete and remove from list
         await api.delete('/api/favorites', { foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey });
         setSearchResult({ ...searchResult, favorited: false });
-        removeLocal(`${searchResult.foodKey}::${searchResult.quantityKey}`);
+        removeLocal(favoriteKey({ foodKey: searchResult.foodKey ?? '', quantityKey: searchResult.quantityKey ?? '' }));
       } else {
         const saved = await api.post<FavoriteEntry>('/api/favorites', {
-          food: searchResult.food,
-          quantity: searchResult.quantity,
-          source: searchResult.source,
           category: UNCATEGORIZED,
-          nutrients: searchResult.nutrients,
+          food: searchResult.food,
           foodKey: searchResult.foodKey,
+          nutrients: searchResult.nutrients,
+          quantity: searchResult.quantity,
           quantityKey: searchResult.quantityKey,
+          source: searchResult.source,
         });
         setSearchResult({ ...searchResult, favorited: true });
         setShowToast(true);
@@ -127,20 +128,20 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
             <NL.InputWrapper>
               <input
                 id="search-food"
-                type="text"
-                value={searchFood}
                 onChange={(e) => setSearchFood(e.target.value)}
                 placeholder="Adicionar alimento"
                 required
+                type="text"
+                value={searchFood}
               />
               {searchFood && (
-                <NL.ClearButton type="button" onClick={() => setSearchFood('')} aria-label="Limpar">
+                <NL.ClearButton aria-label="Limpar" onClick={() => setSearchFood('')} type="button">
                   &times;
                 </NL.ClearButton>
               )}
             </NL.InputWrapper>
           </NL.FormGroup>
-          <NL.SearchButton type="submit" disabled={searchLoading}>
+          <NL.SearchButton disabled={searchLoading} type="submit">
             <S.BtnLabel>{searchLoading ? 'Buscando...' : 'Buscar no Edamam'}</S.BtnLabel>
             <S.BtnIcon>🔍</S.BtnIcon>
           </NL.SearchButton>
@@ -150,7 +151,7 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
       {searchError && <NL.Error>{searchError}</NL.Error>}
 
       {searchResult && (() => {
-        const caloriesNutrient = getNutrient(searchResult, 'calories');
+        const caloriesNutrient = findNutrient(searchResult.nutrients, 'calories');
         const searchComputed = {
           nutriScore: searchResult.nutriScore ?? 0,
           nutriScoreGrade: searchResult.nutriScoreGrade ?? null,
@@ -160,7 +161,7 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
           <NL.ResultContainer>
             <NL.ResultWithImage>
               {searchResult.image && (
-                <NL.ImagePreview src={searchResult.image} alt="Tabela nutricional" />
+                <NL.ImagePreview alt="Tabela nutricional" src={searchResult.image} />
               )}
               <NL.Label>
                 <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
@@ -178,13 +179,13 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
                   {searchEditingName ? (
                     <NL.QuantityEditForm onSubmit={handleSearchFoodNameSubmit} style={{ display: 'inline-flex' }}>
                       <NL.QuantityInput
-                        type="text"
-                        value={searchCustomName}
-                        onChange={(e) => setSearchCustomName(e.target.value)}
                         autoFocus
                         onBlur={() => setSearchEditingName(false)}
+                        onChange={(e) => setSearchCustomName(e.target.value)}
+                        type="text"
+                        value={searchCustomName}
                       />
-                      <NL.QuantityEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</NL.QuantityEditBtn>
+                      <NL.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</NL.QuantityEditBtn>
                     </NL.QuantityEditForm>
                   ) : (
                     <NL.FoodNameLink onClick={() => { setSearchCustomName(searchResult.food); setSearchEditingName(true); }}>
@@ -195,13 +196,13 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
                   {searchEditingQty ? (
                     <NL.QuantityEditForm onSubmit={handleSearchQuantitySubmit}>
                       <NL.QuantityInput
-                        type="text"
-                        value={searchCustomQty}
-                        onChange={(e) => setSearchCustomQty(e.target.value)}
                         autoFocus
                         onBlur={() => setSearchEditingQty(false)}
+                        onChange={(e) => setSearchCustomQty(e.target.value)}
+                        type="text"
+                        value={searchCustomQty}
                       />
-                      <NL.QuantityEditBtn type="submit" onMouseDown={(e) => e.preventDefault()}>OK</NL.QuantityEditBtn>
+                      <NL.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</NL.QuantityEditBtn>
                     </NL.QuantityEditForm>
                   ) : (
                     <NL.QuantityLink onClick={() => setSearchEditingQty(true)}>
@@ -212,7 +213,7 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
                     <>
                       {' '}
                       <NL.SourceBadge $source={searchResult.source}>
-                        {searchResult.source === 'edamam' ? 'Edamam' : searchResult.source === 'manual' ? 'Manual' : 'Claude'}
+                        {sourceLabel(searchResult.source)}
                       </NL.SourceBadge>
                     </>
                   )}
@@ -228,7 +229,7 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
                   <div style={{ textAlign: 'right' }}>
                     <NL.CalorieAmount>{caloriesNutrient?.value ?? 0}</NL.CalorieAmount>
                     {searchComputed.nutriScoreGrade ? (
-                      <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                      <div style={{ alignItems: 'center', display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
                         <NutriScoreWidget grade={searchComputed.nutriScoreGrade} score={searchComputed.nutriScore} />
                       </div>
                     ) : searchComputed.nutriScore > 0 ? (

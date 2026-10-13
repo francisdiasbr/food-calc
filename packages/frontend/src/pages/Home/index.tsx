@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, Legend, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
-import { NUTRIENT_DEFS, NUTRIENT_SECTIONS } from '../../nutrientDefs';
+import { NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import { api } from '../../utils/api';
 import { useDvMap } from '../../dv/DvContext';
 import NutrientRing from './NutrientRing';
@@ -11,14 +11,15 @@ import { shiftDays, todayISO } from '../../utils/date';
 import { ADEQUACY_LEVELS } from '../../utils/adequacy';
 import { avgNutrient } from '../../utils/summary';
 import { DaySummary } from '../../types';
+import { percentOfDv } from '../../utils/nutrients';
 
 interface NutrientPercent {
+  avgValue: number;
   key: string;
   label: string;
+  percent: number;
   shortLabel: string;
   unit: string;
-  avgValue: number;
-  percent: number;
 }
 
 // "Vitamina B5 (Ác. Pantotênico)" -> "Vitamina B5", para caber no card
@@ -69,18 +70,17 @@ function Home() {
 
   const avgPercents = (keys: string[]): NutrientPercent[] =>
     keys
-      .map(key => NUTRIENT_DEFS.find(def => def.key === key))
+      .map(key => NUTRIENT_DEF_BY_KEY.get(key))
       .filter((def): def is NonNullable<typeof def> => !!def && (dvMap[def.key] ?? 0) > 0)
       .map(def => {
-        const dv = dvMap[def.key];
         const avgValue = avgNutrient(summary, def.key);
         return {
+          avgValue: parseFloat(avgValue.toFixed(2)),
           key: def.key,
           label: def.label,
+          percent: percentOfDv(avgValue, dvMap[def.key]),
           shortLabel: shortenLabel(def.label),
           unit: def.unit,
-          avgValue: parseFloat(avgValue.toFixed(2)),
-          percent: Math.round((avgValue / dv) * 100),
         };
       });
 
@@ -91,8 +91,7 @@ function Home() {
     const [, month, dayOfMonth] = day.date.split('-');
     const row: Record<string, string | number> = { name: `${dayOfMonth}/${month}` };
     for (const macro of MACRO_KEYS) {
-      const dv = dvMap[macro.key] || 1;
-      row[macro.key] = Math.round(((day.nutrients[macro.key] || 0) / dv) * 100);
+      row[macro.key] = percentOfDv(day.nutrients[macro.key] || 0, dvMap[macro.key] || 1);
     }
     row.calories = Math.round(day.nutrients.calories || 0);
     return row;
@@ -100,35 +99,35 @@ function Home() {
   const calorieTarget = dvMap.calories || 0;
 
   const renderMacroChart = () => (
-    <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={macroPerDay} margin={{ top: 8, right: 24, bottom: 4, left: -12 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+    <ResponsiveContainer height={280} width="100%">
+      <LineChart data={macroPerDay} margin={{ bottom: 4, left: -12, right: 24, top: 8 }}>
+        <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
         <XAxis
           dataKey="name"
-          tick={{ fontSize: 11, fill: '#64748b' }}
-          interval={days > 12 ? Math.ceil(days / 12) - 1 : 0}
           height={30}
+          interval={days > 12 ? Math.ceil(days / 12) - 1 : 0}
+          tick={{ fill: '#64748b', fontSize: 11 }}
         />
         <YAxis
-          yAxisId="pct"
           domain={[0, (max: number) => Math.max(max, 100)]}
-          tick={{ fontSize: 11, fill: '#64748b' }}
+          tick={{ fill: '#64748b', fontSize: 11 }}
           tickFormatter={(v: number) => `${v}%`}
           ticks={[50, 100]}
+          yAxisId="pct"
         />
         <YAxis
-          yAxisId="kcal"
           domain={[0, (max: number) => Math.max(max, calorieTarget)]}
           orientation="right"
-          tick={{ fontSize: 11, fill: CALORIES_COLOR }}
+          tick={{ fill: CALORIES_COLOR, fontSize: 11 }}
           tickFormatter={(v: number) => `${v} kcal`}
           ticks={calorieTarget > 0 ? [calorieTarget] : undefined}
           width={72}
+          yAxisId="kcal"
         />
-        <ReferenceLine yAxisId="pct" y={50} stroke="#ef4444" strokeDasharray="6 3" />
-        <ReferenceLine yAxisId="pct" y={100} stroke="#22c55e" strokeDasharray="6 3" />
+        <ReferenceLine stroke="#ef4444" strokeDasharray="6 3" y={50} yAxisId="pct" />
+        <ReferenceLine stroke="#22c55e" strokeDasharray="6 3" y={100} yAxisId="pct" />
         {calorieTarget > 0 && (
-          <ReferenceLine yAxisId="kcal" y={calorieTarget} stroke={CALORIES_COLOR} strokeDasharray="6 3" />
+          <ReferenceLine stroke={CALORIES_COLOR} strokeDasharray="6 3" y={calorieTarget} yAxisId="kcal" />
         )}
         <Tooltip
           contentStyle={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.8rem' }}
@@ -139,26 +138,26 @@ function Home() {
         {MACRO_KEYS.map(macro => (
           <Line
             key={macro.key}
-            yAxisId="pct"
-            name={macro.label}
-            type="monotone"
+            activeDot={{ r: 6 }}
             dataKey={macro.key}
+            dot={{ fill: macro.color, r: 4 }}
+            name={macro.label}
             stroke={macro.color}
             strokeWidth={2}
-            dot={{ r: 4, fill: macro.color }}
-            activeDot={{ r: 6 }}
+            type="monotone"
+            yAxisId="pct"
           />
         ))}
         <Line
-          yAxisId="kcal"
-          name="Calorias"
-          type="monotone"
-          dataKey="calories"
-          stroke={CALORIES_COLOR}
-          strokeWidth={2}
-          strokeDasharray="4 2"
-          dot={{ r: 3, fill: CALORIES_COLOR }}
           activeDot={{ r: 5 }}
+          dataKey="calories"
+          dot={{ fill: CALORIES_COLOR, r: 3 }}
+          name="Calorias"
+          stroke={CALORIES_COLOR}
+          strokeDasharray="4 2"
+          strokeWidth={2}
+          type="monotone"
+          yAxisId="kcal"
         />
       </LineChart>
     </ResponsiveContainer>
@@ -211,9 +210,9 @@ function Home() {
           {preset.label}
         </S.PresetButton>
       ))}
-      <S.DateInput type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+      <S.DateInput max={to} onChange={(e) => setFrom(e.target.value)} type="date" value={from} />
       <S.RangeSeparator>até</S.RangeSeparator>
-      <S.DateInput type="date" value={to} min={from} max={todayISO()} onChange={(e) => setTo(e.target.value)} />
+      <S.DateInput max={todayISO()} min={from} onChange={(e) => setTo(e.target.value)} type="date" value={to} />
     </S.RangeBar>
   );
 

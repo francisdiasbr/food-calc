@@ -6,12 +6,12 @@ export type CategoryGroup = 'mundo' | 'outras';
 
 export interface CustomCategory {
   _id: string;
-  name: string;
   group: CategoryGroup;
+  name: string;
 }
 
 /**
- * As categorias padrão vivem no enum RecipeCategory; as criadas pelo usuário vêm
+ * As categorias padrão vivem em RECIPE_CATEGORIES; as criadas pelo usuário vêm
  * do backend. Este hook junta as duas numa lista plana para os seletores.
  */
 export function useRecipeCategories() {

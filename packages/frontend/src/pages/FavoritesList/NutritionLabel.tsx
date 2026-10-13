@@ -1,4 +1,4 @@
-import { Nutrient } from '../../types';
+import { Nutrient, NutriScoreFields } from '../../types';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
 import * as NL from '../../components/NutritionLookup/styles';
@@ -9,7 +9,7 @@ export function NutriScoreWidget({ grade, score }: { grade: string; score: numbe
     <>
       <S.NutriScoreScale title={`Nutri-Score ${grade} (${score})`}>
         {GRADE_ORDER.map(g => (
-          <S.NutriSegment key={g} $grade={g} $active={g === grade}>{g}</S.NutriSegment>
+          <S.NutriSegment key={g} $active={g === grade} $grade={g}>{g}</S.NutriSegment>
         ))}
       </S.NutriScoreScale>
       <S.NutriScoreValue>{score}</S.NutriScoreValue>
@@ -17,28 +17,38 @@ export function NutriScoreWidget({ grade, score }: { grade: string; score: numbe
   );
 }
 
-export function NutritionLabel({ food, quantity, calories, nutrients, composition, onEditClick, onPropagateClick, propagating }: {
-  food: string;
-  quantity: string;
+/** Escala Nutri-Score quando há grade (industrializados); senão o IND, se positivo. */
+export function NutriScoreDisplay({ nutriScore, nutriScoreGrade }: NutriScoreFields) {
+  const score = nutriScore ?? 0;
+  if (nutriScoreGrade) return <NutriScoreWidget grade={nutriScoreGrade} score={score} />;
+  if (score > 0) return <S.NutriScoreBadge title="Índice de Densidade Nutricional">IND {score}</S.NutriScoreBadge>;
+  return null;
+}
+
+interface NutritionLabelProps {
   calories: number;
-  nutrients: Nutrient[];
   composition?: string;
+  food: string;
+  nutrients: Nutrient[];
   onEditClick?: () => void;
   onPropagateClick?: () => void;
   propagating?: boolean;
-}) {
+  quantity: string;
+}
+
+export function NutritionLabel({ calories, composition, food, nutrients, onEditClick, onPropagateClick, propagating, quantity }: NutritionLabelProps) {
   return (
     <>
       {composition && <NL.Composition>{composition}</NL.Composition>}
     <NL.Label>
       <S.NutrientLabelTitleRow>
         <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div style={{ alignItems: 'center', display: 'flex' }}>
           {onPropagateClick && (
             <S.NutrientPropagateBtn
-              onClick={onPropagateClick}
               disabled={propagating}
               $loading={propagating}
+              onClick={onPropagateClick}
               title="Propagar nutrientes para receitas, refeições e histórico"
             >
               {propagating ? '⏳' : '↺'}

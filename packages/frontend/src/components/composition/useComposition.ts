@@ -1,24 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Ingredient, Nutrient } from '../../types';
+import { Composition, Ingredient } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import { sumNutrients, withCurrentDv } from '../../utils/nutrients';
 import { useToast } from '../../hooks/useToast';
 import { api } from '../../utils/api';
+import { toggleInSet } from '../../utils/sets';
 
-export interface Composition {
-  _id: string;
-  name: string;
-  ingredients: Ingredient[];
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-}
-
-export function toggleInSet(set: Set<string>, id: string): Set<string> {
-  const next = new Set(set);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  return next;
-}
+export type { Composition };
 
 /**
  * Estado e CRUD de uma lista de composições (refeições ou receitas): carga,
@@ -56,10 +44,10 @@ export function useComposition<T extends Composition>(endpoint: string, messages
     setEditing(item);
     setName(item.name);
     setIngredients(item.ingredients.map(ing => ({
-      food: ing.food,
-      quantity: ing.quantity,
       calories: ing.calories ?? 0,
+      food: ing.food,
       nutrients: ing.nutrients ?? [],
+      quantity: ing.quantity,
     })));
     setShowModal(true);
   };
@@ -79,10 +67,10 @@ export function useComposition<T extends Composition>(endpoint: string, messages
       name: name.trim(),
       ...extra,
       ingredients: ingredients.map(ing => ({
-        food: ing.food,
-        quantity: ing.quantity,
         calories: Math.round(ing.calories),
+        food: ing.food,
         nutrients: ing.nutrients,
+        quantity: ing.quantity,
       })),
       totalCalories: Math.round(totalCalories),
       totalNutrients,
@@ -121,10 +109,27 @@ export function useComposition<T extends Composition>(endpoint: string, messages
   const toggleExpand = (id: string) => setExpandedIds(prev => toggleInSet(prev, id));
 
   return {
-    items, setItems, loading, error, setError,
-    expandedIds, toggleExpand,
-    showModal, editing, openNew, openEdit, closeModal,
-    name, setName, ingredients, setIngredients, totalCalories, totalNutrients,
-    saving, save, remove, toastVisible: toast.visible,
+    closeModal,
+    editing,
+    error,
+    expandedIds,
+    ingredients,
+    items,
+    loading,
+    name,
+    openEdit,
+    openNew,
+    remove,
+    save,
+    saving,
+    setError,
+    setIngredients,
+    setItems,
+    setName,
+    showModal,
+    toastVisible: toast.visible,
+    toggleExpand,
+    totalCalories,
+    totalNutrients,
   };
 }

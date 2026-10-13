@@ -1,17 +1,18 @@
 import { Nutrient } from '../types';
+import { percentOfDv } from './nutrients';
 
-export type QuantityType = 'weight' | 'volume' | 'count';
+export type QuantityType = 'count' | 'volume' | 'weight';
 
 export interface ParsedQuantity {
+  type: QuantityType;
   /** Normalizado: gramas para peso, mililitros para volume, unidades para contagem. */
   value: number;
-  type: QuantityType;
 }
 
 const TYPE_LABELS: Record<QuantityType, string> = {
-  weight: 'peso (g/kg)',
-  volume: 'volume (ml/l)',
   count: 'contagem',
+  volume: 'volume (ml/l)',
+  weight: 'peso (g/kg)',
 };
 
 /**
@@ -21,13 +22,13 @@ const TYPE_LABELS: Record<QuantityType, string> = {
  */
 export function parseQuantity(s: string): ParsedQuantity | null {
   const n = s.replace(',', '.').toLowerCase().trim();
-  const kg = n.match(/(\d+(?:\.\d+)?)\s*kg/);                     if (kg) return { value: parseFloat(kg[1]) * 1000, type: 'weight' };
-  const g  = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/);   if (g)  return { value: parseFloat(g[1]),         type: 'weight' };
-  const mg = n.match(/(\d+(?:\.\d+)?)\s*mg/);                     if (mg) return { value: parseFloat(mg[1]) / 1000, type: 'weight' };
-  const l  = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/);        if (l)  return { value: parseFloat(l[1]) * 1000,  type: 'volume' };
-  const cl = n.match(/(\d+(?:\.\d+)?)\s*cl/);                     if (cl) return { value: parseFloat(cl[1]) * 10,   type: 'volume' };
-  const ml = n.match(/(\d+(?:\.\d+)?)\s*ml/);                     if (ml) return { value: parseFloat(ml[1]),        type: 'volume' };
-  const num = n.match(/(\d+(?:\.\d+)?)/);                         if (num) return { value: parseFloat(num[1]),      type: 'count'  };
+  const kg = n.match(/(\d+(?:\.\d+)?)\s*kg/);                     if (kg) return { type: 'weight', value: parseFloat(kg[1]) * 1000 };
+  const g  = n.match(/(\d+(?:\.\d+)?)\s*g(?:r(?:ama?s?)?)?\b/);   if (g)  return { type: 'weight', value: parseFloat(g[1]) };
+  const mg = n.match(/(\d+(?:\.\d+)?)\s*mg/);                     if (mg) return { type: 'weight', value: parseFloat(mg[1]) / 1000 };
+  const l  = n.match(/(\d+(?:\.\d+)?)\s*l(?:itro?s?)?\b/);        if (l)  return { type: 'volume', value: parseFloat(l[1]) * 1000 };
+  const cl = n.match(/(\d+(?:\.\d+)?)\s*cl/);                     if (cl) return { type: 'volume', value: parseFloat(cl[1]) * 10 };
+  const ml = n.match(/(\d+(?:\.\d+)?)\s*ml/);                     if (ml) return { type: 'volume', value: parseFloat(ml[1]) };
+  const num = n.match(/(\d+(?:\.\d+)?)/);                         if (num) return { type: 'count', value: parseFloat(num[1]) };
   return null;
 }
 
@@ -68,6 +69,6 @@ export function scaleNutrients(
   return nutrients.map(n => {
     const value = parseFloat((n.value * ratio).toFixed(2));
     const dv = dvMap ? dvMap[n.key] ?? 0 : n.dv;
-    return { ...n, value, dv, percent: dv > 0 ? Math.round((value / dv) * 100) : 0 };
+    return { ...n, dv, percent: percentOfDv(value, dv), value };
   });
 }

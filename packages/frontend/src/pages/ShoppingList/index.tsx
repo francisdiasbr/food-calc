@@ -3,7 +3,7 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { UNCATEGORIZED } from '../../constants/categories';
 import { ShoppingItem } from '../../types';
-import { CATEGORIES } from './constants';
+import { CATEGORIES, OTHER_CATEGORY } from './constants';
 import { api } from '../../utils/api';
 import { useCrudList } from '../../hooks/useCrudList';
 import InlineEdit from '../../components/InlineEdit';
@@ -22,7 +22,7 @@ function findCategory(name: string, favMap: Map<string, string>): string {
 }
 
 export default function ShoppingList() {
-  const { items, setItems, loading, error, setError, add, update, remove } = useCrudList<ShoppingItem>('/api/shopping-list', {
+  const { add, error, items, loading, remove, setError, setItems, update } = useCrudList<ShoppingItem>('/api/shopping-list', {
     loadError: 'Erro ao carregar a lista.',
   });
   const [name, setName] = useState('');
@@ -62,7 +62,7 @@ export default function ShoppingList() {
     setAdding(true);
     try {
       const item = await add({
-        name: name.trim(), quantity: quantity.trim(), category: category || 'Outros',
+        category: category || OTHER_CATEGORY, name: name.trim(), quantity: quantity.trim(),
       }, 'Erro ao adicionar item.');
       if (!item) return;
       setName('');
@@ -90,14 +90,15 @@ export default function ShoppingList() {
   }
 
   const handleQtySubmit = async (item: ShoppingItem, quantity: string) => {
-    if (!(await update(item._id, { quantity }, 'Erro ao salvar a quantidade.'))) return 'Erro ao salvar a quantidade.';
+    const failMessage = 'Erro ao salvar a quantidade.';
+    if (!(await update(item._id, { quantity }, failMessage))) return failMessage;
   };
 
   const unchecked = items.filter(i => !i.checked);
   const checked = items.filter(i => i.checked);
 
   const grouped = unchecked.reduce<Record<string, ShoppingItem[]>>((acc, item) => {
-    const cat = item.category || 'Outros';
+    const cat = item.category || OTHER_CATEGORY;
     acc[cat] = [...(acc[cat] || []), item];
     return acc;
   }, {});
@@ -106,16 +107,16 @@ export default function ShoppingList() {
   function renderQty(item: ShoppingItem) {
     return (
       <InlineEdit
-        value={item.quantity}
         allowEmpty
-        onSubmit={(qty) => handleQtySubmit(item, qty)}
         Input={S.QtyInput}
-        inputProps={{ placeholder: 'qtd.', onClick: (e) => e.stopPropagation(), onFocus: (e) => e.currentTarget.select() }}
+        inputProps={{ onClick: (e) => e.stopPropagation(), onFocus: (e) => e.currentTarget.select(), placeholder: 'qtd.' }}
+        onSubmit={(qty) => handleQtySubmit(item, qty)}
+        value={item.quantity}
       >
         {(start) => (
           <S.QtyBadge
-            onClick={e => { e.stopPropagation(); start(); }}
             $empty={!item.quantity}
+            onClick={e => { e.stopPropagation(); start(); }}
             title="Clique para editar a quantidade"
           >
             {item.quantity || '—'}
@@ -130,26 +131,26 @@ export default function ShoppingList() {
       <S.AddForm onSubmit={handleAdd}>
         <S.AddInput
           ref={inputRef}
-          value={name}
+          disabled={adding}
           onChange={e => handleNameChange(e.target.value)}
           placeholder="Adicionar item..."
-          disabled={adding}
+          value={name}
         />
         <S.QtyAddInput
-          value={quantity}
+          disabled={adding}
           onChange={e => setQuantity(e.target.value)}
           placeholder="qtd."
-          disabled={adding}
+          value={quantity}
         />
         <S.CategoryWrap>
           <CustomSelect
-            value={category}
             onChange={handleCategoryChange}
+            options={CATEGORIES.map(c => ({ label: c, value: c }))}
             placeholder="Categoria"
-            options={CATEGORIES.map(c => ({ value: c, label: c }))}
+            value={category}
           />
         </S.CategoryWrap>
-        <S.AddButton type="submit" disabled={adding || !name.trim()}>
+        <S.AddButton disabled={adding || !name.trim()} type="submit">
           +
         </S.AddButton>
       </S.AddForm>
@@ -167,9 +168,9 @@ export default function ShoppingList() {
           {grouped[cat].map(item => (
             <S.ItemRow key={item._id}>
               <S.Checkbox
-                type="checkbox"
                 checked={false}
                 onChange={() => handleToggle(item._id)}
+                type="checkbox"
               />
               <S.ItemName>{item.name}</S.ItemName>
               {renderQty(item)}
@@ -188,12 +189,12 @@ export default function ShoppingList() {
           {checked.map(item => (
             <S.ItemRow key={item._id} $checked>
               <S.Checkbox
-                type="checkbox"
                 checked
                 onChange={() => handleToggle(item._id)}
+                type="checkbox"
               />
               <S.ItemName $checked>{item.name}</S.ItemName>
-              {item.quantity && <S.QtyBadge $empty={false} $checked>{item.quantity}</S.QtyBadge>}
+              {item.quantity && <S.QtyBadge $checked $empty={false}>{item.quantity}</S.QtyBadge>}
               <S.CategoryTag>{item.category}</S.CategoryTag>
               <S.DeleteBtn onClick={() => handleDelete(item._id)} title="Remover">×</S.DeleteBtn>
             </S.ItemRow>

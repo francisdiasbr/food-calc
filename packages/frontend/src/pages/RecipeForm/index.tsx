@@ -6,12 +6,13 @@ import { scaleNutrients } from '../../utils/quantity';
 import CustomSelect from '../../components/CustomSelect/index.js';
 import {
   CompositionCard, CompositionModal, CompositionStyles as C, IngredientListView, IngredientPicker,
-  NutritionTotalCard, SavedToast, toggleInSet, useComposition,
+  NutritionTotalCard, SavedToast, useComposition,
 } from '../../components/composition';
 import * as S from './styles';
 import { useRecipeCategories } from './useRecipeCategories';
 import { api } from '../../utils/api';
 import { compressImage } from '../../utils/compressImage';
+import { toggleInSet } from '../../utils/sets';
 
 function RecipeForm() {
   const dvMap = useDvMap();
@@ -27,7 +28,7 @@ function RecipeForm() {
   const [url, setUrl] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [servings, setServings] = useState(1);
-  const [categoryDropdown, setCategoryDropdown] = useState<{ id: string; top: number; left: number } | null>(null);
+  const [categoryDropdown, setCategoryDropdown] = useState<{ id: string; left: number; top: number } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,22 +44,23 @@ function RecipeForm() {
     };
   }, [categoryDropdown]);
 
+  // Campos próprios da receita: vazios ao fechar, preenchidos com a receita ao editar
+  const fillRecipeFields = (recipe?: Recipe) => {
+    setCategory(recipe?.category || '');
+    setImage(recipe?.image || null);
+    setInstructions(recipe?.instructions || '');
+    setServings(recipe?.servings || 1);
+    setUrl(recipe?.url || '');
+  };
+
   const closeModal = () => {
     c.closeModal();
-    setCategory('');
-    setInstructions('');
-    setUrl('');
-    setImage(null);
-    setServings(1);
+    fillRecipeFields();
   };
 
   const openEditModal = (recipe: Recipe) => {
     c.openEdit(recipe);
-    setCategory(recipe.category || '');
-    setInstructions(recipe.instructions || '');
-    setUrl(recipe.url || '');
-    setImage(recipe.image || null);
-    setServings(recipe.servings || 1);
+    fillRecipeFields(recipe);
   };
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,10 +77,10 @@ function RecipeForm() {
   const handleSubmit = async () => {
     const saved = await c.save({
       category: category || undefined,
-      instructions: instructions.trim(),
-      url: url.trim() || undefined,
       image,
+      instructions: instructions.trim(),
       servings,
+      url: url.trim() || undefined,
     });
     if (saved) closeModal();
   };
@@ -89,7 +91,7 @@ function RecipeForm() {
       return;
     }
     const rect = anchor.getBoundingClientRect();
-    setCategoryDropdown({ id, top: rect.bottom + 4, left: rect.left });
+    setCategoryDropdown({ id, left: rect.left, top: rect.bottom + 4 });
   };
 
   const handleCategoryChange = async (id: string, newCategory: string) => {
@@ -115,36 +117,36 @@ function RecipeForm() {
     return (
       <CompositionCard
         key={recipe._id}
-        kind="receita"
-        name={recipe.name}
-        meta={`${recipe.ingredients.length} ingrediente${recipe.ingredients.length !== 1 ? 's' : ''}${recipe.servings > 1 ? ` · ${recipe.servings} porções` : ''}`}
-        calories={recipe.totalCalories}
-        expanded={c.expandedIds.has(recipe._id)}
-        onToggle={() => c.toggleExpand(recipe._id)}
-        onEdit={() => openEditModal(recipe)}
-        onDelete={() => c.remove(recipe._id)}
-        lead={recipe.image ? (
-          <S.RecipeThumb src={recipe.image} alt={recipe.name} />
-        ) : (
-          <S.RecipeThumbPlaceholder>🍽</S.RecipeThumbPlaceholder>
-        )}
         badges={
           <S.CategoryBadgeWrapper
-            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); toggleCategoryDropdown(recipe._id, e.currentTarget); }}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             <S.CategoryBadge $hasCategory={!!recipe.category}>
               {recipe.category || 'Categoria'}
             </S.CategoryBadge>
           </S.CategoryBadgeWrapper>
         }
+        calories={recipe.totalCalories}
+        expanded={c.expandedIds.has(recipe._id)}
+        kind="receita"
+        lead={recipe.image ? (
+          <S.RecipeThumb alt={recipe.name} src={recipe.image} />
+        ) : (
+          <S.RecipeThumbPlaceholder>🍽</S.RecipeThumbPlaceholder>
+        )}
+        meta={`${recipe.ingredients.length} ingrediente${recipe.ingredients.length !== 1 ? 's' : ''}${recipe.servings > 1 ? ` · ${recipe.servings} porções` : ''}`}
+        name={recipe.name}
+        onDelete={() => c.remove(recipe._id)}
+        onEdit={() => openEditModal(recipe)}
+        onToggle={() => c.toggleExpand(recipe._id)}
       >
-        {recipe.image && <S.RecipeImage src={recipe.image} alt={recipe.name} />}
+        {recipe.image && <S.RecipeImage alt={recipe.name} src={recipe.image} />}
         {recipe.totalNutrients && recipe.totalNutrients.length > 0 && (
           <NutritionTotalCard
-            title={isPerServing ? `Por Porção (1/${recipe.servings})` : 'Total da Receita'}
             calories={displayCalories}
             nutrients={displayNutrients}
+            title={isPerServing ? `Por Porção (1/${recipe.servings})` : 'Total da Receita'}
           >
             {recipe.servings > 1 && (
               <S.ServingToggle>
@@ -164,7 +166,7 @@ function RecipeForm() {
             )}
           </NutritionTotalCard>
         )}
-        <IngredientListView title="Ingredientes" ingredients={recipe.ingredients} />
+        <IngredientListView ingredients={recipe.ingredients} title="Ingredientes" />
         {recipe.instructions && (
           <div>
             <C.SectionTitle>Modo de Preparo</C.SectionTitle>
@@ -172,7 +174,7 @@ function RecipeForm() {
           </div>
         )}
         {recipe.url && (
-          <S.RecipeLink href={recipe.url} target="_blank" rel="noopener noreferrer">
+          <S.RecipeLink href={recipe.url} rel="noopener noreferrer" target="_blank">
             ▶ Ver receita
           </S.RecipeLink>
         )}
@@ -198,21 +200,21 @@ function RecipeForm() {
 
       {c.showModal && (
         <CompositionModal
-          title={c.editing ? 'Editar Receita' : 'Nova Receita'}
-          submitLabel={c.saving ? 'Salvando...' : c.editing ? 'Salvar Alterações' : 'Salvar Receita'}
-          submitDisabled={c.saving || c.ingredients.length === 0}
           onClose={closeModal}
           onSubmit={handleSubmit}
+          submitDisabled={c.saving || c.ingredients.length === 0}
+          submitLabel={c.saving ? 'Salvando...' : c.editing ? 'Salvar Alterações' : 'Salvar Receita'}
+          title={c.editing ? 'Editar Receita' : 'Nova Receita'}
         >
           <C.FormGroup>
             <label htmlFor="recipe-name">Nome da receita</label>
             <input
               id="recipe-name"
-              type="text"
-              value={c.name}
               onChange={(e) => c.setName(e.target.value)}
               placeholder="Ex: Bolo de cenoura"
               required
+              type="text"
+              value={c.name}
             />
           </C.FormGroup>
 
@@ -220,29 +222,29 @@ function RecipeForm() {
             <label htmlFor="recipe-category">Categoria</label>
             <CustomSelect
               id="recipe-category"
-              value={category}
               onChange={setCategory}
+              options={allCategories.map(cat => ({ label: cat, value: cat }))}
               placeholder="Sem categoria"
-              options={allCategories.map(cat => ({ value: cat, label: cat }))}
+              value={category}
             />
           </C.FormGroup>
 
           <IngredientPicker
-            label="Ingredientes"
-            placeholder="Buscar alimento para adicionar..."
             ingredients={c.ingredients}
+            label="Ingredientes"
             onChange={c.setIngredients}
+            placeholder="Buscar alimento para adicionar..."
           />
 
           <C.FormGroup>
             <label htmlFor="recipe-servings">Porções</label>
             <input
               id="recipe-servings"
-              type="number"
               min={1}
-              value={servings}
               onChange={(e) => setServings(Math.max(1, parseInt(e.target.value) || 1))}
               style={{ width: 80 }}
+              type="number"
+              value={servings}
             />
           </C.FormGroup>
 
@@ -250,9 +252,9 @@ function RecipeForm() {
             <label htmlFor="recipe-instructions">Modo de preparo</label>
             <textarea
               id="recipe-instructions"
-              value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Descreva o passo a passo..."
+              value={instructions}
             />
           </C.FormGroup>
 
@@ -260,10 +262,10 @@ function RecipeForm() {
             <label htmlFor="recipe-url">Link</label>
             <input
               id="recipe-url"
-              type="url"
-              value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://youtube.com/watch?v=..."
+              type="url"
+              value={url}
             />
           </C.FormGroup>
 
@@ -271,20 +273,20 @@ function RecipeForm() {
             <label>Foto</label>
             <input
               ref={imageInputRef}
-              type="file"
               accept="image/*"
               onChange={handleImageSelect}
               style={{ display: 'none' }}
+              type="file"
             />
             {image ? (
               <S.ImagePreview>
-                <S.ImagePreviewImage src={image} alt={c.name || 'Foto da receita'} />
-                <S.ImagePreviewRemoveButton type="button" onClick={() => setImage(null)} title="Remover foto">
+                <S.ImagePreviewImage alt={c.name || 'Foto da receita'} src={image} />
+                <S.ImagePreviewRemoveButton onClick={() => setImage(null)} title="Remover foto" type="button">
                   &times;
                 </S.ImagePreviewRemoveButton>
               </S.ImagePreview>
             ) : (
-              <S.ImagePickerButton type="button" onClick={() => imageInputRef.current?.click()}>
+              <S.ImagePickerButton onClick={() => imageInputRef.current?.click()} type="button">
                 + Adicionar foto
               </S.ImagePickerButton>
             )}
@@ -293,7 +295,7 @@ function RecipeForm() {
       )}
 
       {categoryDropdown && createPortal(
-        <S.CategoryDropdown style={{ top: categoryDropdown.top, left: categoryDropdown.left }}>
+        <S.CategoryDropdown style={{ left: categoryDropdown.left, top: categoryDropdown.top }}>
           {allCategories.map(cat => (
             <S.CategoryOption
               key={cat}
