@@ -1,11 +1,21 @@
-import { Schema, model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
+import { Timestamps } from './shared.js';
 
-const ShoppingItemSchema = new Schema({
-  name:      { type: String, required: true },
-  quantity:  { type: String, default: '' },
-  category:  { type: String, default: 'Outros' },
-  checked:   { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now },
-});
+interface IShoppingItem extends Document, Timestamps {
+  category: string;
+  checked: boolean;
+  name: string;
+  quantity: string;
+}
 
-export const ShoppingItem = model('ShoppingItem', ShoppingItemSchema);
+const ShoppingItemSchema = new Schema<IShoppingItem>(
+  {
+    category: { type: String, default: 'Outros' },
+    checked: { type: Boolean, default: false },
+    name: { type: String, required: true },
+    quantity: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+export const ShoppingItem = mongoose.model<IShoppingItem>('ShoppingItem', ShoppingItemSchema);

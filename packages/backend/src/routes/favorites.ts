@@ -8,13 +8,22 @@ import { handle } from '../utils/handle.js';
 
 const router = Router();
 
+// foodImage fica de fora: 75 itens guardam base64 (~110 MB no total).
+// A imagem é carregada sob demanda por GET /image ao abrir o detalhe.
 const PROJECTION = {
-  food: 1, quantity: 1, nutrients: 1, source: 1, category: 1,
-  foodEN: 1, brand: 1, composition: 1,
-  // foodImage fica de fora: 75 itens guardam base64 (~110 MB no total).
-  // A imagem é carregada sob demanda por GET /image ao abrir o detalhe.
-  foodKey: 1, quantityKey: 1, nutriScore: 1, nutriScoreGrade: 1,
+  brand: 1,
+  category: 1,
+  composition: 1,
   createdAt: 1, // ordena a visão "Recentes" na aba Alimentos
+  food: 1,
+  foodEN: 1,
+  foodKey: 1,
+  nutriScore: 1,
+  nutriScoreGrade: 1,
+  nutrients: 1,
+  quantity: 1,
+  quantityKey: 1,
+  source: 1,
 };
 
 let cache: unknown[] | null = null;
@@ -32,18 +41,18 @@ async function loadCache() {
 loadCache().catch(() => {});
 
 interface FavoriteRequest {
-  food: string;
-  quantity: string;
-  source?: string;
-  category?: string;
-  image?: string;
-  foodImage?: string;
-  foodEN?: string;
-  foodKey?: string;
-  quantityKey?: string;
-  composition?: string;
   brand?: string;
+  category?: string;
+  composition?: string;
+  food: string;
+  foodEN?: string;
+  foodImage?: string;
+  foodKey?: string;
+  image?: string;
   nutrients: Nutrient[];
+  quantity: string;
+  quantityKey?: string;
+  source?: string;
 }
 
 // Identifica um favorito; usado na query de /image e no body de DELETE e /propagate
@@ -74,7 +83,7 @@ router.get('/image', handle('[Favorites] Error loading image:', 'Failed to load 
 }));
 
 router.post('/', handle('[Favorites] Error saving:', 'Failed to save favorite', async (req: Request<{}, {}, FavoriteRequest>, res: Response) => {
-  const { food, quantity, source, category, image, foodImage, foodEN, nutrients, composition, brand } = req.body;
+  const { brand, category, composition, food, foodEN, foodImage, image, nutrients, quantity, source } = req.body;
 
   if (!food || !nutrients) {
     res.status(400).json({ error: 'food and nutrients are required' });
@@ -87,13 +96,13 @@ router.post('/', handle('[Favorites] Error saving:', 'Failed to save favorite', 
   // Only include fields that are actually provided, so we don't overwrite
   // existing values (e.g. foodImage populated by /populate-food-images skill)
   const { nutriScore, nutriScoreGrade } = calculateScore(nutrients, category, quantity);
-  const updateFields: Record<string, unknown> = { foodKey, quantityKey, food, quantity, source, nutrients, nutriScore, nutriScoreGrade: nutriScoreGrade ?? null };
-  if (category) updateFields.category = category;
-  if (image) updateFields.image = image;
-  if (foodImage) updateFields.foodImage = foodImage;
-  if (foodEN) updateFields.foodEN = foodEN;
-  if (composition) updateFields.composition = composition;
+  const updateFields: Record<string, unknown> = { food, foodKey, nutriScore, nutriScoreGrade: nutriScoreGrade ?? null, nutrients, quantity, quantityKey, source };
   if (brand) updateFields.brand = brand;
+  if (category) updateFields.category = category;
+  if (composition) updateFields.composition = composition;
+  if (foodEN) updateFields.foodEN = foodEN;
+  if (foodImage) updateFields.foodImage = foodImage;
+  if (image) updateFields.image = image;
 
   const saved = await FavoriteFood.findOneAndUpdate(
     { foodKey, quantityKey },
@@ -106,7 +115,7 @@ router.post('/', handle('[Favorites] Error saving:', 'Failed to save favorite', 
 }));
 
 router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favorite', async (req: Request<{}, {}, Partial<FavoriteRequest> & { foodKey: string; newQuantityKey?: string }>, res: Response) => {
-  const { foodKey, quantityKey, food, category, foodImage, foodEN, composition, brand, nutrients, quantity, newQuantityKey } = req.body;
+  const { brand, category, composition, food, foodEN, foodImage, foodKey, newQuantityKey, nutrients, quantity, quantityKey } = req.body;
 
   if (!foodKey || (!food && !category && !foodImage && !foodEN && !composition && brand === undefined && !nutrients && !quantity)) {
     res.status(400).json({ error: 'foodKey and at least one field to update are required' });
@@ -114,12 +123,12 @@ router.patch('/', handle('[Favorites] Error updating:', 'Failed to update favori
   }
 
   const update: Record<string, unknown> = {};
-  if (food) update.food = food;
-  if (category) update.category = category;
-  if (foodImage) update.foodImage = foodImage;
-  if (foodEN) update.foodEN = foodEN;
-  if (composition) update.composition = composition;
   if (brand !== undefined) update.brand = brand || null;
+  if (category) update.category = category;
+  if (composition) update.composition = composition;
+  if (food) update.food = food;
+  if (foodEN) update.foodEN = foodEN;
+  if (foodImage) update.foodImage = foodImage;
   if (nutrients) update.nutrients = nutrients;
 
   // Trocar a quantidade muda a chave do registro; feito aqui, no mesmo documento,

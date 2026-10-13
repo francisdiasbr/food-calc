@@ -1,41 +1,24 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { Nutrient, NutrientSchema } from './shared.js';
+import { FoodRecord, FoodRecordFields, Timestamps } from './shared.js';
 
-interface IFavoriteFood extends Document {
-  foodKey: string;
-  quantityKey: string;
-  food: string;
-  foodEN?: string;
-  quantity: string;
-  source?: string;
+interface IFavoriteFood extends Document, FoodRecord, Timestamps {
   category?: string;
-  image?: string;
-  foodImage?: string;
   composition?: string;
-  brand?: string;
+  foodImage?: string;
+  image?: string;
   nutriScore?: number;
   nutriScoreGrade?: string;
-  nutrients: Nutrient[];
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 const FavoriteFoodSchema = new Schema<IFavoriteFood>(
   {
-    foodKey: { type: String, required: true },
-    quantityKey: { type: String, required: true },
-    food: { type: String, required: true },
-    foodEN: { type: String },
-    quantity: { type: String, required: true },
-    source: { type: String },
+    ...FoodRecordFields,
     category: { type: String },
-    image: { type: String },
-    foodImage: { type: String },
     composition: { type: String },
-    brand: { type: String },
+    foodImage: { type: String },
+    image: { type: String },
     nutriScore: { type: Number },
     nutriScoreGrade: { type: String },
-    nutrients: [NutrientSchema],
   },
   { timestamps: true }
 );

@@ -1,18 +1,19 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { Timestamps } from './shared.js';
 
-export type CategoryGroup = 'mundo' | 'outras';
+export const CATEGORY_GROUPS = ['mundo', 'outras'] as const;
 
-interface IRecipeCategory extends Document {
-  name: string;
+export type CategoryGroup = typeof CATEGORY_GROUPS[number];
+
+interface IRecipeCategory extends Document, Timestamps {
   group: CategoryGroup;
-  createdAt: Date;
-  updatedAt: Date;
+  name: string;
 }
 
 const RecipeCategorySchema = new Schema<IRecipeCategory>(
   {
+    group: { type: String, enum: CATEGORY_GROUPS, default: 'outras' },
     name: { type: String, required: true, unique: true, trim: true },
-    group: { type: String, enum: ['mundo', 'outras'], default: 'outras' },
   },
   { timestamps: true }
 );

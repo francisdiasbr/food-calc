@@ -1,4 +1,5 @@
-import { NUTRIENT_DEFS } from '../utils/nutrients.js';
+import type { Nutrient } from '../models/shared.js';
+import { NUTRIENT_DEFS, findNutrient, nutrientValue, percentOfDv } from '../utils/nutrients.js';
 import type { UsdaFood } from './usdaFetch.js';
 
 /**
@@ -15,9 +16,6 @@ import type { UsdaFood } from './usdaFetch.js';
  *               SÃO o registro USDA apontado.
  */
 export type ApplyMode = 'fill' | 'micros' | 'replace';
-
-export type { Nutrient } from '../models/shared.js';
-import type { Nutrient } from '../models/shared.js';
 
 /**
  * Em 'fill'/'micros' o rótulo manda nos carboidratos: puxar `sugar` de um análogo genérico
@@ -37,11 +35,16 @@ const DEF_BY_KEY = new Map(NUTRIENT_DEFS.map(d => [d.key, d]));
 
 export interface ApplyResult { added: string[]; changed: string[] }
 
+interface ApplyOptions {
+  overwrite?: string[];
+  scale?: number;
+}
+
 export function applyUsda(
   nutrients: Nutrient[],
   usda: UsdaFood,
   mode: ApplyMode,
-  opts: { overwrite?: string[]; scale?: number } = {},
+  opts: ApplyOptions = {},
 ): ApplyResult {
   const overwrite = new Set(opts.overwrite ?? []);
   const values = { ...usda.nutrients };
@@ -49,7 +52,7 @@ export function applyUsda(
   // Quando a gordura total é do rótulo/TACO e o análogo tem outra, o perfil de ácidos
   // graxos precisa ser reescalado, senão sat+mono+poly estoura a gordura declarada.
   if (mode !== 'replace') {
-    const docFat = nutrients.find(n => n.key === 'fat')?.value;
+    const docFat = findNutrient(nutrients, 'fat')?.value;
     if (docFat && values.fat && Math.abs(docFat - values.fat) > 0.01) {
       const ratio = docFat / values.fat;
       for (const key of FAT_FRACTIONS) {
@@ -74,14 +77,14 @@ export function applyUsda(
     }
 
     const value = opts.scale ? parseFloat((raw * opts.scale).toFixed(4)) : raw;
-    const percent = def.dv > 0 ? Math.round((value / def.dv) * 100) : 0;
+    const percent = percentOfDv(value, def.dv);
     if (existing) {
       if (existing.value === value) continue;
       changed.push(`${key} ${existing.value} → ${value}`);
-      Object.assign(existing, { value, label: def.label, unit: def.unit, dv: def.dv, percent });
+      Object.assign(existing, { dv: def.dv, label: def.label, percent, unit: def.unit, value });
     } else {
       added.push(`${key} ${value}${def.unit}`);
-      nutrients.push({ key, label: def.label, value, unit: def.unit, dv: def.dv, percent });
+      nutrients.push({ dv: def.dv, key, label: def.label, percent, unit: def.unit, value });
     }
   }
 
@@ -91,9 +94,9 @@ export function applyUsda(
 
 /** netCarbs = carbs - fibra, a partir dos valores finais do próprio documento */
 function syncNetCarbs(nutrients: Nutrient[]): void {
-  const carbs = nutrients.find(n => n.key === 'carbs');
+  const carbs = findNutrient(nutrients, 'carbs');
   if (!carbs) return;
-  const fiber = nutrients.find(n => n.key === 'fiber')?.value ?? 0;
-  const net = nutrients.find(n => n.key === 'netCarbs');
+  const fiber = nutrientValue(nutrients, 'fiber');
+  const net = findNutrient(nutrients, 'netCarbs');
   if (net) net.value = parseFloat(Math.max(0, carbs.value - fiber).toFixed(4));
 }

@@ -9,13 +9,13 @@
  */
 
 export interface ChaveInfo {
-  chave: string;
-  uf: string;
   aamm: string;
+  chave: string;
   cnpj: string;
   modelo: string;
-  serie: string;
   numero: string;
+  serie: string;
+  uf: string;
 }
 
 // Dígito verificador: módulo 11 com pesos cíclicos de 2 a 9, da direita para a esquerda
@@ -64,13 +64,13 @@ export function extractChave(input: string): string | null {
 // Número, série e CNPJ vêm da própria chave — mais confiável que raspar do HTML
 export function parseChave(chave: string): ChaveInfo {
   return {
-    chave,
-    uf: chave.slice(0, 2),
     aamm: chave.slice(2, 6),
+    chave,
     cnpj: chave.slice(6, 20),
     modelo: chave.slice(20, 22),
-    serie: String(Number(chave.slice(22, 25))),
     numero: String(Number(chave.slice(25, 34))),
+    serie: String(Number(chave.slice(22, 25))),
+    uf: chave.slice(0, 2),
   };
 }
 

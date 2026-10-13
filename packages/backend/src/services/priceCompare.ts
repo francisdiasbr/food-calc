@@ -1,4 +1,4 @@
-import type { ReceiptProduct } from './nfeFetch.js';
+import type { ReceiptProduct } from '../models/Receipt.js';
 
 const NFE_ABBR: Record<string, string> = {
   // Carnes e aves
@@ -52,41 +52,45 @@ const WEIGHT_SUFFIX = /\b[A-Z]{0,3}\d+[.,]?\d*\s*(KG|GR|G|L|ML|LT)\b/gi;
 // ─── Weight / volume helpers ─────────────────────────────────────────────────
 
 interface WeightInfo {
-  value: number;       // base units: g for weight, ml for volume, count for unit
-  dimension: 'weight' | 'volume' | 'unit';
+  dimension: 'unit' | 'volume' | 'weight';
   isGranel: boolean;
+  value: number;       // base units: g for weight, ml for volume, count for unit
 }
 
 interface PricePerUnit {
-  value: number;
   label: string;   // '/kg', '/L', '/100g', '/100ml', '/unid.'
+  value: number;
 }
 
 interface CompareOption {
+  link: string | null;
   name: string;
   price: number | null;
-  link: string | null;
   pricePerUnit: PricePerUnit | null;
 }
 
 type CompareStore = 'atacadao' | 'carrefour';
 
 export interface CompareResult {
-  receiptName: string;
-  receiptUnitPrice: number;
-  receiptUnit: string;
-  receiptPricePerUnit: PricePerUnit | null;
-  receiptActualBase: number | null;
   options: CompareOption[];
+  receiptActualBase: number | null;
+  receiptName: string;
+  receiptPricePerUnit: PricePerUnit | null;
+  receiptUnit: string;
+  receiptUnitPrice: number;
 }
 
 // Formato comum devolvido pelas buscas das duas lojas
 interface StoreProduct {
+  available: boolean;
+  link: string | null;
   name: string;
   price: number | null;
-  link: string | null;
-  available: boolean;
 }
+
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+};
 
 function extractWeight(name: string): WeightInfo | null {
   // Handles plain weights (500G, 1KG) and prefixed sachês/variants (SH200G, DP500ML)
@@ -98,10 +102,10 @@ function extractWeight(name: string): WeightInfo | null {
   const last = found[found.length - 1];
   const val = parseFloat(last[1].replace(',', '.'));
   const unit = last[2].toUpperCase();
-  if (unit === 'KG') return { value: val * 1000, dimension: 'weight', isGranel: false };
-  if (unit === 'GR' || unit === 'G') return { value: val, dimension: 'weight', isGranel: false };
-  if (unit === 'L' || unit === 'LT') return { value: val * 1000, dimension: 'volume', isGranel: false };
-  if (unit === 'ML') return { value: val, dimension: 'volume', isGranel: false };
+  if (unit === 'KG') return { dimension: 'weight', isGranel: false, value: val * 1000 };
+  if (unit === 'GR' || unit === 'G') return { dimension: 'weight', isGranel: false, value: val };
+  if (unit === 'L' || unit === 'LT') return { dimension: 'volume', isGranel: false, value: val * 1000 };
+  if (unit === 'ML') return { dimension: 'volume', isGranel: false, value: val };
   return null;
 }
 
@@ -118,28 +122,32 @@ function extractWeightOrCount(name: string): WeightInfo | null {
   const w = extractWeight(name);
   if (w) return w;
   const count = extractCount(name);
-  if (count) return { value: count, dimension: 'unit', isGranel: false };
+  if (count) return { dimension: 'unit', isGranel: false, value: count };
   return null;
 }
 
 function getProductWeight(product: ReceiptProduct): WeightInfo | null {
   // Granel: sold per KG — unitPrice is already /kg; normalise to 1000g for per-unit calc
-  if (product.unit === 'KG') return { value: 1000, dimension: 'weight', isGranel: true };
+  if (product.unit === 'KG') return { dimension: 'weight', isGranel: true, value: 1000 };
   return extractWeightOrCount(product.name);
 }
 
-function getPricePerUnit(price: number, weight: WeightInfo): PricePerUnit {
-  if (weight.dimension === 'unit') return { value: price / weight.value, label: '/unid.' };
-  if (weight.value >= 500) {
-    return { value: price / weight.value * 1000, label: weight.dimension === 'volume' ? '/L' : '/kg' };
-  }
-  return { value: price / weight.value * 100, label: weight.dimension === 'volume' ? '/100ml' : '/100g' };
+// Preço na base indicada pelo rótulo ('/kg', '/L', '/100g', '/100ml', '/unid.')
+function calcMatchedPPU(price: number, weight: WeightInfo, label: string): PricePerUnit {
+  if (label === '/unid.') return { label, value: price / weight.value };
+  if (label === '/kg' || label === '/L') return { label, value: price / weight.value * 1000 };
+  return { label, value: price / weight.value * 100 };
 }
 
-function calcMatchedPPU(price: number, weight: WeightInfo, label: string): PricePerUnit {
-  if (label === '/unid.') return { value: price / weight.value, label };
-  if (label === '/kg' || label === '/L') return { value: price / weight.value * 1000, label };
-  return { value: price / weight.value * 100, label };
+// Rótulo natural para a quantidade: por kg/L a partir de 500, senão por 100 g/ml
+function ppuLabel(weight: WeightInfo): string {
+  if (weight.dimension === 'unit') return '/unid.';
+  if (weight.value >= 500) return weight.dimension === 'volume' ? '/L' : '/kg';
+  return weight.dimension === 'volume' ? '/100ml' : '/100g';
+}
+
+function getPricePerUnit(price: number, weight: WeightInfo): PricePerUnit {
+  return calcMatchedPPU(price, weight, ppuLabel(weight));
 }
 
 function normalizeStr(s: string): string {
@@ -267,10 +275,10 @@ function parseCarrefourStream(html: string): StoreProduct[] {
       }
 
       products.push({
+        available: price != null && price > 0,
+        link: `https://mercado.carrefour.com.br${link}`,
         name,
         price,
-        link: `https://mercado.carrefour.com.br${link}`,
-        available: price != null && price > 0,
       });
     } catch {
       // skip bad product
@@ -288,10 +296,7 @@ async function searchCarrefour(name: string): Promise<StoreProduct[]> {
   const url = `https://mercado.carrefour.com.br/busca/${encodeURIComponent(key)}`;
   try {
     const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml',
-      },
+      headers: { ...BROWSER_HEADERS, 'Accept': 'text/html,application/xhtml+xml' },
     });
     if (!response.ok) return [];
     const html = await response.text();
@@ -306,13 +311,13 @@ async function searchCarrefour(name: string): Promise<StoreProduct[]> {
 // ─── Atacadão ─────────────────────────────────────────────────────────────────
 
 interface AtacadaoRawProduct {
-  productName?: string;
-  link?: string | null;
   items?: Array<{
     sellers?: Array<{
-      commertialOffer?: { Price?: number | null; IsAvailable?: boolean };
+      commertialOffer?: { IsAvailable?: boolean; Price?: number | null };
     }>;
   }>;
+  link?: string | null;
+  productName?: string;
 }
 
 async function searchAtacadao(name: string): Promise<StoreProduct[]> {
@@ -320,10 +325,7 @@ async function searchAtacadao(name: string): Promise<StoreProduct[]> {
   const response = await fetch(
     `https://www.atacadao.com.br/api/catalog_system/pub/products/search?ft=${q}&_from=0&_to=4`,
     {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'application/json',
-      },
+      headers: { ...BROWSER_HEADERS, 'Accept': 'application/json' },
       redirect: 'follow',
     }
   );
@@ -336,10 +338,10 @@ async function searchAtacadao(name: string): Promise<StoreProduct[]> {
     .map(item => {
       const offer = item.items?.[0]?.sellers?.[0]?.commertialOffer;
       return {
+        available: offer?.IsAvailable ?? false,
+        link: item.link ?? null,
         name: item.productName as string,
         price: (offer?.Price != null && offer.Price > 0) ? offer.Price : null,
-        link: item.link ?? null,
-        available: offer?.IsAvailable ?? false,
       };
     });
 }
@@ -359,6 +361,14 @@ function weightRatio(a: WeightInfo, b: WeightInfo): number {
 // Compara um produto da nota com a loja: pontua os candidatos, descarta os
 // irrelevantes e devolve até 5 opções. Qualquer falha vira um resultado vazio.
 export async function compareProduct(p: ReceiptProduct, store: CompareStore): Promise<CompareResult> {
+  const empty: CompareResult = {
+    options: [],
+    receiptActualBase: null,
+    receiptName: p.name,
+    receiptPricePerUnit: null,
+    receiptUnit: p.unit,
+    receiptUnitPrice: p.unitPrice,
+  };
   try {
     const receiptWeight = getProductWeight(p);
     const receiptPPU = receiptWeight ? getPricePerUnit(p.unitPrice, receiptWeight) : null;
@@ -404,24 +414,16 @@ export async function compareProduct(p: ReceiptProduct, store: CompareStore): Pr
       })
       .filter(s => s.relevant && ratioOk(s.mWeight))
       .slice(0, 5)
-      .map(({ name, price, link, mWeight }): CompareOption => {
+      .map(({ link, mWeight, name, price }): CompareOption => {
         const pricePerUnit = price != null && price > 0 && mWeight && receiptWeight && receiptPPU &&
           mWeight.dimension === receiptWeight.dimension
           ? calcMatchedPPU(price, mWeight, receiptPPU.label)
           : null;
-        return { name, price, link, pricePerUnit };
+        return { link, name, price, pricePerUnit };
       });
 
-    return {
-      receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
-      receiptPricePerUnit: receiptPPU,
-      receiptActualBase,
-      options,
-    };
+    return { ...empty, options, receiptActualBase, receiptPricePerUnit: receiptPPU };
   } catch {
-    return {
-      receiptName: p.name, receiptUnitPrice: p.unitPrice, receiptUnit: p.unit,
-      receiptPricePerUnit: null, receiptActualBase: null, options: [],
-    };
+    return empty;
   }
 }

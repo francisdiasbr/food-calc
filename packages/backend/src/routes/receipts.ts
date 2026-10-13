@@ -1,14 +1,15 @@
 import { Router, Request, Response } from 'express';
-import { PAYMENT_METHODS, Receipt } from '../models/Receipt.js';
+import { PAYMENT_METHODS, Receipt, ReceiptProduct } from '../models/Receipt.js';
 import { extractChave, parseChave } from '../utils/nfeKey.js';
-import { ReceiptProduct, SVRS_HOST, fetchFromSvrs, fetchFromSefaz } from '../services/nfeFetch.js';
+import { SVRS_HOST, fetchFromSvrs, fetchFromSefaz } from '../services/nfeFetch.js';
 import { CompareResult, compareProduct } from '../services/priceCompare.js';
+import { toMonth } from '../utils/dates.js';
 import { handle } from '../utils/handle.js';
 
 const router = Router();
 
 // POST /api/receipts/compare — compare receipt products against Atacadão or Carrefour
-router.post('/compare', async (req: Request, res: Response) => {
+router.post('/compare', handle('[Receipts] Error comparing:', 'Failed to compare products', async (req: Request, res: Response) => {
   const { products, store = 'atacadao' } = req.body;
 
   if (!Array.isArray(products) || products.length === 0) {
@@ -29,7 +30,7 @@ router.post('/compare', async (req: Request, res: Response) => {
 
   console.log(`[Receipts] Compare (${store}): ${results.filter(r => r.options.length > 0).length}/${results.length} com opções`);
   res.json(results);
-});
+}));
 
 // POST /api/receipts/fetch — busca e parseia a NF-e sem salvar.
 // Aceita a URL do QR code, a URL do portal da SEFAZ, ou a chave de 44 dígitos.
@@ -82,7 +83,7 @@ router.get('/', handle('[Receipts] Error listing:', 'Failed to list receipts', a
 
 // POST /api/receipts — save a receipt
 router.post('/', handle('[Receipts] Error saving:', 'Failed to save receipt', async (req: Request, res: Response) => {
-  const { url, chave, store, issuedAt, number, series, total, discount, products } = req.body;
+  const { chave, discount, issuedAt, number, products, series, store, total, url } = req.body;
 
   if (!store?.name || !issuedAt || !products || !Array.isArray(products)) {
     res.status(400).json({ error: 'store.name, issuedAt and products are required' });
@@ -100,19 +101,18 @@ router.post('/', handle('[Receipts] Error saving:', 'Failed to save receipt', as
   }
 
   const date = new Date(issuedAt);
-  const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
   const receipt = await Receipt.create({
-    url,
     chave: chave || undefined,
-    store,
-    issuedAt: date,
-    number: number || '',
-    series: series || '',
-    total,
     discount: discount || 0,
+    issuedAt: date,
+    month: toMonth(date),
+    number: number || '',
     products,
-    month,
+    series: series || '',
+    store,
+    total,
+    url,
   });
 
   console.log(`[Receipts] Saved: "${store.name}" — ${products.length} products — R$ ${total}`);
@@ -120,24 +120,16 @@ router.post('/', handle('[Receipts] Error saving:', 'Failed to save receipt', as
 }));
 
 // PATCH /api/receipts/:id — update paymentMethod
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch('/:id', handle('[Receipts] Error updating:', 'Failed to update receipt', async (req: Request, res: Response) => {
   const { paymentMethod } = req.body;
   if (!PAYMENT_METHODS.includes(paymentMethod)) {
     res.status(400).json({ error: `paymentMethod must be one of: ${PAYMENT_METHODS.map(m => `"${m}"`).join(', ')}` });
     return;
   }
-  try {
-    const receipt = await Receipt.findByIdAndUpdate(
-      req.params.id,
-      { paymentMethod },
-      { new: true }
-    );
-    if (!receipt) { res.status(404).json({ error: 'Not found' }); return; }
-    res.json(receipt);
-  } catch {
-    res.status(500).json({ error: 'Failed to update' });
-  }
-});
+  const receipt = await Receipt.findByIdAndUpdate(req.params.id, { paymentMethod }, { new: true });
+  if (!receipt) { res.status(404).json({ error: 'Not found' }); return; }
+  res.json(receipt);
+}));
 
 // DELETE /api/receipts/:id
 router.delete('/:id', handle('[Receipts] Error deleting:', 'Failed to delete receipt', async (req: Request, res: Response) => {

@@ -1,24 +1,23 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { Timestamps } from './shared.js';
 
-interface IStockItem extends Document {
-  name: string;
-  quantity: string;
+interface IStockItem extends Document, Timestamps {
   category?: string;
+  expiryDate?: Date;
+  name: string;
   notes?: string;
   purchaseDate?: Date;
-  expiryDate?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  quantity: string;
 }
 
 const StockItemSchema = new Schema<IStockItem>(
   {
-    name: { type: String, required: true },
-    quantity: { type: String, required: true },
     category: { type: String },
+    expiryDate: { type: Date },
+    name: { type: String, required: true },
     notes: { type: String },
     purchaseDate: { type: Date },
-    expiryDate: { type: Date },
+    quantity: { type: String, required: true },
   },
   { timestamps: true }
 );

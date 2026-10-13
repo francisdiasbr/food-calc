@@ -1,42 +1,47 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { Timestamps } from './shared.js';
 
-export type Sex = 'M' | 'F';
-export type ActivityLevel = 'sedentario' | 'leve' | 'moderado' | 'intenso' | 'muito_intenso';
-export type Goal = 'perder' | 'manter' | 'ganhar';
+export const ACTIVITY_LEVELS = ['sedentario', 'leve', 'moderado', 'intenso', 'muito_intenso'] as const;
+export const GOALS = ['perder', 'manter', 'ganhar'] as const;
+export const SEXES = ['M', 'F'] as const;
 
-interface IProfile extends Document {
-  key: string; // singleton: sempre 'default' (o app não tem noção de usuário)
-  sex: Sex;
-  birthDate: string; // YYYY-MM-DD
-  heightCm: number;
-  weightKg: number;
+export type ActivityLevel = typeof ACTIVITY_LEVELS[number];
+export type Goal = typeof GOALS[number];
+export type Sex = typeof SEXES[number];
+
+interface MacroSplit {
+  carbs: number;
+  fat: number;
+  protein: number;
+}
+
+interface IProfile extends Document, Timestamps {
   activityLevel: ActivityLevel;
+  birthDate: string; // YYYY-MM-DD
   goal: Goal;
-  macroSplit: { protein: number; carbs: number; fat: number }; // % das calorias
+  heightCm: number;
+  key: string; // singleton: sempre 'default' (o app não tem noção de usuário)
+  macroSplit: MacroSplit; // % das calorias
   overrides: Record<string, number>; // key do nutriente -> VD manual
-  createdAt: Date;
-  updatedAt: Date;
+  sex: Sex;
+  weightKg: number;
 }
 
 const ProfileSchema = new Schema<IProfile>(
   {
-    key: { type: String, required: true, unique: true, default: 'default' },
-    sex: { type: String, enum: ['M', 'F'], required: true },
+    activityLevel: { type: String, enum: ACTIVITY_LEVELS, required: true },
     birthDate: { type: String, required: true },
+    goal: { type: String, enum: GOALS, required: true },
     heightCm: { type: Number, required: true },
-    weightKg: { type: Number, required: true },
-    activityLevel: {
-      type: String,
-      enum: ['sedentario', 'leve', 'moderado', 'intenso', 'muito_intenso'],
-      required: true,
-    },
-    goal: { type: String, enum: ['perder', 'manter', 'ganhar'], required: true },
+    key: { type: String, required: true, unique: true, default: 'default' },
     macroSplit: {
-      protein: { type: Number, required: true },
       carbs: { type: Number, required: true },
       fat: { type: Number, required: true },
+      protein: { type: Number, required: true },
     },
     overrides: { type: Map, of: Number, default: {} },
+    sex: { type: String, enum: SEXES, required: true },
+    weightKg: { type: Number, required: true },
   },
   { timestamps: true }
 );

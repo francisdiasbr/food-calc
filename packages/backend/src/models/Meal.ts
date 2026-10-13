@@ -1,23 +1,11 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
+import { Composition, CompositionFields, Timestamps } from './shared.js';
 
-interface IMeal extends Document {
-  name: string;
-  ingredients: Ingredient[];
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-  createdAt: Date;
-  updatedAt: Date;
-}
+// Categoria do FavoriteFood que espelha cada refeição (ver routes/meals.ts e services/propagate.ts)
+export const MEAL_CATEGORY = 'Refeições';
 
-const MealSchema = new Schema<IMeal>(
-  {
-    name: { type: String, required: true },
-    ingredients: [IngredientSchema],
-    totalCalories: { type: Number },
-    totalNutrients: [NutrientSchema],
-  },
-  { timestamps: true }
-);
+interface IMeal extends Document, Composition, Timestamps {}
+
+const MealSchema = new Schema<IMeal>(CompositionFields, { timestamps: true });
 
 export const Meal = mongoose.model<IMeal>('Meal', MealSchema);

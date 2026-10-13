@@ -1,72 +1,88 @@
 import type { Nutrient } from '../models/shared.js';
 
 interface NutrientDef {
-  key: string;
+  dv: number; // 0 = sem DV definido
   edamamKey: string;
+  key: string;
   label: string;
   unit: string;
-  dv: number; // 0 = sem DV definido
 }
 
 // Definição unificada de todos os nutrientes
 // A ordem deste array define a ordem de exibição
 export const NUTRIENT_DEFS: NutrientDef[] = [
   // Calorias
-  { key: 'calories', edamamKey: 'ENERC_KCAL', label: 'Calorias', unit: 'kcal', dv: 2000 },
+  { dv: 2000, edamamKey: 'ENERC_KCAL', key: 'calories', label: 'Calorias', unit: 'kcal' },
   // Resumo principal
-  { key: 'water', edamamKey: 'WATER', label: 'Água', unit: 'g', dv: 0 },
-  { key: 'protein', edamamKey: 'PROCNT', label: 'Proteína', unit: 'g', dv: 50 },
+  { dv: 0, edamamKey: 'WATER', key: 'water', label: 'Água', unit: 'g' },
+  { dv: 50, edamamKey: 'PROCNT', key: 'protein', label: 'Proteína', unit: 'g' },
   // Carboidratos + sub-itens
-  { key: 'carbs', edamamKey: 'CHOCDF', label: 'Carboidratos', unit: 'g', dv: 300 },
-  { key: 'netCarbs', edamamKey: 'CHOCDF.net', label: 'Carboidratos Líquidos', unit: 'g', dv: 0 },
-  { key: 'fiber', edamamKey: 'FIBTG', label: 'Fibra Alimentar', unit: 'g', dv: 25 },
-  { key: 'sugar', edamamKey: 'SUGAR', label: 'Açúcares', unit: 'g', dv: 50 },
-  { key: 'addedSugar', edamamKey: 'SUGAR.added', label: 'Açúcar Adicionado', unit: 'g', dv: 50 },
-  { key: 'sugarAlcohol', edamamKey: 'Sugar.alcohol', label: 'Álcool de Açúcar', unit: 'g', dv: 0 },
+  { dv: 300, edamamKey: 'CHOCDF', key: 'carbs', label: 'Carboidratos', unit: 'g' },
+  { dv: 0, edamamKey: 'CHOCDF.net', key: 'netCarbs', label: 'Carboidratos Líquidos', unit: 'g' },
+  { dv: 25, edamamKey: 'FIBTG', key: 'fiber', label: 'Fibra Alimentar', unit: 'g' },
+  { dv: 50, edamamKey: 'SUGAR', key: 'sugar', label: 'Açúcares', unit: 'g' },
+  { dv: 50, edamamKey: 'SUGAR.added', key: 'addedSugar', label: 'Açúcar Adicionado', unit: 'g' },
+  { dv: 0, edamamKey: 'Sugar.alcohol', key: 'sugarAlcohol', label: 'Álcool de Açúcar', unit: 'g' },
   // Gorduras + sub-itens
-  { key: 'fat', edamamKey: 'FAT', label: 'Gordura Total', unit: 'g', dv: 65 },
-  { key: 'saturatedFat', edamamKey: 'FASAT', label: 'Gordura Saturada', unit: 'g', dv: 20 },
-  { key: 'transFat', edamamKey: 'FATRN', label: 'Gordura Trans', unit: 'g', dv: 0 },
-  { key: 'monoFat', edamamKey: 'FAMS', label: 'Gordura Monoinsaturada', unit: 'g', dv: 0 },
-  { key: 'polyFat', edamamKey: 'FAPU', label: 'Gordura Poli-insaturada', unit: 'g', dv: 0 },
-  { key: 'omega3', edamamKey: 'ALA', label: 'Ômega-3', unit: 'g', dv: 1 },
-  { key: 'cholesterol', edamamKey: 'CHOLE', label: 'Colesterol', unit: 'mg', dv: 300 },
+  { dv: 65, edamamKey: 'FAT', key: 'fat', label: 'Gordura Total', unit: 'g' },
+  { dv: 20, edamamKey: 'FASAT', key: 'saturatedFat', label: 'Gordura Saturada', unit: 'g' },
+  { dv: 0, edamamKey: 'FATRN', key: 'transFat', label: 'Gordura Trans', unit: 'g' },
+  { dv: 0, edamamKey: 'FAMS', key: 'monoFat', label: 'Gordura Monoinsaturada', unit: 'g' },
+  { dv: 0, edamamKey: 'FAPU', key: 'polyFat', label: 'Gordura Poli-insaturada', unit: 'g' },
+  { dv: 1, edamamKey: 'ALA', key: 'omega3', label: 'Ômega-3', unit: 'g' },
+  { dv: 300, edamamKey: 'CHOLE', key: 'cholesterol', label: 'Colesterol', unit: 'mg' },
   // Sódio
-  { key: 'sodium', edamamKey: 'NA', label: 'Sódio', unit: 'mg', dv: 2300 },
+  { dv: 2300, edamamKey: 'NA', key: 'sodium', label: 'Sódio', unit: 'mg' },
   // Vitaminas
-  { key: 'vitaminA', edamamKey: 'VITA_RAE', label: 'Vitamina A (Retinol)', unit: 'mcg', dv: 900 },
-  { key: 'vitaminB1', edamamKey: 'THIA', label: 'Vitamina B1 (Tiamina)', unit: 'mg', dv: 1.2 },
-  { key: 'vitaminB2', edamamKey: 'RIBF', label: 'Vitamina B2 (Riboflavina)', unit: 'mg', dv: 1.3 },
-  { key: 'vitaminB3', edamamKey: 'NIA', label: 'Vitamina B3 (Niacina)', unit: 'mg', dv: 16 },
-  { key: 'vitaminB5', edamamKey: 'PANTAC', label: 'Vitamina B5 (Ác. Pantotênico)', unit: 'mg', dv: 5 },
-  { key: 'vitaminB6', edamamKey: 'VITB6A', label: 'Vitamina B6 (Piridoxina)', unit: 'mg', dv: 1.7 },
-  { key: 'vitaminB7', edamamKey: 'VITB7', label: 'Vitamina B7 (Biotina)', unit: 'mcg', dv: 30 },
-  { key: 'vitaminB8', edamamKey: 'CHOLINE_TOT', label: 'Vitamina B8 (Colina)', unit: 'mg', dv: 550 },
-  { key: 'vitaminB12', edamamKey: 'VITB12', label: 'Vitamina B12 (Cobalamina)', unit: 'mcg', dv: 2.4 },
-  { key: 'vitaminC', edamamKey: 'VITC', label: 'Vitamina C (Ác. Ascórbico)', unit: 'mg', dv: 90 },
-  { key: 'vitaminD', edamamKey: 'VITD', label: 'Vitamina D (Calciferol)', unit: 'UI', dv: 600 },
-  { key: 'vitaminE', edamamKey: 'TOCPHA', label: 'Vitamina E (Tocoferol)', unit: 'mg', dv: 15 },
-  { key: 'vitaminK', edamamKey: 'VITK1', label: 'Vitamina K (Filoquinona)', unit: 'mcg', dv: 120 },
-  { key: 'vitaminB9', edamamKey: 'FOLDFE', label: 'Folato', unit: 'mcg', dv: 400 },
-  { key: 'folateFood', edamamKey: 'FOLFD', label: 'Folato (Alimentos)', unit: 'mcg', dv: 0 },
-  { key: 'folicAcid', edamamKey: 'FOLAC', label: 'Ácido Fólico', unit: 'mcg', dv: 0 },
+  { dv: 900, edamamKey: 'VITA_RAE', key: 'vitaminA', label: 'Vitamina A (Retinol)', unit: 'mcg' },
+  { dv: 1.2, edamamKey: 'THIA', key: 'vitaminB1', label: 'Vitamina B1 (Tiamina)', unit: 'mg' },
+  { dv: 1.3, edamamKey: 'RIBF', key: 'vitaminB2', label: 'Vitamina B2 (Riboflavina)', unit: 'mg' },
+  { dv: 16, edamamKey: 'NIA', key: 'vitaminB3', label: 'Vitamina B3 (Niacina)', unit: 'mg' },
+  { dv: 5, edamamKey: 'PANTAC', key: 'vitaminB5', label: 'Vitamina B5 (Ác. Pantotênico)', unit: 'mg' },
+  { dv: 1.7, edamamKey: 'VITB6A', key: 'vitaminB6', label: 'Vitamina B6 (Piridoxina)', unit: 'mg' },
+  { dv: 30, edamamKey: 'VITB7', key: 'vitaminB7', label: 'Vitamina B7 (Biotina)', unit: 'mcg' },
+  { dv: 550, edamamKey: 'CHOLINE_TOT', key: 'vitaminB8', label: 'Vitamina B8 (Colina)', unit: 'mg' },
+  { dv: 2.4, edamamKey: 'VITB12', key: 'vitaminB12', label: 'Vitamina B12 (Cobalamina)', unit: 'mcg' },
+  { dv: 90, edamamKey: 'VITC', key: 'vitaminC', label: 'Vitamina C (Ác. Ascórbico)', unit: 'mg' },
+  { dv: 600, edamamKey: 'VITD', key: 'vitaminD', label: 'Vitamina D (Calciferol)', unit: 'UI' },
+  { dv: 15, edamamKey: 'TOCPHA', key: 'vitaminE', label: 'Vitamina E (Tocoferol)', unit: 'mg' },
+  { dv: 120, edamamKey: 'VITK1', key: 'vitaminK', label: 'Vitamina K (Filoquinona)', unit: 'mcg' },
+  { dv: 400, edamamKey: 'FOLDFE', key: 'vitaminB9', label: 'Folato', unit: 'mcg' },
+  { dv: 0, edamamKey: 'FOLFD', key: 'folateFood', label: 'Folato (Alimentos)', unit: 'mcg' },
+  { dv: 0, edamamKey: 'FOLAC', key: 'folicAcid', label: 'Ácido Fólico', unit: 'mcg' },
   // Minerais
-  { key: 'calcium', edamamKey: 'CA', label: 'Cálcio', unit: 'mg', dv: 1000 },
-  { key: 'iron', edamamKey: 'FE', label: 'Ferro', unit: 'mg', dv: 18 },
-  { key: 'magnesium', edamamKey: 'MG', label: 'Magnésio', unit: 'mg', dv: 400 },
-  { key: 'phosphorus', edamamKey: 'P', label: 'Fósforo', unit: 'mg', dv: 1250 },
-  { key: 'potassium', edamamKey: 'K', label: 'Potássio', unit: 'mg', dv: 3500 },
-  { key: 'zinc', edamamKey: 'ZN', label: 'Zinco', unit: 'mg', dv: 11 },
-  { key: 'copper', edamamKey: 'CU', label: 'Cobre', unit: 'mg', dv: 0.9 },
-  { key: 'manganese', edamamKey: 'MN', label: 'Manganês', unit: 'mg', dv: 2.3 },
-  { key: 'selenium', edamamKey: 'SE', label: 'Selênio', unit: 'mcg', dv: 55 },
+  { dv: 1000, edamamKey: 'CA', key: 'calcium', label: 'Cálcio', unit: 'mg' },
+  { dv: 18, edamamKey: 'FE', key: 'iron', label: 'Ferro', unit: 'mg' },
+  { dv: 400, edamamKey: 'MG', key: 'magnesium', label: 'Magnésio', unit: 'mg' },
+  { dv: 1250, edamamKey: 'P', key: 'phosphorus', label: 'Fósforo', unit: 'mg' },
+  { dv: 3500, edamamKey: 'K', key: 'potassium', label: 'Potássio', unit: 'mg' },
+  { dv: 11, edamamKey: 'ZN', key: 'zinc', label: 'Zinco', unit: 'mg' },
+  { dv: 0.9, edamamKey: 'CU', key: 'copper', label: 'Cobre', unit: 'mg' },
+  { dv: 2.3, edamamKey: 'MN', key: 'manganese', label: 'Manganês', unit: 'mg' },
+  { dv: 55, edamamKey: 'SE', key: 'selenium', label: 'Selênio', unit: 'mcg' },
 ];
+
+export const findNutrient = (nutrients: Nutrient[], key: string): Nutrient | undefined =>
+  nutrients.find(n => n.key === key);
+
+// Valor de um nutriente pela chave; 0 quando ausente
+export const nutrientValue = (nutrients: Nutrient[], key: string): number =>
+  findNutrient(nutrients, key)?.value ?? 0;
+
+// Arredonda pela magnitude: 1 casa acima de 100, 2 acima de 1, senão 4 (micros em mcg/mg)
+export function roundByMagnitude(v: number): number {
+  const abs = Math.abs(v);
+  return parseFloat(v.toFixed(abs >= 100 ? 1 : abs >= 1 ? 2 : 4));
+}
+
+// %DV inteiro; 0 quando o nutriente não tem DV definido
+export const percentOfDv = (value: number, dv: number): number =>
+  dv > 0 ? Math.round((value / dv) * 100) : 0;
 
 export function scaleNutrients(base: Nutrient[], scale: number): Nutrient[] {
   return base.map(n => {
     const value = parseFloat((n.value * scale).toFixed(2));
-    const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-    return { ...n, value, percent };
+    return { ...n, percent: percentOfDv(value, n.dv), value };
   });
 }
 
@@ -77,8 +93,7 @@ export function sumNutrients(all: Nutrient[][]): Nutrient[] {
       const existing = map.get(n.key);
       if (existing) {
         const value = parseFloat((existing.value + n.value).toFixed(2));
-        const percent = n.dv > 0 ? Math.round((value / n.dv) * 100) : 0;
-        map.set(n.key, { ...existing, value, percent });
+        map.set(n.key, { ...existing, percent: percentOfDv(value, n.dv), value });
       } else {
         map.set(n.key, { ...n });
       }

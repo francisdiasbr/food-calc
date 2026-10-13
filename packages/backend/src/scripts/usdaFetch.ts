@@ -1,6 +1,5 @@
-import path from 'path';
-import dotenv from 'dotenv';
-dotenv.config({ path: path.join(__dirname, '../../.env') });
+import { run } from './lib.js';
+import { roundByMagnitude as round } from '../utils/nutrients.js';
 
 /**
  * Consulta o USDA FoodData Central e devolve os nutrientes já mapeados para as
@@ -40,8 +39,8 @@ export async function usdaSearch(query: string, pageSize = 8) {
 }
 
 export interface UsdaFood {
-  fdcId: number;
   description: string;
+  fdcId: number;
   /** chave do app → valor já escalado para `grams` */
   nutrients: Record<string, number>;
 }
@@ -51,7 +50,7 @@ export async function usdaFood(fdcId: number, grams: number): Promise<UsdaFood> 
   if (!res.ok) throw new Error(`USDA food ${fdcId}: ${res.status}`);
   const data = await res.json() as {
     description: string;
-    foodNutrients: { nutrient: { number: string; unitName: string }; amount?: number }[];
+    foodNutrients: { amount?: number; nutrient: { number: string; unitName: string } }[];
   };
 
   const factor = grams / 100; // USDA publica sempre por 100g
@@ -74,13 +73,7 @@ export async function usdaFood(fdcId: number, grams: number): Promise<UsdaFood> 
   if (nutrients.carbs !== undefined) {
     nutrients.netCarbs = round(nutrients.carbs - (nutrients.fiber ?? 0));
   }
-  return { fdcId, description: data.description, nutrients };
-}
-
-function round(v: number): number {
-  const abs = Math.abs(v);
-  const digits = abs >= 100 ? 1 : abs >= 1 ? 2 : 4;
-  return parseFloat(v.toFixed(digits));
+  return { description: data.description, fdcId, nutrients };
 }
 
 async function main() {
@@ -101,4 +94,4 @@ async function main() {
   process.exit(1);
 }
 
-if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) run(main);

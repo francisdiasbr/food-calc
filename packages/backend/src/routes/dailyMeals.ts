@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { DailyMeal } from '../models/DailyMeal.js';
+import { DailyMeal, MEAL_PERIODS } from '../models/DailyMeal.js';
+import { toISODate } from '../utils/dates.js';
 import { handle } from '../utils/handle.js';
 
 const router = Router();
@@ -7,10 +8,6 @@ const router = Router();
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 366;
 const MAX_BULK_ENTRIES = 50;
-const PERIODS = ['manha', 'almoco', 'tarde', 'noite'];
-
-const toISO = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 type ParsedRange = { dates: string[] } | { error: string };
 
@@ -30,7 +27,7 @@ function parseRangeQuery(from: unknown, to: unknown): ParsedRange | null {
   const dates: string[] = [];
   const end = new Date(`${to}T00:00:00`);
   for (const d = new Date(`${from}T00:00:00`); d <= end && dates.length < MAX_RANGE_DAYS; d.setDate(d.getDate() + 1)) {
-    dates.push(toISO(d));
+    dates.push(toISODate(d));
   }
   return { dates };
 }
@@ -70,7 +67,7 @@ router.get('/summary', handle('[DailyMeals] Error fetching summary:', 'Failed to
     for (let i = 0; i < days; i++) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
-      dates.push(toISO(d));
+      dates.push(toISODate(d));
     }
   }
 
@@ -136,7 +133,7 @@ router.post('/bulk', handle('[DailyMeals] Error adding in bulk:', 'Failed to add
   const invalid = entries.find((e: Record<string, unknown>) =>
     typeof e?.date !== 'string' || !DATE_RE.test(e.date) ||
     !e?.food || !Array.isArray(e?.nutrients) ||
-    (e.period !== undefined && !PERIODS.includes(e.period as string))
+    (e.period !== undefined && !(MEAL_PERIODS as readonly string[]).includes(e.period as string))
   );
   if (invalid) {
     res.status(400).json({ error: 'every entry needs a valid date (YYYY-MM-DD), food, nutrients and period' });
@@ -146,39 +143,39 @@ router.post('/bulk', handle('[DailyMeals] Error adding in bulk:', 'Failed to add
   const meals = await DailyMeal.insertMany(
     entries.map((e: Record<string, unknown>) => ({
       date: e.date,
-      period: e.period || 'manha',
       food: e.food,
+      nutrients: e.nutrients,
+      period: e.period || 'manha',
       quantity: e.quantity,
       source: e.source,
-      nutrients: e.nutrients,
     }))
   );
   res.status(201).json(meals);
 }));
 
 router.post('/', handle('[DailyMeals] Error adding:', 'Failed to add daily meal', async (req: Request, res: Response) => {
-  const { date, period, food, quantity, source, nutrients } = req.body;
+  const { date, food, nutrients, period, quantity, source } = req.body;
 
   if (!date || !food || !nutrients) {
     res.status(400).json({ error: 'date, food, and nutrients are required' });
     return;
   }
 
-  const meal = await DailyMeal.create({ date, period: period || 'manha', food, quantity, source, nutrients });
+  const meal = await DailyMeal.create({ date, food, nutrients, period: period || 'manha', quantity, source });
   res.status(201).json(meal);
 }));
 
 // Move várias entradas de uma vez; usado ao soltar com Shift em outra célula da grade
 router.patch('/bulk', handle('[DailyMeals] Error moving in bulk:', 'Failed to move daily meals', async (req: Request, res: Response) => {
-  const { ids, date, period } = req.body;
+  const { date, ids, period } = req.body;
 
   if (rejectInvalidBulk(ids, 'ids', res)) return;
   if (typeof date !== 'string' || !DATE_RE.test(date)) {
     res.status(400).json({ error: 'date must be YYYY-MM-DD' });
     return;
   }
-  if (!PERIODS.includes(period)) {
-    res.status(400).json({ error: `period must be one of ${PERIODS.join(', ')}` });
+  if (!MEAL_PERIODS.includes(period)) {
+    res.status(400).json({ error: `period must be one of ${MEAL_PERIODS.join(', ')}` });
     return;
   }
 
@@ -189,7 +186,7 @@ router.patch('/bulk', handle('[DailyMeals] Error moving in bulk:', 'Failed to mo
 
 router.patch('/:id', handle('[DailyMeals] Error updating:', 'Failed to update daily meal', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { quantity, nutrients } = req.body;
+  const { nutrients, quantity } = req.body;
 
   const meal = await DailyMeal.findById(id);
   if (!meal) {

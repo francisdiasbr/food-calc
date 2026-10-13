@@ -1,31 +1,22 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { Nutrient, NutrientSchema, Ingredient, IngredientSchema } from './shared.js';
+import { Composition, CompositionFields, Timestamps } from './shared.js';
 
-interface IRecipe extends Document {
-  name: string;
+interface IRecipe extends Document, Composition, Timestamps {
   category?: string;
-  ingredients: Ingredient[];
-  instructions: string;
-  url?: string;
   image?: string;
+  instructions: string;
   servings: number;
-  totalCalories?: number;
-  totalNutrients?: Nutrient[];
-  createdAt: Date;
-  updatedAt: Date;
+  url?: string;
 }
 
 const RecipeSchema = new Schema<IRecipe>(
   {
-    name: { type: String, required: true },
+    ...CompositionFields,
     category: { type: String },
-    ingredients: [IngredientSchema],
-    instructions: { type: String, default: '' },
-    url: { type: String },
     image: { type: String },
+    instructions: { type: String, default: '' },
     servings: { type: Number, default: 1, min: 1 },
-    totalCalories: { type: Number },
-    totalNutrients: [NutrientSchema],
+    url: { type: String },
   },
   { timestamps: true }
 );

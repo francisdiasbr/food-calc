@@ -1,31 +1,21 @@
 import type { Model } from 'mongoose';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { DailyMeal } from '../models/DailyMeal.js';
-import { Meal } from '../models/Meal.js';
+import { MEAL_CATEGORY, Meal } from '../models/Meal.js';
 import { Recipe } from '../models/Recipe.js';
-import type { Ingredient, Nutrient } from '../models/shared.js';
+import type { Composition, FoodNutrition, Nutrient } from '../models/shared.js';
 import { propagateRecipeToDiary } from '../utils/servings.js';
-import { scaleNutrients, sumNutrients } from '../utils/nutrients.js';
+import { findNutrient, scaleNutrients, sumNutrients } from '../utils/nutrients.js';
 import { parseGrams } from '../utils/quantity.js';
 import { toKey } from '../utils/keys.js';
 
-interface PropagatedFavorite {
-  food: string;
-  quantity: string;
-  nutrients: Nutrient[];
-}
-
-interface Composition {
-  _id: unknown;
-  name: string;
-  ingredients: Ingredient[];
-  totalCalories?: number;
-}
+// Documento de Meal ou Recipe como sai do `.lean()`
+type CompositionDoc = Pick<Composition, 'ingredients' | 'name' | 'totalCalories'> & { _id: unknown };
 
 interface PropagateResult {
   dailyMealsUpdated: number;
-  recipesUpdated: number;
   mealsUpdated: number;
+  recipesUpdated: number;
 }
 
 function escapeRegex(text: string): RegExp {
@@ -34,9 +24,9 @@ function escapeRegex(text: string): RegExp {
 
 // Reaplica os nutrientes de um favorito nos ingredientes de receitas ou refeições que o usam
 // e recalcula os totais. `onUpdated` recebe cada documento alterado com o novo total.
-async function recomputeIngredients<T extends Composition>(
+async function recomputeIngredients<T extends CompositionDoc>(
   model: Model<T>,
-  fav: PropagatedFavorite,
+  fav: FoodNutrition,
   onUpdated: (doc: T, total: Nutrient[]) => Promise<void>,
 ): Promise<number> {
   const baseGrams = parseGrams(fav.quantity);
@@ -48,20 +38,20 @@ async function recomputeIngredients<T extends Composition>(
       if (ing.food.trim().toLowerCase() !== foodNameLower) return ing;
       const ingGrams = parseGrams(ing.quantity);
       const nutrients = scaleNutrients(fav.nutrients, baseGrams && ingGrams ? ingGrams / baseGrams : 1);
-      const cal = nutrients.find(n => n.key === 'calories');
-      return { food: ing.food, quantity: ing.quantity, nutrients, calories: cal ? Math.round(cal.value) : ing.calories };
+      const cal = findNutrient(nutrients, 'calories');
+      return { calories: cal ? Math.round(cal.value) : ing.calories, food: ing.food, nutrients, quantity: ing.quantity };
     });
     const total = sumNutrients(ingredients.map(ing => ing.nutrients ?? []));
-    const calTotal = total.find(n => n.key === 'calories');
+    const calTotal = findNutrient(total, 'calories');
     const totalCalories = calTotal ? Math.round(calTotal.value) : doc.totalCalories;
-    await model.updateOne({ _id: doc._id }, { $set: { ingredients, totalNutrients: total, totalCalories } });
+    await model.updateOne({ _id: doc._id }, { $set: { ingredients, totalCalories, totalNutrients: total } });
     await onUpdated(doc, total);
   }
   return docs.length;
 }
 
 // Propaga os nutrientes de um favorito para o diário, as receitas e as refeições que o usam.
-export async function propagateFavorite(fav: PropagatedFavorite): Promise<PropagateResult> {
+export async function propagateFavorite(fav: FoodNutrition): Promise<PropagateResult> {
   const baseGrams = parseGrams(fav.quantity);
   let dailyMealsUpdated = 0;
 
@@ -87,9 +77,9 @@ export async function propagateFavorite(fav: PropagatedFavorite): Promise<Propag
 
   // 3. Meals that use it → sync the meal's FavoriteFood → diary entries of the meal
   const mealsUpdated = await recomputeIngredients(Meal, fav, async (meal, total) => {
-    await FavoriteFood.updateOne({ foodKey: toKey(meal.name), category: 'Refeições' }, { $set: { nutrients: total } });
+    await FavoriteFood.updateOne({ category: MEAL_CATEGORY, foodKey: toKey(meal.name) }, { $set: { nutrients: total } });
     await updateDailyMealsForFood(meal.name, total, null);
   });
 
-  return { dailyMealsUpdated, recipesUpdated, mealsUpdated };
+  return { dailyMealsUpdated, mealsUpdated, recipesUpdated };
 }

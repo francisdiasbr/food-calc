@@ -13,7 +13,7 @@ router.get('/', handle('[Recipes] Error listing:', 'Failed to list recipes', asy
 }));
 
 router.post('/', handle('[Recipes] Error creating:', 'Failed to create recipe', async (req: Request, res: Response) => {
-  const { name, category, ingredients, instructions, url, image, servings, totalCalories, totalNutrients } = req.body;
+  const { category, image, ingredients, instructions, name, servings, totalCalories, totalNutrients, url } = req.body;
 
   if (!name || !ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
     res.status(400).json({ error: 'name and at least one ingredient are required' });
@@ -22,14 +22,14 @@ router.post('/', handle('[Recipes] Error creating:', 'Failed to create recipe', 
 
   const servingsNum = Math.max(1, Math.round(servings || 1));
 
-  const recipe = await Recipe.create({ name, category, ingredients, instructions, url, image, servings: servingsNum, totalCalories, totalNutrients });
+  const recipe = await Recipe.create({ category, image, ingredients, instructions, name, servings: servingsNum, totalCalories, totalNutrients, url });
 
   res.status(201).json(recipe);
 }));
 
 router.patch('/:id', handle('[Recipes] Error updating:', 'Failed to update recipe', async (req: Request, res: Response) => {
   const { servings, totalNutrients } = req.body;
-  const update = pickDefined(req.body, ['category', 'name', 'ingredients', 'instructions', 'url', 'image', 'servings', 'totalCalories', 'totalNutrients']);
+  const update = pickDefined(req.body, ['category', 'image', 'ingredients', 'instructions', 'name', 'servings', 'totalCalories', 'totalNutrients', 'url']);
   if (servings !== undefined) update.servings = Math.max(1, Math.round(servings || 1));
 
   const recipe = await Recipe.findByIdAndUpdate(req.params.id, update, { new: true });

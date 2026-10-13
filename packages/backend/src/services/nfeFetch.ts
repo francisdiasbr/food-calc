@@ -1,30 +1,33 @@
 import { parse } from 'node-html-parser';
+import type { ReceiptProduct, ReceiptStore } from '../models/Receipt.js';
 import { ChaveInfo, formatCnpj } from '../utils/nfeKey.js';
 
 export const SVRS_HOST = 'dfe-portal.svrs.rs.gov.br';
 const SEFAZ_RS_URL = 'https://www.sefaz.rs.gov.br/ASP/AAE_ROOT/NFE/SAT-WEB-NFE-NFC_2.asp';
 
-export interface ReceiptProduct {
-  name: string;
-  quantity: number;
-  unit: string;
-  unitPrice: number;
-  total: number;
-}
-
 interface ParsedReceipt {
-  store: { name: string; cnpj: string; address: string };
+  discount: number;
   issuedAt: string;
   number: string;
-  series: string;
-  total: number;
-  discount: number;
   products: ReceiptProduct[];
+  series: string;
+  store: ReceiptStore;
+  total: number;
 }
 
 function parseBRL(value: string): number {
   return parseFloat(value.replace(/\./g, '').replace(',', '.')) || 0;
 }
+
+// "13/10/2026" + "14:05:00" → ISO; sem data, usa agora
+function toIssuedAt(dateMatch: RegExpMatchArray | null): string {
+  if (!dateMatch) return new Date().toISOString();
+  const [, datePart, timePart] = dateMatch;
+  const [day, month, year] = datePart.split('/');
+  return new Date(`${year}-${month}-${day}T${timePart}`).toISOString();
+}
+
+const isValidProduct = (p: ReceiptProduct) => Boolean(p.name) && p.quantity > 0 && p.total > 0;
 
 function parseNFeHtml(html: string): ParsedReceipt {
   const root = parse(html);
@@ -58,12 +61,7 @@ function parseNFeHtml(html: string): ParsedReceipt {
 
   const number = numberMatch ? numberMatch[1] : '';
   const series = seriesMatch ? seriesMatch[1] : '';
-  let issuedAt = new Date().toISOString();
-  if (dateMatch) {
-    const [, datePart, timePart] = dateMatch;
-    const [day, month, year] = datePart.split('/');
-    issuedAt = new Date(`${year}-${month}-${day}T${timePart}`).toISOString();
-  }
+  const issuedAt = toIssuedAt(dateMatch);
 
   // Products: table#tabResult — each <tr id="Item + N"> has specific spans
   const rows = root.querySelectorAll('#tabResult tr');
@@ -85,9 +83,8 @@ function parseNFeHtml(html: string): ParsedReceipt {
     const unitPrice = parseBRL((unitPriceEl?.text || '0').replace(/Vl\.\s*Unit\.:/i, '').replace(/\s+/g, '').trim());
     const total = parseBRL(valorEl.text.trim());
 
-    if (name && quantity > 0 && total > 0) {
-      products.push({ name, quantity, unit, unitPrice, total });
-    }
+    const product = { name, quantity, total, unit, unitPrice };
+    if (isValidProduct(product)) products.push(product);
   }
 
   // Totals: .totalNumb elements — order: [qty_items, valor_total, desconto, valor_a_pagar(txtMax)]
@@ -107,13 +104,13 @@ function parseNFeHtml(html: string): ParsedReceipt {
   }
 
   return {
-    store: { name: storeName, cnpj, address },
+    discount,
     issuedAt,
     number,
-    series,
-    total,
-    discount,
     products,
+    series,
+    store: { address, cnpj, name: storeName },
+    total,
   };
 }
 
@@ -137,12 +134,7 @@ function parseSefazHtml(html: string, info: ChaveInfo): ParsedReceipt {
 
   // Ancorar no rótulo: a página também traz "Data/Hora da Consulta", que não é a emissão
   const dateMatch = fullText.match(/Data de Emiss[ãa]o:?\s*(\d{2}\/\d{2}\/\d{4})\D{0,4}(\d{2}:\d{2}:\d{2})/i);
-  let issuedAt = new Date().toISOString();
-  if (dateMatch) {
-    const [, datePart, timePart] = dateMatch;
-    const [day, month, year] = datePart.split('/');
-    issuedAt = new Date(`${year}-${month}-${day}T${timePart}`).toISOString();
-  }
+  const issuedAt = toIssuedAt(dateMatch);
 
   const products: ReceiptProduct[] = [];
   for (const row of root.querySelectorAll('tr')) {
@@ -156,11 +148,11 @@ function parseSefazHtml(html: string, info: ChaveInfo): ParsedReceipt {
     const product = {
       name,
       quantity: parseBRL(qty),
+      total: parseBRL(total),
       unit: (unit || 'UN').toUpperCase(),
       unitPrice: parseBRL(unitPrice),
-      total: parseBRL(total),
     };
-    if (product.name && product.quantity > 0 && product.total > 0) products.push(product);
+    if (isValidProduct(product)) products.push(product);
   }
 
   const labelled = (label: RegExp): number => {
@@ -176,19 +168,19 @@ function parseSefazHtml(html: string, info: ChaveInfo): ParsedReceipt {
   const total = parseFloat((grossTotal - discount).toFixed(2));
 
   return {
-    store: { name: storeName, cnpj: formatCnpj(info.cnpj), address },
+    discount,
     issuedAt,
     number: info.numero,
-    series: info.serie,
-    total,
-    discount,
     products,
+    series: info.serie,
+    store: { address, cnpj: formatCnpj(info.cnpj), name: storeName },
+    total,
   };
 }
 
 const FETCH_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; food-calc/1.0)',
   'Accept': 'text/html,application/xhtml+xml',
+  'User-Agent': 'Mozilla/5.0 (compatible; food-calc/1.0)',
 };
 
 // Portal do QR code: a página já vem pronta, e o hash faz parte da URL
@@ -203,8 +195,8 @@ export async function fetchFromSvrs(url: string): Promise<ParsedReceipt> {
 export async function fetchFromSefaz(info: ChaveInfo): Promise<ParsedReceipt> {
   const response = await fetch(SEFAZ_RS_URL, {
     method: 'POST',
+    body: new URLSearchParams({ Action: 'Avançar', HML: 'false', chaveNFe: info.chave }),
     headers: { ...FETCH_HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ HML: 'false', chaveNFe: info.chave, Action: 'Avançar' }),
   });
   if (!response.ok) throw new Error(`Portal SEFAZ-RS retornou ${response.status}`);
 

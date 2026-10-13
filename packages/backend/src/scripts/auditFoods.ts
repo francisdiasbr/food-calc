@@ -1,8 +1,4 @@
-import path from 'path';
-import dotenv from 'dotenv';
-dotenv.config({ path: path.join(__dirname, '../../.env') });
-
-import mongoose from 'mongoose';
+import { APPLY, WITHOUT_IMAGES, connectDb, disconnectDb, run } from './lib.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { calculateScore } from '../utils/nutriScore.js';
 import { usdaFood } from './usdaFetch.js';
@@ -19,181 +15,181 @@ import { applyUsda, type ApplyMode } from './usdaApply.js';
  */
 
 interface Item {
-  food: string;
-  /** só quando o mesmo nome tem mais de uma porção cadastrada (chia, pão de forma) */
-  quantityKey?: string;
   fdcId: number;
+  food: string;
   grams: number;
   mode?: ApplyMode;
+  /** só quando o mesmo nome tem mais de uma porção cadastrada (chia, pão de forma) */
+  quantityKey?: string;
 }
 
 const ITEMS: Item[] = [
   // --- Crucíferas / Legumes / Tubérculos ---
-  { food: 'tomate',               fdcId: 170457, grams: 100 },
-  { food: 'Brócolis',             fdcId: 170379, grams: 100 },
-  { food: 'repolho',              fdcId: 169975, grams: 100 },
-  { food: 'batata',               fdcId: 170026, grams: 100 },
-  { food: 'espinafre',            fdcId: 168462, grams: 100 },
-  { food: 'cebola roxa',          fdcId: 170000, grams: 100 },
-  { food: 'cebola branca',        fdcId: 170000, grams: 100 },
-  { food: 'cenoura',              fdcId: 170393, grams: 100 },
-  { food: 'abobrinha (zucchini)', fdcId: 169291, grams: 100 },
-  { food: 'couve',                fdcId: 168421, grams: 100 },
-  { food: 'Pepino japonês',       fdcId: 168409, grams: 100 },
-  { food: 'Pimentão verde',       fdcId: 170427, grams: 100 },
-  { food: 'Repolho Roxo',         fdcId: 169977, grams: 100 },
-  { food: 'Rúcula',               fdcId: 169387, grams: 20  }, // "1 xícara"
-  { food: 'Chuchu',               fdcId: 170402, grams: 100 },
-  { food: 'beterraba',            fdcId: 169145, grams: 100 },
-  { food: 'alface',               fdcId: 168431, grams: 50  },
-  { food: 'berinjela',            fdcId: 169228, grams: 100 },
-  { food: 'vagem',                fdcId: 169961, grams: 100 },
+  { fdcId:  170457, food: 'tomate',               grams: 100 },
+  { fdcId:  170379, food: 'Brócolis',             grams: 100 },
+  { fdcId:  169975, food: 'repolho',              grams: 100 },
+  { fdcId:  170026, food: 'batata',               grams: 100 },
+  { fdcId:  168462, food: 'espinafre',            grams: 100 },
+  { fdcId:  170000, food: 'cebola roxa',          grams: 100 },
+  { fdcId:  170000, food: 'cebola branca',        grams: 100 },
+  { fdcId:  170393, food: 'cenoura',              grams: 100 },
+  { fdcId:  169291, food: 'abobrinha (zucchini)', grams: 100 },
+  { fdcId:  168421, food: 'couve',                grams: 100 },
+  { fdcId:  168409, food: 'Pepino japonês',       grams: 100 },
+  { fdcId:  170427, food: 'Pimentão verde',       grams: 100 },
+  { fdcId:  169977, food: 'Repolho Roxo',         grams: 100 },
+  { fdcId:  169387, food: 'Rúcula',               grams:  20 }, // "1 xícara"
+  { fdcId:  170402, food: 'Chuchu',               grams: 100 },
+  { fdcId:  169145, food: 'beterraba',            grams: 100 },
+  { fdcId:  168431, food: 'alface',               grams:  50 },
+  { fdcId:  169228, food: 'berinjela',            grams: 100 },
+  { fdcId:  169961, food: 'vagem',                grams: 100 },
 
   // --- Cereais ---
-  { food: 'arroz cru',        fdcId: 168877, grams: 100 },
-  { food: 'arroz cozido',     fdcId: 169708, grams: 100 },
-  { food: 'aveia em flocos',  fdcId: 173904, grams: 40  },
-  { food: 'pipoca',           fdcId: 167959, grams: 100 },
-  { food: 'Trigo para kibe',  fdcId: 170688, grams: 50  },
+  { fdcId:  168877, food: 'arroz cru',       grams: 100 },
+  { fdcId:  169708, food: 'arroz cozido',    grams: 100 },
+  { fdcId:  173904, food: 'aveia em flocos', grams:  40 },
+  { fdcId:  167959, food: 'pipoca',          grams: 100 },
+  { fdcId:  170688, food: 'Trigo para kibe', grams:  50 },
 
   // --- Leguminosas / Grãos / Oleaginosas ---
-  { food: 'feijão preto cozido',    fdcId: 175237, grams: 100 },
-  { food: 'Feijão vermelho cozido', fdcId: 175242, grams: 100 },
-  { food: 'Feijão branco cozido',   fdcId: 175249, grams: 100 },
-  { food: 'lentilha vermelha',      fdcId: 172420, grams: 100 },
-  { food: 'lentilha normal',        fdcId: 172420, grams: 60  },
-  { food: 'Grão de Bico',           fdcId: 173757, grams: 220 },
-  { food: 'Linhaça Marrom',         fdcId: 169414, grams: 15  },
-  { food: 'Castanha do Pará',       fdcId: 170569, grams: 100 },
-  { food: 'amêndoas',               fdcId: 170567, grams: 100 },
+  { fdcId:  175237, food: 'feijão preto cozido',    grams: 100 },
+  { fdcId:  175242, food: 'Feijão vermelho cozido', grams: 100 },
+  { fdcId:  175249, food: 'Feijão branco cozido',   grams: 100 },
+  { fdcId:  172420, food: 'lentilha vermelha',      grams: 100 },
+  { fdcId:  172420, food: 'lentilha normal',        grams:  60 },
+  { fdcId:  173757, food: 'Grão de Bico',           grams: 220 },
+  { fdcId:  169414, food: 'Linhaça Marrom',         grams:  15 },
+  { fdcId:  170569, food: 'Castanha do Pará',       grams: 100 },
+  { fdcId:  170567, food: 'amêndoas',               grams: 100 },
 
   // --- Frutas ---
-  { food: 'banana',          fdcId: 173944, grams: 100 },
-  { food: 'manga',           fdcId: 169910, grams: 337 }, // "1" = uma manga inteira
-  { food: 'manga palmer',    fdcId: 169910, grams: 100 },
-  { food: 'mamão',           fdcId: 169926, grams: 100 },
-  { food: 'goiaba',          fdcId: 173044, grams: 100 },
-  { food: 'maracujá',        fdcId: 169108, grams: 100 },
-  { food: 'abacaxi',         fdcId: 169124, grams: 100 },
-  { food: 'limão',           fdcId: 167746, grams: 100 },
-  { food: 'laranja',         fdcId: 169097, grams: 100 },
-  { food: 'avocado',         fdcId: 171705, grams: 100 },
-  { food: 'kiwi',            fdcId: 168153, grams: 100 },
-  { food: 'morango',         fdcId: 167762, grams: 100 },
-  { food: 'uva',             fdcId: 174683, grams: 100 },
-  { food: 'blueberry',       fdcId: 171711, grams: 100 },
-  { food: 'melancia',        fdcId: 167765, grams: 100 },
-  { food: 'Melão espanhol',  fdcId: 169092, grams: 100 }, // os macros gravados são de cantaloupe
-  { food: 'pêssego',         fdcId: 169928, grams: 100 },
-  { food: 'ameixa',          fdcId: 169949, grams: 100 },
-  { food: 'maçã',            fdcId: 171688, grams: 100 },
-  { food: 'maçã verde',      fdcId: 168202, grams: 166 },
-  { food: 'pera',            fdcId: 169118, grams: 100 },
+  { fdcId:  173944, food: 'banana',         grams: 100 },
+  { fdcId:  169910, food: 'manga',          grams: 337 }, // "1" = uma manga inteira
+  { fdcId:  169910, food: 'manga palmer',   grams: 100 },
+  { fdcId:  169926, food: 'mamão',          grams: 100 },
+  { fdcId:  173044, food: 'goiaba',         grams: 100 },
+  { fdcId:  169108, food: 'maracujá',       grams: 100 },
+  { fdcId:  169124, food: 'abacaxi',        grams: 100 },
+  { fdcId:  167746, food: 'limão',          grams: 100 },
+  { fdcId:  169097, food: 'laranja',        grams: 100 },
+  { fdcId:  171705, food: 'avocado',        grams: 100 },
+  { fdcId:  168153, food: 'kiwi',           grams: 100 },
+  { fdcId:  167762, food: 'morango',        grams: 100 },
+  { fdcId:  174683, food: 'uva',            grams: 100 },
+  { fdcId:  171711, food: 'blueberry',      grams: 100 },
+  { fdcId:  167765, food: 'melancia',       grams: 100 },
+  { fdcId:  169092, food: 'Melão espanhol', grams: 100 }, // os macros gravados são de cantaloupe
+  { fdcId:  169928, food: 'pêssego',        grams: 100 },
+  { fdcId:  169949, food: 'ameixa',         grams: 100 },
+  { fdcId:  171688, food: 'maçã',           grams: 100 },
+  { fdcId:  168202, food: 'maçã verde',     grams: 166 },
+  { fdcId:  169118, food: 'pera',           grams: 100 },
 
   // --- Sementes com mais de uma porção cadastrada ---
-  { food: 'chia', quantityKey: '',    fdcId: 170554, grams: 100 },
-  { food: 'chia', quantityKey: '20g', fdcId: 170554, grams: 20  },
-  { food: 'chia', quantityKey: '15g', fdcId: 170554, grams: 15  },
+  { fdcId:  170554, food: 'chia', grams: 100, quantityKey: '' },
+  { fdcId:  170554, food: 'chia', grams:  20, quantityKey: '20g' },
+  { fdcId:  170554, food: 'chia', grams:  15, quantityKey: '15g' },
 
   // --- Massas (todas secas; o análogo genérico é o mesmo) ---
-  { food: 'Massa spaghetti rummo',             fdcId: 169736, grams: 80  },
-  { food: 'Massa fusilli rummo',               fdcId: 169736, grams: 80  },
-  { food: 'Massa farfalle de cecco',           fdcId: 169736, grams: 80  },
-  { food: 'Massa de lasanha',                  fdcId: 169736, grams: 80  },
-  { food: 'Massa tagliatelle / lasagnette',    fdcId: 169736, grams: 100 },
-  { food: 'Massa Garofalo',                    fdcId: 169736, grams: 85  },
-  { food: 'Massa de Arroz Urbano Zero Glúten', fdcId: 169742, grams: 80  }, // macarrão de arroz
-  { food: 'Miojo Turma da Mônica Tomate Suave', fdcId: 171177, grams: 85, mode: 'micros' },
+  { fdcId:  169736, food: 'Massa spaghetti rummo',              grams:  80 },
+  { fdcId:  169736, food: 'Massa fusilli rummo',                grams:  80 },
+  { fdcId:  169736, food: 'Massa farfalle de cecco',            grams:  80 },
+  { fdcId:  169736, food: 'Massa de lasanha',                   grams:  80 },
+  { fdcId:  169736, food: 'Massa tagliatelle / lasagnette',     grams: 100 },
+  { fdcId:  169736, food: 'Massa Garofalo',                     grams:  85 },
+  { fdcId:  169742, food: 'Massa de Arroz Urbano Zero Glúten',  grams:  80 }, // macarrão de arroz
+  { fdcId:  171177, food: 'Miojo Turma da Mônica Tomate Suave', grams:  85, mode: 'micros' },
 
   // --- Pães ---
-  { food: 'pão de sal (cacetinho)',   fdcId: 172795, grams: 50  },
-  { food: 'Pão de Hambúrguer',        fdcId: 172796, grams: 50  },
-  { food: 'Pão de Hot Dog Bauducco',  fdcId: 172796, grams: 50  },
-  { food: 'pão de queijo',            fdcId: 167944, grams: 100 },
-  { food: 'Pão de queijo',            fdcId: 167944, grams: 50  },
-  { food: 'pão de forma', quantityKey: '50_gram_(2_fatias)', fdcId: 174924, grams: 50 },
-  { food: 'pão de forma', quantityKey: '25g_(1_fatia)',      fdcId: 174924, grams: 25 },
+  { fdcId:  172795, food: 'pão de sal (cacetinho)',  grams:  50 },
+  { fdcId:  172796, food: 'Pão de Hambúrguer',       grams:  50 },
+  { fdcId:  172796, food: 'Pão de Hot Dog Bauducco', grams:  50 },
+  { fdcId:  167944, food: 'pão de queijo',           grams: 100 },
+  { fdcId:  167944, food: 'Pão de queijo',           grams:  50 },
+  { fdcId:  174924, food: 'pão de forma',            grams:  50, quantityKey: '50_gram_(2_fatias)' },
+  { fdcId:  174924, food: 'pão de forma',            grams:  25, quantityKey: '25g_(1_fatia)' },
 
   // --- Condimentos ---
-  { food: 'gengibre',                    fdcId: 169231, grams: 20  },
-  { food: 'manjericão',                  fdcId: 172232, grams: 100 },
-  { food: 'Ketchup',                     fdcId: 168556, grams: 12,  mode: 'micros' },
-  { food: 'Mostarda Heinz',              fdcId: 172234, grams: 12,  mode: 'micros' },
-  { food: 'Filippo Berio Classic Pesto', fdcId: 171185, grams: 100, mode: 'micros' },
-  { food: 'Shoyu light',                 fdcId: 174277, grams: 15,  mode: 'micros' },
+  { fdcId:  169231, food: 'gengibre',                    grams:  20 },
+  { fdcId:  172232, food: 'manjericão',                  grams: 100 },
+  { fdcId:  168556, food: 'Ketchup',                     grams:  12, mode: 'micros' },
+  { fdcId:  172234, food: 'Mostarda Heinz',              grams:  12, mode: 'micros' },
+  { fdcId:  171185, food: 'Filippo Berio Classic Pesto', grams: 100, mode: 'micros' },
+  { fdcId:  174277, food: 'Shoyu light',                 grams:  15, mode: 'micros' },
 
   // --- Não categorizado ---
-  { food: 'milho',                              fdcId: 169998, grams: 100 },
-  { food: 'alface americana (iceberg lettuce)', fdcId: 169248, grams: 100 },
-  { food: 'oak leaf lettuce',                   fdcId: 168431, grams: 100 },
-  { food: 'tangerine',                          fdcId: 169105, grams: 100 },
-  { food: 'suco de laranja',                    fdcId: 169098, grams: 100 },
-  { food: 'Alho cru',                           fdcId: 169230, grams: 100 },
-  { food: 'Ervilha verde congelada',            fdcId: 170016, grams: 100 },
-  { food: 'Filé de Tilápia Cru',                fdcId: 175176, grams: 100 },
-  { food: 'Alcatra crua',                       fdcId: 174763, grams: 100 },
-  { food: 'queijo mussarela',                   fdcId: 170845, grams: 20,  mode: 'micros' },
-  { food: 'Champignon em conserva',             fdcId: 169254, grams: 50,  mode: 'micros' },
-  { food: 'Batata palha',                       fdcId: 168854, grams: 25,  mode: 'micros' },
-  { food: 'Açúcar mascavo',                     fdcId: 168833, grams: 15,  mode: 'micros' },
-  { food: 'Fermento em pó químico',             fdcId: 172804, grams: 4.5, mode: 'micros' },
+  { fdcId:  169998, food: 'milho',                              grams: 100 },
+  { fdcId:  169248, food: 'alface americana (iceberg lettuce)', grams: 100 },
+  { fdcId:  168431, food: 'oak leaf lettuce',                   grams: 100 },
+  { fdcId:  169105, food: 'tangerine',                          grams: 100 },
+  { fdcId:  169098, food: 'suco de laranja',                    grams: 100 },
+  { fdcId:  169230, food: 'Alho cru',                           grams: 100 },
+  { fdcId:  170016, food: 'Ervilha verde congelada',            grams: 100 },
+  { fdcId:  175176, food: 'Filé de Tilápia Cru',                grams: 100 },
+  { fdcId:  174763, food: 'Alcatra crua',                       grams: 100 },
+  { fdcId:  170845, food: 'queijo mussarela',                   grams:  20, mode: 'micros' },
+  { fdcId:  169254, food: 'Champignon em conserva',             grams:  50, mode: 'micros' },
+  { fdcId:  168854, food: 'Batata palha',                       grams:  25, mode: 'micros' },
+  { fdcId:  168833, food: 'Açúcar mascavo',                     grams:  15, mode: 'micros' },
+  { fdcId:  172804, food: 'Fermento em pó químico',             grams: 4.5, mode: 'micros' },
 
   // --- Farinhas / Gorduras (o rótulo manda nos macros, análogo só traz micros) ---
-  { food: 'farinha de trigo sêmola',       fdcId: 168894,  grams: 100 },
-  { food: 'farinha de amêndoas',           fdcId: 2261420, grams: 100 },
-  { food: 'Farinha de arroz',              fdcId: 790214,  grams: 100 },
-  { food: 'Farinha de rosca',              fdcId: 174928,  grams: 30,  mode: 'micros' },
-  { food: 'amido de milho',                fdcId: 169698,  grams: 20,  mode: 'micros' },
-  { food: 'Tapioca',                       fdcId: 169717,  grams: 100, mode: 'micros' },
-  { food: 'açúcar',                        fdcId: 169655,  grams: 100 },
-  { food: 'farinha de Linhaça Dourada',    fdcId: 169414,  grams: 15,  mode: 'micros' },
-  { food: 'óleo de soja',                  fdcId: 171411,  grams: 15,  mode: 'micros' },
-  { food: 'óleo',                          fdcId: 171411,  grams: 111, mode: 'micros' },
-  { food: 'azeite de oliva',               fdcId: 171413,  grams: 13,  mode: 'micros' },
-  { food: 'manteiga',                      fdcId: 173430,  grams: 10,  mode: 'micros' },
-  { food: 'Pasta de amendoim',             fdcId: 172458,  grams: 15,  mode: 'micros' },
-  { food: 'Pasta de gergelim tahine',      fdcId: 168604,  grams: 20,  mode: 'micros' },
+  { fdcId:  168894, food: 'farinha de trigo sêmola',    grams: 100 },
+  { fdcId: 2261420, food: 'farinha de amêndoas',        grams: 100 },
+  { fdcId:  790214, food: 'Farinha de arroz',           grams: 100 },
+  { fdcId:  174928, food: 'Farinha de rosca',           grams:  30, mode: 'micros' },
+  { fdcId:  169698, food: 'amido de milho',             grams:  20, mode: 'micros' },
+  { fdcId:  169717, food: 'Tapioca',                    grams: 100, mode: 'micros' },
+  { fdcId:  169655, food: 'açúcar',                     grams: 100 },
+  { fdcId:  169414, food: 'farinha de Linhaça Dourada', grams:  15, mode: 'micros' },
+  { fdcId:  171411, food: 'óleo de soja',               grams:  15, mode: 'micros' },
+  { fdcId:  171411, food: 'óleo',                       grams: 111, mode: 'micros' },
+  { fdcId:  171413, food: 'azeite de oliva',            grams:  13, mode: 'micros' },
+  { fdcId:  173430, food: 'manteiga',                   grams:  10, mode: 'micros' },
+  { fdcId:  172458, food: 'Pasta de amendoim',          grams:  15, mode: 'micros' },
+  { fdcId:  168604, food: 'Pasta de gergelim tahine',   grams:  20, mode: 'micros' },
 
   // --- Industrializado ---
-  { food: 'salsicha',            fdcId: 172964,  grams: 50,  mode: 'micros' },
-  { food: 'Granola',             fdcId: 171646,  grams: 40,  mode: 'micros' },
-  { food: 'Cream Cheese',        fdcId: 173418,  grams: 30,  mode: 'micros' },
-  { food: 'Cheddar Processado',  fdcId: 171254,  grams: 30,  mode: 'micros' },
-  { food: 'creme de Ricota',     fdcId: 170851,  grams: 30,  mode: 'micros' },
-  { food: 'Creme de leite',      fdcId: 170858,  grams: 100, mode: 'micros' },
-  { food: "Maionese Hellmann's", fdcId: 2758986, grams: 12,  mode: 'micros' },
-  { food: 'Maionese oderich',    fdcId: 2758986, grams: 12,  mode: 'micros' },
-  { food: 'Atum Sólido Natural', fdcId: 175158,  grams: 120, mode: 'micros' },
-  { food: 'Atum Ralado Natural', fdcId: 173709,  grams: 120, mode: 'micros' },
-  { food: 'Extrato de tomate',   fdcId: 170459,  grams: 30,  mode: 'micros' },
-  { food: 'Molho De Tomate',     fdcId: 170054,  grams: 100, mode: 'micros' },
-  { food: 'Passata di Pomodoro', fdcId: 170054,  grams: 100, mode: 'micros' },
-  { food: 'PEPINO em conserva',  fdcId: 324653,  grams: 50,  mode: 'micros' },
-  { food: 'Bacon',               fdcId: 168322,  grams: 100, mode: 'micros' },
-  { food: 'Peito de peru',       fdcId: 172941,  grams: 40,  mode: 'micros' },
-  { food: 'Whey protein',        fdcId: 173180,  grams: 30,  mode: 'micros' },
-  { food: 'Salame Tipo Italiano Fatiado', fdcId: 174603, grams: 40, mode: 'micros' },
-  { food: 'Doritos Queijo Nacho', fdcId: 167559, grams: 25,  mode: 'micros' },
-  { food: 'Bebida de aveia',     fdcId: 174832,  grams: 200, mode: 'micros' },
-  { food: 'Texas Burguer',       fdcId: 173317,  grams: 56,  mode: 'micros' },
+  { fdcId:  172964, food: 'salsicha',                     grams:  50, mode: 'micros' },
+  { fdcId:  171646, food: 'Granola',                      grams:  40, mode: 'micros' },
+  { fdcId:  173418, food: 'Cream Cheese',                 grams:  30, mode: 'micros' },
+  { fdcId:  171254, food: 'Cheddar Processado',           grams:  30, mode: 'micros' },
+  { fdcId:  170851, food: 'creme de Ricota',              grams:  30, mode: 'micros' },
+  { fdcId:  170858, food: 'Creme de leite',               grams: 100, mode: 'micros' },
+  { fdcId: 2758986, food: "Maionese Hellmann's",          grams:  12, mode: 'micros' },
+  { fdcId: 2758986, food: 'Maionese oderich',             grams:  12, mode: 'micros' },
+  { fdcId:  175158, food: 'Atum Sólido Natural',          grams: 120, mode: 'micros' },
+  { fdcId:  173709, food: 'Atum Ralado Natural',          grams: 120, mode: 'micros' },
+  { fdcId:  170459, food: 'Extrato de tomate',            grams:  30, mode: 'micros' },
+  { fdcId:  170054, food: 'Molho De Tomate',              grams: 100, mode: 'micros' },
+  { fdcId:  170054, food: 'Passata di Pomodoro',          grams: 100, mode: 'micros' },
+  { fdcId:  324653, food: 'PEPINO em conserva',           grams:  50, mode: 'micros' },
+  { fdcId:  168322, food: 'Bacon',                        grams: 100, mode: 'micros' },
+  { fdcId:  172941, food: 'Peito de peru',                grams:  40, mode: 'micros' },
+  { fdcId:  173180, food: 'Whey protein',                 grams:  30, mode: 'micros' },
+  { fdcId:  174603, food: 'Salame Tipo Italiano Fatiado', grams:  40, mode: 'micros' },
+  { fdcId:  167559, food: 'Doritos Queijo Nacho',         grams:  25, mode: 'micros' },
+  { fdcId:  174832, food: 'Bebida de aveia',              grams: 200, mode: 'micros' },
+  { fdcId:  173317, food: 'Texas Burguer',                grams:  56, mode: 'micros' },
 
   // --- Doces ---
-  { food: 'Chocolate Meio Amargo 40%', quantityKey: '25g', fdcId: 169592, grams: 25, mode: 'micros' },
-  { food: 'Chocolate Meio Amargo 40%', quantityKey: '80g', fdcId: 169592, grams: 80, mode: 'micros' },
-  { food: 'Cacau em Pó 100% Dois Frades',    fdcId: 169593, grams: 20, mode: 'micros' },
-  { food: 'chocolate em Pó 50% Dois Frades', fdcId: 171886, grams: 20, mode: 'micros' },
-  { food: 'CHOColate AO LEITE 25g',          fdcId: 167587, grams: 25, mode: 'micros' },
-  { food: 'Leite Condensado',                fdcId: 171275, grams: 20, mode: 'micros' },
-  { food: 'Doce de leite',                   fdcId: 171275, grams: 20, mode: 'micros' },
+  { fdcId:  169592, food: 'Chocolate Meio Amargo 40%',       grams:  25, mode: 'micros', quantityKey: '25g' },
+  { fdcId:  169592, food: 'Chocolate Meio Amargo 40%',       grams:  80, mode: 'micros', quantityKey: '80g' },
+  { fdcId:  169593, food: 'Cacau em Pó 100% Dois Frades',    grams:  20, mode: 'micros' },
+  { fdcId:  171886, food: 'chocolate em Pó 50% Dois Frades', grams:  20, mode: 'micros' },
+  { fdcId:  167587, food: 'CHOColate AO LEITE 25g',          grams:  25, mode: 'micros' },
+  { fdcId:  171275, food: 'Leite Condensado',                grams:  20, mode: 'micros' },
+  { fdcId:  171275, food: 'Doce de leite',                   grams:  20, mode: 'micros' },
 
   // --- Fast Food / Bebidas com análogo defensável ---
-  { food: 'french fries',      fdcId: 169264, grams: 100, mode: 'micros' },
-  { food: 'Sorvete',           fdcId: 168810, grams: 180, mode: 'micros' },
-  { food: 'vinho tinto',       fdcId: 173190, grams: 149, mode: 'micros' },
-  { food: 'vinho branco',      fdcId: 174837, grams: 100, mode: 'micros' },
-  { food: 'cerveja IPA',       fdcId: 168746, grams: 250, mode: 'micros' },
-  { food: 'Cerveja Zero',      fdcId: 169572, grams: 330, mode: 'micros' },
-  { food: 'suco de maracujá',  fdcId: 169109, grams: 100, mode: 'micros' },
+  { fdcId:  169264, food: 'french fries',     grams: 100, mode: 'micros' },
+  { fdcId:  168810, food: 'Sorvete',          grams: 180, mode: 'micros' },
+  { fdcId:  173190, food: 'vinho tinto',      grams: 149, mode: 'micros' },
+  { fdcId:  174837, food: 'vinho branco',     grams: 100, mode: 'micros' },
+  { fdcId:  168746, food: 'cerveja IPA',      grams: 250, mode: 'micros' },
+  { fdcId:  169572, food: 'Cerveja Zero',     grams: 330, mode: 'micros' },
+  { fdcId:  169109, food: 'suco de maracujá', grams: 100, mode: 'micros' },
 ];
 
 /**
@@ -208,10 +204,8 @@ const ITEMS: Item[] = [
  * de marca, onde a formulação brasileira pode diferir bastante da americana.
  */
 
-const APPLY = process.argv.includes('--apply');
-
 async function main() {
-  await mongoose.connect(process.env.MONGODB_URI!);
+  await connectDb();
   console.log(APPLY ? '>>> GRAVANDO\n' : '>>> DRY-RUN (use --apply para gravar)\n');
 
   let ok = 0;
@@ -219,7 +213,7 @@ async function main() {
     const where = item.quantityKey === undefined
       ? { food: item.food }
       : { food: item.food, quantityKey: item.quantityKey };
-    const fav = await FavoriteFood.findOne(where, { foodImage: 0, image: 0 });
+    const fav = await FavoriteFood.findOne(where, WITHOUT_IMAGES);
     if (!fav) { console.log(`⚠️  não encontrado: ${item.food}`); continue; }
 
     const usda = await usdaFood(item.fdcId, item.grams);
@@ -242,7 +236,7 @@ async function main() {
     ok++;
   }
   console.log(`\n${ok} de ${ITEMS.length} alimentos processados.`);
-  await mongoose.disconnect();
+  await disconnectDb();
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+run(main);

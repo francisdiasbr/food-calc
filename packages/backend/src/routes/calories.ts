@@ -3,13 +3,18 @@ import { getNutritionFromEdamam } from '../services/edamamApi.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
 import { NutritionCache } from '../models/NutritionCache.js';
 import { calculateScore } from '../utils/nutriScore.js';
-import type { Nutrient } from '../models/shared.js';
+import type { FoodNutrition, FoodRecord } from '../models/shared.js';
 
 const router = Router();
 
 interface CalorieRequest {
   food: string;
   quantity?: string;
+}
+
+interface Score {
+  nutriScore: number;
+  nutriScoreGrade?: string | null;
 }
 
 router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => {
@@ -25,18 +30,18 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
 
   // Formato único das respostas vindas do banco (favorito ou cache)
   const toResponse = (
-    doc: { food: string; quantity: string; source?: string; nutrients: Nutrient[] },
-    score: { nutriScore: number; nutriScoreGrade?: string | null },
+    doc: FoodNutrition & Pick<FoodRecord, 'source'>,
+    score: Score,
     favorited: boolean,
   ) => ({
-    food: doc.food,
-    quantity: doc.quantity,
-    source: doc.source,
-    nutrients: doc.nutrients,
-    ...score,
     favorited,
+    food: doc.food,
     foodKey,
+    nutrients: doc.nutrients,
+    quantity: doc.quantity,
     quantityKey,
+    source: doc.source,
+    ...score,
   });
 
   try {
@@ -91,7 +96,7 @@ router.post('/', async (req: Request<{}, {}, CalorieRequest>, res: Response) => 
       try {
         await NutritionCache.findOneAndUpdate(
           { foodKey, quantityKey },
-          { foodKey, quantityKey, food: edamamResult.food, quantity: edamamResult.quantity, source: edamamResult.source, nutrients: edamamResult.nutrients },
+          { food: edamamResult.food, foodKey, nutrients: edamamResult.nutrients, quantity: edamamResult.quantity, quantityKey, source: edamamResult.source },
           { upsert: true }
         );
       } catch {

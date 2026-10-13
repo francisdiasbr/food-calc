@@ -8,18 +8,18 @@ const router = Router();
 const INPUT_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'input', 'input_images');
 fs.mkdirSync(INPUT_DIR, { recursive: true });
 
-interface PendingLabel {
-  id: string;
-  imagePath: string;
-  result?: ParseResult;
-}
-
 interface ParseResult {
   composition?: string;
   food: string;
   foodImage?: string;
   nutrients: Record<string, number>;
   quantity: string;
+}
+
+interface PendingLabel {
+  id: string;
+  imagePath: string;
+  result?: ParseResult;
 }
 
 // In-memory store — persists while backend is running

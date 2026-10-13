@@ -11,20 +11,20 @@ router.get('/', handle('[Stock] Error listing:', 'Failed to list stock items', a
 }));
 
 router.post('/', handle('[Stock] Error creating:', 'Failed to create stock item', async (req: Request, res: Response) => {
-  const { name, quantity, category, notes, purchaseDate, expiryDate } = req.body;
+  const { category, expiryDate, name, notes, purchaseDate, quantity } = req.body;
   if (!name || !quantity) {
     res.status(400).json({ error: 'name and quantity are required' });
     return;
   }
-  const item = await StockItem.create({ name, quantity, category, notes, purchaseDate, expiryDate });
+  const item = await StockItem.create({ category, expiryDate, name, notes, purchaseDate, quantity });
   res.status(201).json(item);
 }));
 
 router.patch('/:id', handle('[Stock] Error updating:', 'Failed to update stock item', async (req: Request, res: Response) => {
-  const update = pickDefined(req.body, ['name', 'quantity', 'category', 'notes', 'purchaseDate', 'expiryDate']);
+  const update = pickDefined(req.body, ['category', 'expiryDate', 'name', 'notes', 'purchaseDate', 'quantity']);
   // Data vazia limpa o campo
-  if (update.purchaseDate !== undefined) update.purchaseDate = update.purchaseDate || null;
   if (update.expiryDate !== undefined) update.expiryDate = update.expiryDate || null;
+  if (update.purchaseDate !== undefined) update.purchaseDate = update.purchaseDate || null;
 
   const item = await StockItem.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!item) { res.status(404).json({ error: 'Item not found' }); return; }

@@ -1,18 +1,17 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { Timestamps } from './shared.js';
 
-interface ICreditEntry extends Document {
-  date: Date;
+interface ICreditEntry extends Document, Timestamps {
   amount: number;
+  date: Date;
   description: string;
   month: string;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 const CreditEntrySchema = new Schema<ICreditEntry>(
   {
-    date: { type: Date, required: true },
     amount: { type: Number, required: true },
+    date: { type: Date, required: true },
     description: { type: String, default: 'Vale Alimentação' },
     month: { type: String, required: true },
   },

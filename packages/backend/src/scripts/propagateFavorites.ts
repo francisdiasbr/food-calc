@@ -1,12 +1,9 @@
-import path from 'path';
-import dotenv from 'dotenv';
-dotenv.config({ path: path.join(__dirname, '../../.env') });
-
-import mongoose from 'mongoose';
-import { FavoriteFood } from '../models/FavoriteFood.js';
+import { APPLY, WITHOUT_IMAGES, connectDb, disconnectDb, run } from './lib.js';
 import { DailyMeal } from '../models/DailyMeal.js';
+import { FavoriteFood } from '../models/FavoriteFood.js';
 import { Recipe } from '../models/Recipe.js';
 import type { Nutrient } from '../models/shared.js';
+import { nutrientValue, percentOfDv, roundByMagnitude as round } from '../utils/nutrients.js';
 import { parseAmount } from '../utils/quantity.js';
 import { parseServings } from '../utils/servings.js';
 
@@ -32,13 +29,12 @@ const CATEGORIES = [
   'Massas', 'Pães', 'Condimentos', 'Não categorizado',
   'Farinhas', 'Gorduras', 'Industrializado', 'Doces', 'Fast Food', 'Bebidas',
 ];
-const APPLY = process.argv.includes('--apply');
 
 /**
  * Peso real da porção para alimentos cuja string de quantidade não traz grama nem ml.
- * Compartilhado com `matchUsda.ts` e `auditFoods.ts`.
+ * Usado também por `matchUsda.ts`, via `resolveAmount`.
  */
-export const GRAMS_BY_FOOD: Record<string, number> = {
+const GRAMS_BY_FOOD: Record<string, number> = {
   manga: 337,                      // "1" = uma manga inteira
   'Rúcula': 20,                    // "1 xícara"
   'suco de maracujá': 100,         // "1 porção"
@@ -53,13 +49,8 @@ export function resolveAmount(food: string, quantity: string): number | null {
 function scale(nutrients: Nutrient[], factor: number): Nutrient[] {
   return nutrients.map(n => {
     const value = round(n.value * factor);
-    return { ...n, value, percent: n.dv > 0 ? Math.round((value / n.dv) * 100) : 0 };
+    return { ...n, percent: percentOfDv(value, n.dv), value };
   });
-}
-
-function round(v: number): number {
-  const abs = Math.abs(v);
-  return parseFloat(v.toFixed(abs >= 100 ? 1 : abs >= 1 ? 2 : 4));
 }
 
 /**
@@ -67,20 +58,16 @@ function round(v: number): number {
  * campos do schema. Tudo que sai de um documento hidratado precisa passar por aqui.
  */
 function plain(n: Nutrient): Nutrient {
-  const { key, label, value, unit, dv, percent } = n;
-  return { key, label, value, unit, dv, percent };
+  const { dv, key, label, percent, unit, value } = n;
+  return { dv, key, label, percent, unit, value };
 }
 
-function kcalOf(nutrients: Nutrient[]): number {
-  return nutrients.find(n => n.key === 'calories')?.value ?? 0;
-}
+const kcalOf = (nutrients: Nutrient[]): number => nutrientValue(nutrients, 'calories');
 
-interface Source { food: string; quantity: string; amount: number; nutrients: Nutrient[] }
+interface Source { amount: number; food: string; nutrients: Nutrient[]; quantity: string }
 
 async function main() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) { console.error('MONGODB_URI not set'); process.exit(1); }
-  await mongoose.connect(uri);
+  await connectDb();
   console.log(APPLY ? '>>> GRAVANDO\n' : '>>> DRY-RUN (use --apply para gravar)\n');
   // Mudanças grandes merecem conferência humana: normalmente indicam que a quantidade
   // registrada não bate com a que gerou os nutrientes gravados na época.
@@ -97,14 +84,14 @@ async function main() {
   // Entre porções múltiplas do mesmo produto (Leite Integral 200 e 250 ml) qualquer uma serve,
   // pois são proporcionais.
   const favorites = await FavoriteFood
-    .find({ category: { $in: CATEGORIES } }, { foodImage: 0, image: 0 })
+    .find({ category: { $in: CATEGORIES } }, WITHOUT_IMAGES)
     .lean();
   const exact = new Map<string, Source>();
   const loose = new Map<string, Source>();
   for (const fav of favorites as unknown as { food: string; quantity: string; nutrients: Nutrient[] }[]) {
     const amount = resolveAmount(fav.food, fav.quantity);
     if (amount === null) { console.log(`⚠️  favorito com quantidade não parseável: "${fav.food}" (${fav.quantity})`); continue; }
-    const src: Source = { food: fav.food, quantity: fav.quantity, amount, nutrients: fav.nutrients };
+    const src: Source = { amount, food: fav.food, nutrients: fav.nutrients, quantity: fav.quantity };
     const name = fav.food.trim();
     if (!exact.has(name)) exact.set(name, src);
     const lower = name.toLowerCase();
@@ -171,7 +158,7 @@ async function main() {
         else totals.set(n.key, plain(n));
       }
     }
-    for (const n of totals.values()) n.percent = n.dv > 0 ? Math.round((n.value / n.dv) * 100) : 0;
+    for (const n of totals.values()) n.percent = percentOfDv(n.value, n.dv);
 
     const totalNutrients = [...totals.values()];
     const beforeTotal = recipe.totalCalories ?? 0;
@@ -208,7 +195,7 @@ async function main() {
     for (const m of bigMoves) console.log(`  ${m}`);
   }
 
-  await mongoose.disconnect();
+  await disconnectDb();
 }
 
-if (require.main === module) main().catch(err => { console.error(err); process.exit(1); });
+if (require.main === module) run(main);

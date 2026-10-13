@@ -1,11 +1,9 @@
-import path from 'path';
-import dotenv from 'dotenv';
-dotenv.config({ path: path.join(__dirname, '../../.env') });
-
-import mongoose from 'mongoose';
+import { WITHOUT_IMAGES, connectDb, disconnectDb, run } from './lib.js';
 import { FavoriteFood } from '../models/FavoriteFood.js';
-import { usdaSearch, usdaFood } from './usdaFetch.js';
-import { GRAMS_BY_FOOD, resolveAmount } from './propagateFavorites.js';
+import type { Nutrient } from '../models/shared.js';
+import { findNutrient } from '../utils/nutrients.js';
+import { resolveAmount } from './propagateFavorites.js';
+import { usdaFood, usdaSearch } from './usdaFetch.js';
 
 /**
  * Propõe o registro USDA de cada favorito: busca por um termo em inglês, normaliza os
@@ -87,43 +85,57 @@ const QUERY_OVERRIDES: Record<string, string> = {
   'Pão de queijo': 'cheese bread',
 };
 
-function macroDistance(a: Record<string, number>, b: Record<string, number>): number {
-  const keys: [string, number][] = [['calories', 400], ['protein', 25], ['fat', 30], ['carbs', 60]];
+/** Macros comparados, com a escala que normaliza cada diferença */
+const MACRO_SCALE: Record<string, number> = { calories: 400, carbs: 60, fat: 30, protein: 25 };
+const MACRO_KEYS = Object.keys(MACRO_SCALE);
+
+type Macros = Record<string, number>;
+
+interface Candidate {
+  desc: string;
+  dist: number;
+  id: number;
+  n: Macros;
+}
+
+function macroDistance(a: Macros, b: Macros): number {
   let d = 0;
-  for (const [k, scale] of keys) {
+  for (const [k, scale] of Object.entries(MACRO_SCALE)) {
     if (a[k] === undefined || b[k] === undefined) continue;
     d += Math.abs(a[k] - b[k]) / scale;
   }
   return d;
 }
 
+const describe = (flag: string, food: string, mine: Macros, best: Candidate): string =>
+  `${flag} ${best.dist.toFixed(2)}  ${String(best.id).padEnd(8)} ${food.padEnd(32)}` +
+  ` meu[${mine.calories?.toFixed(0)}/${mine.protein?.toFixed(1)}/${mine.fat?.toFixed(1)}/${mine.carbs?.toFixed(1)}]` +
+  ` usda[${best.n.calories}/${best.n.protein}/${best.n.fat}/${best.n.carbs}]  ${best.desc.slice(0, 58)}`;
+
 async function main() {
-  await mongoose.connect(process.env.MONGODB_URI!);
+  await connectDb();
   const cats = process.argv.slice(2);
   const docs = await FavoriteFood
-    .find({ category: { $in: cats } }, { foodImage: 0, image: 0 })
-    .lean() as unknown as { food: string; foodEN?: string; foodKey: string; quantityKey: string; quantity: string; category: string; nutrients: { key: string; value: number }[] }[];
+    .find({ category: { $in: cats } }, WITHOUT_IMAGES)
+    .lean() as unknown as { food: string; foodEN?: string; nutrients: Nutrient[]; quantity: string }[];
 
   for (const d of docs) {
     const grams = resolveAmount(d.food, d.quantity);
-    const val = (k: string) => d.nutrients.find(n => n.key === k)?.value;
+    const val = (k: string) => findNutrient(d.nutrients, k)?.value;
     if (!grams) { console.log(`?? ${d.food} — quantidade não parseável (${d.quantity})`); continue; }
 
     const f = 100 / grams;
-    const mine: Record<string, number> = {};
-    for (const k of ['calories', 'protein', 'fat', 'carbs']) {
+    const mine: Macros = {};
+    for (const k of MACRO_KEYS) {
       const v = val(k); if (v !== undefined) mine[k] = v * f;
     }
 
     const pinned = FDC_OVERRIDES[d.food];
-    let best: { id: number; desc: string; dist: number; n: Record<string, number> } | null = null;
+    let best: Candidate | null = null;
     if (pinned) {
       const food = await usdaFood(pinned, 100);
-      best = { id: pinned, desc: food.description, dist: macroDistance(mine, food.nutrients), n: food.nutrients };
-      console.log(
-        `📌 ${best.dist.toFixed(2)}  ${String(best.id).padEnd(8)} ${d.food.padEnd(32)}` +
-        ` meu[${mine.calories?.toFixed(0)}/${mine.protein?.toFixed(1)}/${mine.fat?.toFixed(1)}/${mine.carbs?.toFixed(1)}]` +
-        ` usda[${best.n.calories}/${best.n.protein}/${best.n.fat}/${best.n.carbs}]  ${best.desc.slice(0, 58)}`);
+      best = { desc: food.description, dist: macroDistance(mine, food.nutrients), id: pinned, n: food.nutrients };
+      console.log(describe('📌', d.food, mine, best));
       continue;
     }
     const query = QUERY_OVERRIDES[d.food] ?? d.foodEN ?? d.food;
@@ -132,19 +144,15 @@ async function main() {
         const food = await usdaFood(cand.fdcId, 100);
         if (food.nutrients.calories === undefined) continue;
         const dist = macroDistance(mine, food.nutrients);
-        if (!best || dist < best.dist) best = { id: cand.fdcId, desc: food.description, dist, n: food.nutrients };
+        if (!best || dist < best.dist) best = { desc: food.description, dist, id: cand.fdcId, n: food.nutrients };
       }
     } catch (e) { console.log(`!! ${d.food} — ${(e as Error).message}`); continue; }
 
     if (!best) { console.log(`?? ${d.food} — nenhum candidato para "${query}"`); continue; }
     const flag = best.dist < 0.15 ? '✓✓' : best.dist < 0.4 ? '✓ ' : best.dist < 0.9 ? '~ ' : '✗ ';
-    console.log(
-      `${flag} ${best.dist.toFixed(2)}  ${String(best.id).padEnd(8)} ${d.food.padEnd(32)}` +
-      ` meu[${mine.calories?.toFixed(0)}/${mine.protein?.toFixed(1)}/${mine.fat?.toFixed(1)}/${mine.carbs?.toFixed(1)}]` +
-      ` usda[${best.n.calories}/${best.n.protein}/${best.n.fat}/${best.n.carbs}]  ${best.desc.slice(0, 58)}`
-    );
+    console.log(describe(flag, d.food, mine, best));
   }
-  await mongoose.disconnect();
+  await disconnectDb();
 }
 
-if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) run(main);

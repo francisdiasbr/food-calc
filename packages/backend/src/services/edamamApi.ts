@@ -1,7 +1,7 @@
-import type { Nutrient } from '../models/shared.js';
-import { NUTRIENT_DEFS } from '../utils/nutrients.js';
 // Edamam Nutrition Analysis API Service
 // Docs: https://developer.edamam.com/edamam-nutrition-api
+import type { FoodNutrition, Nutrient } from '../models/shared.js';
+import { NUTRIENT_DEFS, findNutrient, percentOfDv } from '../utils/nutrients.js';
 
 const EDAMAM_API_BASE = 'https://api.edamam.com/api/nutrition-data';
 const APP_ID = () => process.env.EDAMAM_APP_ID || '';
@@ -17,26 +17,26 @@ interface EdamamNutrient {
 }
 
 interface EdamamIngredientParsed {
-  quantity: number;
-  measure: string;
-  foodMatch: string;
   food: string;
   foodId: string;
-  weight: number;
-  retainedWeight: number;
+  foodMatch: string;
+  measure: string;
   nutrients: Record<string, EdamamNutrient>;
+  quantity: number;
+  retainedWeight: number;
   status: string;
+  weight: number;
 }
 
 interface EdamamNutritionResponse {
-  uri: string;
   calories: number;
-  totalWeight: number;
-  totalNutrients: Record<string, EdamamNutrient>;
   ingredients: Array<{
-    text: string;
     parsed: EdamamIngredientParsed[];
+    text: string;
   }>;
+  totalNutrients: Record<string, EdamamNutrient>;
+  totalWeight: number;
+  uri: string;
 }
 
 /**
@@ -105,9 +105,8 @@ async function fetchNutritionData(ingredientText: string): Promise<EdamamNutriti
   return response.json();
 }
 
-/**
- * Formata o resultado de nutrientes no formato flat array
- */
+// Medidas da Edamam em PT-BR. A ordem importa: o match parcial em translateMeasure
+// usa a primeira chave contida na medida, por isso a tabela não é alfabética.
 const MEASURE_PT: Record<string, string> = {
   'whole': 'unidade',
   'unit': 'unidade',
@@ -155,6 +154,9 @@ function translateMeasure(measure: string): string {
   return measure;
 }
 
+/**
+ * Formata o resultado de nutrientes no formato flat array
+ */
 function formatNutritionResult(data: EdamamNutritionResponse): { nutrients: Nutrient[]; parsedQuantity: string } | null {
   const parsed = data.ingredients?.[0]?.parsed?.[0];
 
@@ -189,28 +191,25 @@ function formatNutritionResult(data: EdamamNutritionResponse): { nutrients: Nutr
   const nutrients: Nutrient[] = NUTRIENT_DEFS
     .filter(def => raw[def.key] != null)
     .map(def => ({
+      dv: def.dv,
       key: def.key,
       label: def.label,
-      value: def.key === 'calories' ? Math.round(raw[def.key]) : raw[def.key],
+      percent: percentOfDv(raw[def.key], def.dv),
       unit: def.unit,
-      dv: def.dv,
-      percent: def.dv > 0 ? Math.round((raw[def.key] / def.dv) * 100) : 0,
+      value: def.key === 'calories' ? Math.round(raw[def.key]) : raw[def.key],
     }));
 
   return { nutrients, parsedQuantity };
 }
 
-interface NutritionResponse {
-  food: string;
-  quantity: string;
+interface NutritionResponse extends FoodNutrition {
   source: 'edamam';
-  nutrients: Nutrient[];
 }
 
-type EdamamFailReason = 'not_found' | 'rate_limited' | 'no_credentials';
+type EdamamFailReason = 'no_credentials' | 'not_found' | 'rate_limited';
 
 type EdamamResult =
-  | { ok: true; data: NutritionResponse }
+  | { data: NutritionResponse; ok: true }
   | { ok: false; reason: EdamamFailReason };
 
 const fail = (reason: EdamamFailReason): EdamamResult => ({ ok: false, reason });
@@ -247,7 +246,7 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
     }
 
     const nutrition = formatNutritionResult(data);
-    const calories = nutrition?.nutrients.find(n => n.key === 'calories')?.value;
+    const calories = nutrition ? findNutrient(nutrition.nutrients, 'calories')?.value : undefined;
 
     // Sem nutrientes, ou sem calorias > 0
     if (!nutrition || calories === undefined || calories === 0) {
@@ -256,13 +255,13 @@ export async function getNutritionFromEdamam(food: string, quantity: string, foo
     }
 
     return {
-      ok: true,
       data: {
         food,
+        nutrients: nutrition.nutrients,
         quantity: nutrition.parsedQuantity,
         source: 'edamam',
-        nutrients: nutrition.nutrients,
       },
+      ok: true,
     };
   } catch (error) {
     console.error('[Edamam] Erro ao buscar dados:', error);

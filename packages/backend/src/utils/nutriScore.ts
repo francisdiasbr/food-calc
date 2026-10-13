@@ -1,4 +1,5 @@
 import type { Nutrient } from '../models/shared.js';
+import { nutrientValue } from './nutrients.js';
 import { parseGrams } from './quantity.js';
 
 interface ScoreResult {
@@ -34,7 +35,7 @@ const IND_KEYS = new Set([
 const MAX_PERCENT_PER_NUTRIENT = 100;
 
 function calculateNutriScore(nutrients: Nutrient[]): number {
-  const kcal = nutrients.find(n => n.key === 'calories')?.value ?? 0;
+  const kcal = nutrientValue(nutrients, 'calories');
   const sumPercent = nutrients
     .filter(n => IND_KEYS.has(n.key) && n.dv > 0)
     .reduce((acc, n) => acc + Math.min(MAX_PERCENT_PER_NUTRIENT, (n.value / n.dv) * 100), 0);
@@ -58,10 +59,8 @@ const T_SODIUM   = [90, 180, 270, 360, 450, 540, 630, 720, 810, 900];
 const T_FIBER    = [0.9, 1.9, 2.8, 3.7, 4.7];
 const T_PROTEIN  = [1.6, 3.2, 4.8, 6.4, 8.0];
 
-function get(nutrients: Nutrient[], key: string, factor: number): number {
-  const v = nutrients.find(n => n.key === key)?.value ?? 0;
-  return v * factor;
-}
+const get = (nutrients: Nutrient[], key: string, factor: number): number =>
+  nutrientValue(nutrients, key) * factor;
 
 function calculateNutriScoreIndustrializado(
   nutrients: Nutrient[],

@@ -1,25 +1,27 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { Nutrient, NutrientSchema } from './shared.js';
+import { Nutrient, NutrientSchema, Timestamps } from './shared.js';
 
-interface IDailyMeal extends Document {
+export const MEAL_PERIODS = ['manha', 'almoco', 'tarde', 'noite'] as const;
+
+export type MealPeriod = typeof MEAL_PERIODS[number];
+
+interface IDailyMeal extends Document, Timestamps {
   date: string;
-  period: 'manha' | 'almoco' | 'tarde' | 'noite';
   food: string;
+  nutrients: Nutrient[];
+  period: MealPeriod;
   quantity: string;
   source?: string;
-  nutrients: Nutrient[];
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 const DailyMealSchema = new Schema<IDailyMeal>(
   {
     date: { type: String, required: true },
-    period: { type: String, required: true, enum: ['manha', 'almoco', 'tarde', 'noite'], default: 'manha' },
     food: { type: String, required: true },
+    nutrients: [NutrientSchema],
+    period: { type: String, required: true, enum: MEAL_PERIODS, default: 'manha' },
     quantity: { type: String, required: true },
     source: { type: String },
-    nutrients: [NutrientSchema],
   },
   { timestamps: true }
 );
