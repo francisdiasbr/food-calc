@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import * as S from './styles';
 import { monthKey } from '../../utils/date';
-import { Receipt } from './types';
+import { Receipt } from '../../types';
 import { formatMonth, formatMonthShort, formatBRL } from './helpers';
 
 export interface MonthPoint {

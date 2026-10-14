@@ -1,5 +1,6 @@
 import * as S from './styles';
-import { CompareResult, Store, STORE_LABELS } from './types';
+import { CompareResult, Store } from '../../types';
+import { STORE_LABELS } from './types';
 import { formatBRL, calcOptionDiff } from './helpers';
 
 interface CompareSectionProps {

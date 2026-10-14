@@ -1,10 +1,10 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
-import { api } from '../utils/api';
-import { FavoriteEntry } from '../types';
+import favoritesService from '../services/FavoritesService';
+import { FavoriteEntry, FavoriteRef } from '../types';
 import { withCurrentDv } from '../utils/nutrients';
 import { useDvMap } from '../dv/DvContext';
 
-export const favoriteKey = (f: Pick<FavoriteEntry, 'foodKey' | 'quantityKey'>) => `${f.foodKey}::${f.quantityKey}`;
+export const favoriteKey = (f: FavoriteRef) => `${f.foodKey}::${f.quantityKey}`;
 
 interface FavoritesContextValue {
   error: string;
@@ -31,7 +31,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await api.get<FavoriteEntry[]>('/api/favorites');
+      const data = await favoritesService.loadAll();
       setRaw([...data].sort(byName));
       setError('');
     } catch {
@@ -48,9 +48,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const patchFavorite = useCallback(async (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => {
-    const score = await api.patch<Pick<FavoriteEntry, 'nutriScore' | 'nutriScoreGrade'>>(
-      '/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey, ...fields },
-    );
+    const score = await favoritesService.updateFields(fav, fields);
     // O backend recalcula a nota quando categoria, nutrientes ou quantidade mudam
     patchLocal(favoriteKey(fav), {
       ...(local ?? (fields as Partial<FavoriteEntry>)),

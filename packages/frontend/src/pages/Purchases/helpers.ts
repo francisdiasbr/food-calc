@@ -1,4 +1,5 @@
-import { CompareOption, CompareResult, Receipt, CreditEntry, CreditBalance, MONTH_NAMES, ReceiptProduct } from './types';
+import { CompareOption, CompareResult, CreditEntry, Receipt, ReceiptProduct } from '../../types';
+import { CreditBalance, MONTH_NAMES } from './types';
 
 export function formatMonth(month: string): string {
   const [year, m] = month.split('-');

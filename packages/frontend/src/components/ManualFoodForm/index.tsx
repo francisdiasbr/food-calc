@@ -1,26 +1,17 @@
 import { useState } from 'react';
-import { FavoriteEntry, Nutrient } from '../../types';
+import { FavoriteEntry, Nutrient, ParsedLabel } from '../../types';
 import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import CustomSelect from '../CustomSelect/index.js';
 import * as S from './styles';
-import { SELECTABLE_CATEGORIES as CATEGORIES, UNCATEGORIZED } from '../../constants/categories';
-import { api } from '../../utils/api';
-import { toKey } from '../../utils/text';
+import { SELECTABLE_CATEGORIES as CATEGORIES } from '../../constants/categories';
+import favoritesService from '../../services/FavoritesService';
+import { errorMessage } from '../../utils/errors';
 import { nutrientFromDef } from '../../utils/nutrients';
 import { useToast } from '../../hooks/useToast';
 import { toggleInSet } from '../../utils/sets';
 
-interface InitialValues {
-  brand?: string;
-  composition?: string;
-  food?: string;
-  foodImage?: string;
-  nutrients?: Record<string, number>;
-  quantity?: string;
-}
-
 interface Props {
-  initialValues?: InitialValues;
+  initialValues?: ParsedLabel;
   onCancel: () => void;
   onSaved: (entry: FavoriteEntry) => void;
 }
@@ -75,29 +66,15 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
         return nutrientFromDef(def, value);
       });
 
-      const foodKey = toKey(food);
-      const quantityKey = toKey(quantity);
-
-      const finalCategory = category || UNCATEGORIZED;
-
-      const saved = await api.post<FavoriteEntry>('/api/favorites', {
-        brand: brand.trim() || undefined,
-        category: finalCategory,
-        composition: composition.trim() || undefined,
-        food: food.trim(),
-        foodImage: initialValues?.foodImage || undefined,
-        foodKey,
-        nutrients,
-        quantity: quantity.trim(),
-        quantityKey,
-        source: 'manual',
+      const saved = await favoritesService.saveManual({
+        brand, category, composition, food, foodImage: initialValues?.foodImage, nutrients, quantity,
       });
 
       // O toast some e o formulário fecha juntos, depois de 1,8 s
       toast.show();
       setTimeout(() => onSaved(saved), 1800);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Erro ao salvar alimento.');
+      setError(errorMessage(err, 'Erro ao salvar alimento.'));
     } finally {
       setSaving(false);
     }

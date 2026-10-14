@@ -8,7 +8,7 @@ import * as S from './styles';
 import { type Period, PERIODS } from '../../types';
 import { PERIOD_LABELS, typeLabel } from './constants';
 import { toISODate, todayISO, shiftDays } from '../../utils/date';
-import { api } from '../../utils/api';
+import dailyMealsService from '../../services/DailyMealsService';
 import { useFoodSuggestions } from '../../hooks/useFoodSuggestions';
 import { DailyMealEntry, SuggestionItem } from '../../types';
 import FoodAutocomplete from './FoodAutocomplete';
@@ -76,7 +76,6 @@ function DailyTracker() {
   const weekDays = useMemo(() => getWeekWindow(selectedDate, today), [selectedDate, today]);
   const weekStart = weekDays[0].dateStr;
   const weekEnd = weekDays[6].dateStr;
-  const weekPath = `/api/daily-meals?from=${weekStart}&to=${weekEnd}`;
 
   // Busca a semana visível inteira; a visão diária filtra a data selecionada
   useEffect(() => {
@@ -84,12 +83,12 @@ function DailyTracker() {
     setExpandedIds(new Set());
     const fetchEntries = async () => {
       try {
-        setEntries(await api.get(weekPath));
+        setEntries(await dailyMealsService.load(weekStart, weekEnd));
       } catch { setEntries([]); }
       finally { setLoadingEntries(false); }
     };
     fetchEntries();
-  }, [weekPath]);
+  }, [weekStart, weekEnd]);
 
   // Fila esvaziada: os lançamentos provisórios viraram registros do servidor — recarrega
   const hadPending = useRef(false);
@@ -97,9 +96,9 @@ function DailyTracker() {
     if (pending > 0) hadPending.current = true;
     else if (hadPending.current) {
       hadPending.current = false;
-      api.get<DailyMealEntry[]>(weekPath).then(setEntries).catch(() => {});
+      dailyMealsService.load(weekStart, weekEnd).then(setEntries).catch(() => {});
     }
-  }, [pending, weekPath]);
+  }, [pending, weekStart, weekEnd]);
 
   const handleSelect = async (date: string, period: Period, item: SuggestionItem) => {
     setActiveCell(null);
@@ -107,21 +106,14 @@ function DailyTracker() {
     if (item.nutrients.length === 0) return;
 
     try {
-      const saved = await api.post<DailyMealEntry>('/api/daily-meals', {
-        date,
-        food: item.name,
-        nutrients: item.nutrients,
-        period,
-        quantity: item.quantity,
-        source: item.type,
-      });
+      const saved = await dailyMealsService.saveSuggestion(item, date, period);
       setEntries(prev => [...prev, saved]);
     } catch { /* ignore */ }
   };
 
   const handleRemove = async (id: string) => {
     try {
-      await api.delete(`/api/daily-meals/${id}`);
+      await dailyMealsService.deleteEntry(id);
       setEntries(prev => prev.filter(e => e._id !== id));
       setSelectedIds(prev => {
         if (!prev.has(id)) return prev;
@@ -161,24 +153,11 @@ function DailyTracker() {
     try {
       if (move) {
         // Mover é atualizar a data/período do próprio documento, não recriá-lo
-        const moved = await api.patch<DailyMealEntry[]>('/api/daily-meals/bulk', {
-          date,
-          ids: targets.map(e => e._id),
-          period,
-        });
+        const moved = await dailyMealsService.moveMany(targets.map(e => e._id), date, period);
         const byId = new Map(moved.map(e => [e._id, e]));
         setEntries(prev => prev.map(e => byId.get(e._id) ?? e));
       } else {
-        const created = await api.post<DailyMealEntry[]>('/api/daily-meals/bulk', {
-          entries: targets.map(e => ({
-            date,
-            food: e.food,
-            nutrients: e.nutrients,
-            period,
-            quantity: e.quantity,
-            source: e.source,
-          })),
-        });
+        const created = await dailyMealsService.saveCopies(targets, date, period);
         setEntries(prev => [...prev, ...created]);
       }
       setSelectedIds(new Set());
@@ -212,10 +191,11 @@ function DailyTracker() {
     const newNutrients = ratio ? scaleNutrients(entry.nutrients, ratio) : entry.nutrients;
 
     try {
-      const updated = await api.patch<DailyMealEntry>(`/api/daily-meals/${entry._id}`, {
+      const updated = await dailyMealsService.updateEntry(entry._id, {
         nutrients: newNutrients, quantity: newQty,
       });
-      setEntries(prev => prev.map(e => e._id === entry._id ? updated : e));
+      // Sem rede a fila devolve só os campos enviados; mesclar vale para os dois casos
+      setEntries(prev => prev.map(e => e._id === entry._id ? { ...e, ...updated } : e));
     } catch { /* ignore */ }
     finally { setEditingQtyId(null); }
   };

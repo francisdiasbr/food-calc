@@ -1,82 +1,17 @@
+import { PaymentMethod, Store } from '../../types';
 
-// Espelho de models/Receipt.ts e services/priceCompare.ts do backend
-export interface ReceiptProduct {
-  name: string;
-  quantity: number;
-  total: number;
-  unit: string;
-  unitPrice: number;
-}
-
-export interface ReceiptStore {
-  address: string;
-  cnpj: string;
-  name: string;
-}
-
-export interface PricePerUnit {
-  label: string;
-  value: number;
-}
-
-export interface CompareOption {
-  link: string | null;
-  name: string;
-  price: number | null;
-  pricePerUnit: PricePerUnit | null;
-}
-
-export interface CompareResult {
-  options: CompareOption[];
-  receiptActualBase: number | null;
-  receiptName: string;
-  receiptPricePerUnit: PricePerUnit | null;
-  receiptUnit: string;
-  receiptUnitPrice: number;
-}
-
-/** Formas de pagamento na ordem de exibição; '' = não informada */
-export const PAYMENT_METHODS = ['va', 'pix', 'fernando'] as const;
-export type PaymentMethod = typeof PAYMENT_METHODS[number] | '';
+/** Rótulos das formas de pagamento (as chaves vêm de PAYMENT_METHODS em types.ts) */
 export const PAYMENT_LABELS: Record<Exclude<PaymentMethod, ''>, string> = {
   fernando: 'Fernando',
   pix: 'PIX',
   va: 'VA',
 };
 
-/** Lojas de comparação na ordem de exibição */
-export const STORES = ['atacadao', 'carrefour'] as const;
-export type Store = typeof STORES[number];
+/** Rótulos das lojas de comparação (as chaves vêm de STORES em types.ts) */
 export const STORE_LABELS: Record<Store, string> = {
   atacadao: 'Atacadão',
   carrefour: 'Carrefour',
 };
-
-export interface ParsedReceipt {
-  chave?: string;
-  discount: number;
-  issuedAt: string;
-  number: string;
-  products: ReceiptProduct[];
-  series: string;
-  store: ReceiptStore;
-  total: number;
-}
-
-export interface Receipt extends ParsedReceipt {
-  _id: string;
-  month: string;
-  paymentMethod: PaymentMethod;
-  url: string;
-}
-
-export interface CreditEntry {
-  _id: string;
-  amount: number;
-  date: string;
-  description: string;
-  month: string;
-}
 
 export interface CreditBalance {
   /** Saldo acumulado do cartão após este período (sobra ou débito dos períodos anteriores incluídos) */

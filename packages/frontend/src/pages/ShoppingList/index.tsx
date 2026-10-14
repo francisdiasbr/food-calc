@@ -4,7 +4,7 @@ import * as S from './styles';
 import { UNCATEGORIZED } from '../../constants/categories';
 import { ShoppingItem } from '../../types';
 import { CATEGORIES, OTHER_CATEGORY } from './constants';
-import { api } from '../../utils/api';
+import shoppingListService from '../../services/ShoppingListService';
 import { useCrudList } from '../../hooks/useCrudList';
 import InlineEdit from '../../components/InlineEdit';
 import { useFavorites } from '../../favorites/FavoritesContext';
@@ -22,7 +22,7 @@ function findCategory(name: string, favMap: Map<string, string>): string {
 }
 
 export default function ShoppingList() {
-  const { add, error, items, loading, remove, setError, setItems, update } = useCrudList<ShoppingItem>('/api/shopping-list', {
+  const { add, error, items, loading, remove, setError, setItems, update } = useCrudList(shoppingListService, {
     loadError: 'Erro ao carregar a lista.',
   });
   const [name, setName] = useState('');
@@ -62,7 +62,7 @@ export default function ShoppingList() {
     setAdding(true);
     try {
       const item = await add({
-        category: category || OTHER_CATEGORY, name: name.trim(), quantity: quantity.trim(),
+        category: category || OTHER_CATEGORY, name, quantity,
       }, 'Erro ao adicionar item.');
       if (!item) return;
       setName('');
@@ -82,7 +82,7 @@ export default function ShoppingList() {
   async function handleClearChecked() {
     setError('');
     try {
-      await api.delete('/api/shopping-list/checked');
+      await shoppingListService.deleteChecked();
       setItems(prev => prev.filter(i => !i.checked));
     } catch {
       setError('Erro ao limpar os comprados.');

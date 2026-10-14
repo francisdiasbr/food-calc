@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import * as S from './styles';
-import { api } from '../../utils/api';
+import receiptsService from '../../services/ReceiptsService';
 import { todayISO } from '../../utils/date';
-import { Receipt, ManualItem, InlineFormProps } from './types';
+import { Receipt } from '../../types';
+import { InlineFormProps, ManualItem } from './types';
 import { formatBRL, parseDecimal } from './helpers';
 
 const EMPTY_ITEM: ManualItem = { name: '', price: '' };
@@ -37,23 +38,8 @@ export function ManualReceiptForm({ onCancel, onError, onSaved }: InlineFormProp
     setSavingManual(true);
     onError('');
     try {
-      const issuedAt = new Date(manualDate + 'T12:00:00').toISOString();
-      const products = validItems.map(item => {
-        const price = parseDecimal(item.price);
-        return { name: item.name.trim().toUpperCase(), quantity: 1, total: price, unit: 'UN', unitPrice: price };
-      });
-      const total = products.reduce((s, p) => s + p.total, 0);
-
-      const saved = await api.post<Receipt>('/api/receipts', {
-        discount: 0,
-        issuedAt,
-        number: '',
-        products,
-        series: '',
-        store: { address: '', cnpj: '', name: manualStore.trim().toUpperCase() },
-        total,
-        url: '',
-      });
+      const items = validItems.map(item => ({ name: item.name, price: parseDecimal(item.price) }));
+      const saved = await receiptsService.saveManual(manualStore, manualDate, items);
       onSaved(saved);
       setManualItems([EMPTY_ITEM]);
       setManualDate(todayISO());

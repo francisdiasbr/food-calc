@@ -5,7 +5,7 @@ import { avgNutrient } from '../../utils/summary';
 import { DaySummary } from '../../types';
 import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../constants/chartNutrients';
 import { ADEQUACY_LEVELS, getAdequacyColor, isAdequate } from '../../utils/adequacy';
-import { api } from '../../utils/api';
+import dailyMealsService from '../../services/DailyMealsService';
 import { useDvMap } from '../../dv/DvContext';
 import { percentOfDv } from '../../utils/nutrients';
 
@@ -85,7 +85,7 @@ function HistoryChart() {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        setHistoryData(await api.get('/api/daily-meals/summary?days=7'));
+        setHistoryData(await dailyMealsService.loadLastDays(7));
       } catch { /* ignore */ }
     };
     fetchHistory();

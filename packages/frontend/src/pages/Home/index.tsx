@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, Legend, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../nutrientDefs';
-import { api } from '../../utils/api';
+import dailyMealsService from '../../services/DailyMealsService';
 import { useDvMap } from '../../dv/DvContext';
 import NutrientRing from './NutrientRing';
 import * as S from './styles';
@@ -45,7 +45,7 @@ function Home() {
       return;
     }
     try {
-      setSummary(await api.get(`/api/daily-meals/summary?from=${from}&to=${to}`));
+      setSummary(await dailyMealsService.loadSummary(from, to));
       setError('');
     } catch {
       setError('Erro ao carregar o resumo nutricional.');

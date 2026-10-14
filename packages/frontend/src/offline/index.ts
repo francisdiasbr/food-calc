@@ -2,16 +2,16 @@ import { kv } from './kv';
 import { DailyMealEntry } from '../types';
 
 /**
- * Modo offline do Planner.
+ * Modo offline.
  *
- * - Leitura: as respostas de GET das rotas em CACHED_GETS ficam no IndexedDB; sem rede, o cliente
- *   da API devolve a última cópia (com os lançamentos pendentes sobrepostos no diário).
- * - Escrita: criar, editar quantidade e remover lançamentos do diário entram numa fila local quando
- *   a rede falha, e são reenviados na ordem ao voltar a conexão (com o app aberto — o Safari do
- *   iPhone não tem sincronização em segundo plano).
+ * - Estado: `offline` (a última requisição falhou por rede) e `pending` (tamanho da fila).
+ * - Leitura: o cliente da API (`utils/api.ts`) guarda no IndexedDB os GETs que os serviços
+ *   marcam com `cache: true` e devolve a última cópia quando a rede falha.
+ * - Escrita: a fila abaixo é do Planner. Criar, editar e remover lançamentos do diário entram
+ *   nela quando a rede falha (o `DailyMealsService` declara isso via `fallback`) e são
+ *   reenviados na ordem ao voltar a conexão, com o app aberto — o Safari do iPhone não
+ *   tem sincronização em segundo plano.
  */
-
-export const CACHED_GETS = ['/api/favorites', '/api/meals', '/api/recipes', '/api/profile', '/api/daily-meals', '/api/recipe-categories'];
 
 type Op =
   | { body: Omit<DailyMealEntry, '_id'>; kind: 'create'; localId: string }
@@ -58,22 +58,10 @@ export async function initOffline() {
   if (navigator.onLine) flushQueue();
 }
 
-// ---------- cache de leitura
+// ---------- fila de escrita do Planner
 
-export const cacheKey = (path: string) => `get:${path}`;
-
-export function isCacheable(path: string) {
-  return CACHED_GETS.some(p => path === p || path.startsWith(p + '?') || path.startsWith(p + '/'));
-}
-
-export async function readCached<T>(path: string): Promise<T | undefined> {
-  const data = await kv.get<T>(cacheKey(path));
-  if (data === undefined) return undefined;
-  return path.startsWith('/api/daily-meals?') ? (overlayQueue(data as DailyMealEntry[]) as T) : data;
-}
-
-// Diário em cache + fila: pendentes aparecem, edições e remoções pendentes valem
-function overlayQueue(entries: DailyMealEntry[]): DailyMealEntry[] {
+/** Lista do diário + fila: pendentes aparecem, edições e remoções pendentes valem. */
+export function overlayQueue(entries: DailyMealEntry[]): DailyMealEntry[] {
   let list = [...entries];
   for (const op of queue) {
     if (op.kind === 'create') list.push({ ...op.body, _id: op.localId });
@@ -82,8 +70,6 @@ function overlayQueue(entries: DailyMealEntry[]): DailyMealEntry[] {
   }
   return list;
 }
-
-// ---------- fila de escrita
 
 export async function queueCreate(body: Omit<DailyMealEntry, '_id'>): Promise<DailyMealEntry> {
   const localId = `${LOCAL_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -110,20 +96,23 @@ export async function queueDelete(id: string): Promise<void> {
 export async function flushQueue() {
   if (flushing || queue.length === 0) return;
   flushing = true;
-  const { api } = await import('../utils/api');
+  // Import dinâmico: o serviço importa o cliente da API, que importa este módulo.
+  // Usa os verbos crus do BaseService (sem `fallback`), senão uma falha de rede
+  // voltaria para a fila em vez de interromper o reenvio.
+  const { default: dailyMeals } = await import('../services/DailyMealsService');
   try {
     while (queue.length > 0) {
       const op = queue[0];
       if (op.kind === 'create') {
-        const saved = await api.post<DailyMealEntry>('/api/daily-meals', op.body);
+        const saved = await dailyMeals.post<DailyMealEntry>(op.body);
         // operações seguintes podem apontar para o id provisório
         for (const later of queue.slice(1)) {
           if (later.kind !== 'create' && later.id === op.localId) later.id = saved._id;
         }
       } else if (op.kind === 'patch') {
-        await api.patch(`/api/daily-meals/${op.id}`, op.body);
+        await dailyMeals.patch(op.id, op.body);
       } else {
-        await api.delete(`/api/daily-meals/${op.id}`);
+        await dailyMeals.remove(op.id);
       }
       queue.shift();
       await persist();

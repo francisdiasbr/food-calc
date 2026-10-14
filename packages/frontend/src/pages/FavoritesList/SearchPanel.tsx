@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { FavoriteEntry, NutritionResult } from '../../types';
+import { NutritionResult } from '../../types';
 import { findNutrient } from '../../utils/nutrients';
 import NutrientTable from '../../components/NutrientTable/index';
 import * as S from './styles';
-import { UNCATEGORIZED } from '../../constants/categories';
 import * as NL from '../../components/NutritionLookup/styles';
-import { api } from '../../utils/api';
+import favoritesService from '../../services/FavoritesService';
+import nutritionService from '../../services/NutritionService';
 import { favoriteKey, useFavorites } from '../../favorites/FavoritesContext';
 import { toKey } from '../../utils/text';
+import { errorMessage } from '../../utils/errors';
 import { NutriScoreWidget } from './NutritionLabel';
 import { sourceLabel } from './constants';
 import type { ReactNode } from 'react';
@@ -46,17 +47,14 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
     setSearchEditingName(false);
 
     try {
-      const body: Record<string, string> = { food: foodText };
-      if (quantity) body.quantity = quantity;
-
       // O ApiError já carrega a mensagem do backend (404 de não encontrado,
       // 429 de rate limit da Edamam), exibida pelo catch abaixo.
-      const data = await api.post<NutritionResult>('/api/calories', body);
+      const data = await nutritionService.load({ food: foodText, quantity });
       setSearchResult(data);
       setSearchCustomQty(data.quantity);
       setSearchCustomName(data.food);
-    } catch (err: any) {
-      setSearchError(err?.message || 'Erro ao buscar informações nutricionais.');
+    } catch (err) {
+      setSearchError(errorMessage(err, 'Erro ao buscar informações nutricionais.'));
     } finally {
       setSearchLoading(false);
     }
@@ -90,19 +88,11 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
     try {
       if (searchResult.favorited) {
         // Unfavorite: delete and remove from list
-        await api.delete('/api/favorites', { foodKey: searchResult.foodKey, quantityKey: searchResult.quantityKey });
+        await favoritesService.deleteFavorite({ foodKey: searchResult.foodKey ?? '', quantityKey: searchResult.quantityKey ?? '' });
         setSearchResult({ ...searchResult, favorited: false });
         removeLocal(favoriteKey({ foodKey: searchResult.foodKey ?? '', quantityKey: searchResult.quantityKey ?? '' }));
       } else {
-        const saved = await api.post<FavoriteEntry>('/api/favorites', {
-          category: UNCATEGORIZED,
-          food: searchResult.food,
-          foodKey: searchResult.foodKey,
-          nutrients: searchResult.nutrients,
-          quantity: searchResult.quantity,
-          quantityKey: searchResult.quantityKey,
-          source: searchResult.source,
-        });
+        const saved = await favoritesService.saveFromSearch(searchResult);
         setSearchResult({ ...searchResult, favorited: true });
         setShowToast(true);
         upsertLocal(saved);

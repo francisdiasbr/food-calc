@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { api } from '../utils/api';
+import profileService from '../services/ProfileService';
 import { Profile, computeDvMap, DEFAULT_DV_MAP } from '../utils/dvTargets';
 
 interface DvContextValue {
@@ -18,13 +18,13 @@ export function DvProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
-    api.get<Profile | null>('/api/profile')
+    profileService.load()
       .then(data => { if (data) setProfile(data); })
       .catch(() => { /* sem perfil, segue nos valores padrão */ });
   }, []);
 
   const saveProfile = useCallback(async (next: Profile) => {
-    setProfile(await api.put<Profile>('/api/profile', next));
+    setProfile(await profileService.save(next));
   }, []);
 
   return (

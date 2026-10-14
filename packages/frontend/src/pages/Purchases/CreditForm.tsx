@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import * as S from './styles';
-import { api } from '../../utils/api';
+import creditsService from '../../services/CreditsService';
 import { todayISO } from '../../utils/date';
-import { CreditEntry, InlineFormProps } from './types';
+import { CreditEntry } from '../../types';
+import { InlineFormProps } from './types';
 import { parseDecimal } from './helpers';
 
 export function CreditForm({ onCancel, onError, onSaved }: InlineFormProps<CreditEntry>) {
@@ -17,11 +18,7 @@ export function CreditForm({ onCancel, onError, onSaved }: InlineFormProps<Credi
     setSavingCredit(true);
     onError('');
     try {
-      const saved = await api.post<CreditEntry>('/api/credits', {
-        amount,
-        date: new Date(creditDate + 'T00:00:00').toISOString(),
-        description: creditDesc.trim() || 'Vale Alimentação',
-      });
+      const saved = await creditsService.save(amount, creditDate, creditDesc);
       onSaved(saved);
       setCreditDate(todayISO());
     } catch {

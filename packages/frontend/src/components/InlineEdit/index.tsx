@@ -1,4 +1,5 @@
 import { ElementType, InputHTMLAttributes, ReactNode, useRef, useState } from 'react';
+import { errorMessage } from '../../utils/errors';
 
 interface Props {
   /** Aceita gravar vazio (ex.: limpar a marca). */
@@ -44,7 +45,7 @@ export default function InlineEdit({ allowEmpty, Button, children, ErrorText, Fo
       if (typeof problem === 'string') setError(problem);
       else close();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Não foi possível salvar.');
+      setError(errorMessage(err, 'Não foi possível salvar.'));
     } finally {
       busy.current = false;
     }

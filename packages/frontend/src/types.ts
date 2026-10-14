@@ -37,6 +37,19 @@ export interface FavoriteEntry extends FoodNutrition, NutriScoreFields {
   source?: string;
 }
 
+/** Par que identifica um favorito nas rotas de PATCH/DELETE/imagem. */
+export type FavoriteRef = Pick<FavoriteEntry, 'foodKey' | 'quantityKey'>;
+
+/** Valores lidos de uma foto de tabela nutricional; pré-preenchem o formulário manual. */
+export interface ParsedLabel {
+  brand?: string;
+  composition?: string;
+  food?: string;
+  foodImage?: string;
+  nutrients?: Record<string, number>;
+  quantity?: string;
+}
+
 export interface NutritionResult extends FoodNutrition, NutriScoreFields {
   favorited?: boolean;
   foodKey?: string;
@@ -115,4 +128,74 @@ export interface SuggestionItem {
   nutrients: Nutrient[];
   quantity: string;
   type: 'alimento' | 'receita' | 'refeição';
+}
+
+// ---------- Compras: espelho de models/Receipt.ts, models/Credit.ts e services/priceCompare.ts do backend
+export interface ReceiptProduct {
+  name: string;
+  quantity: number;
+  total: number;
+  unit: string;
+  unitPrice: number;
+}
+
+export interface ReceiptStore {
+  address: string;
+  cnpj: string;
+  name: string;
+}
+
+export interface PricePerUnit {
+  label: string;
+  value: number;
+}
+
+export interface CompareOption {
+  link: string | null;
+  name: string;
+  price: number | null;
+  pricePerUnit: PricePerUnit | null;
+}
+
+export interface CompareResult {
+  options: CompareOption[];
+  receiptActualBase: number | null;
+  receiptName: string;
+  receiptPricePerUnit: PricePerUnit | null;
+  receiptUnit: string;
+  receiptUnitPrice: number;
+}
+
+/** Formas de pagamento na ordem de exibição; '' = não informada */
+export const PAYMENT_METHODS = ['va', 'pix', 'fernando'] as const;
+export type PaymentMethod = typeof PAYMENT_METHODS[number] | '';
+
+/** Lojas de comparação na ordem de exibição */
+export const STORES = ['atacadao', 'carrefour'] as const;
+export type Store = typeof STORES[number];
+
+export interface ParsedReceipt {
+  chave?: string;
+  discount: number;
+  issuedAt: string;
+  number: string;
+  products: ReceiptProduct[];
+  series: string;
+  store: ReceiptStore;
+  total: number;
+}
+
+export interface Receipt extends ParsedReceipt {
+  _id: string;
+  month: string;
+  paymentMethod: PaymentMethod;
+  url: string;
+}
+
+export interface CreditEntry {
+  _id: string;
+  amount: number;
+  date: string;
+  description: string;
+  month: string;
 }

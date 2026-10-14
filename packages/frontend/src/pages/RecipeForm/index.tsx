@@ -10,14 +10,14 @@ import {
 } from '../../components/composition';
 import * as S from './styles';
 import { useRecipeCategories } from './useRecipeCategories';
-import { api } from '../../utils/api';
+import recipesService from '../../services/RecipesService';
 import { compressImage } from '../../utils/compressImage';
 import { toggleInSet } from '../../utils/sets';
 
 function RecipeForm() {
   const dvMap = useDvMap();
   const { allCategories } = useRecipeCategories();
-  const c = useComposition<Recipe>('/api/recipes', {
+  const c = useComposition<Recipe>(recipesService, {
     load: 'Erro ao carregar receitas.',
     save: 'Erro ao salvar receita.',
   });
@@ -98,7 +98,7 @@ function RecipeForm() {
     c.setItems(prev => prev.map(r => r._id === id ? { ...r, category: newCategory } : r));
     setCategoryDropdown(null);
     try {
-      await api.patch(`/api/recipes/${id}`, { category: newCategory });
+      await recipesService.updateCategory(id, newCategory);
     } catch { /* silently fail */ }
   };
 

@@ -1,14 +1,6 @@
 import { useState, useEffect } from 'react';
-import { api } from '../../utils/api';
+import recipeCategoriesService, { CustomCategory } from '../../services/RecipeCategoriesService';
 import { RECIPE_CATEGORIES } from './constants';
-
-export type CategoryGroup = 'mundo' | 'outras';
-
-export interface CustomCategory {
-  _id: string;
-  group: CategoryGroup;
-  name: string;
-}
 
 /**
  * As categorias padrão vivem em RECIPE_CATEGORIES; as criadas pelo usuário vêm
@@ -18,7 +10,7 @@ export function useRecipeCategories() {
   const [custom, setCustom] = useState<CustomCategory[]>([]);
 
   useEffect(() => {
-    api.get<CustomCategory[]>('/api/recipe-categories')
+    recipeCategoriesService.loadAll()
       .then(setCustom)
       .catch(() => { /* segue só com as padrão */ });
   }, []);

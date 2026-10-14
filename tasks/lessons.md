@@ -92,3 +92,17 @@ apagou porque o overlay interceptou o clique até o timeout. É a mesma classe d
 2. Em teste contra o banco real, registrar toda requisição que não seja GET e falhar se a lista
    não estiver vazia no fim.
 
+
+## Ao espelhar um padrão de outro projeto, copiar a sintaxe, não só a ideia (out/2026)
+
+O usuário pediu a camada de serviços "como o siga-front". Li o resumo da arquitetura, entendi o
+conceito (BaseService com `prefix`, um serviço por domínio) e escrevi a minha versão: helper `path()`,
+`toQuery` exportado, `list/create`, export nomeado e barrel `index.ts`. O usuário apontou que a sintaxe
+estava diferente e mandou ler três arquivos concretos: lá os métodos-base recebem o `prefix` como
+último argumento opcional, o serviço expõe `api`, o prefixo é campo de classe ou argumento do
+construtor e cada arquivo faz `export default new XService()`.
+
+**Regra:** quando o pedido referencia outro projeto como modelo, abrir os arquivos de base e dois ou
+três serviços concretos **antes** de escrever, e reproduzir assinaturas, nomes de método, forma de
+export e estilo de composição de rota. A familiaridade do usuário com o padrão é parte do valor;
+uma "versão melhorada" com outra sintaxe não entrega isso.

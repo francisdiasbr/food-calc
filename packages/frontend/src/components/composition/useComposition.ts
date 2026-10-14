@@ -3,7 +3,7 @@ import { Composition, Ingredient } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import { sumNutrients, withCurrentDv } from '../../utils/nutrients';
 import { useToast } from '../../hooks/useToast';
-import { api } from '../../utils/api';
+import type CompositionService from '../../services/CompositionService';
 import { toggleInSet } from '../../utils/sets';
 
 export type { Composition };
@@ -13,7 +13,7 @@ export type { Composition };
  * cartões expandidos, modal de criação/edição com nome + ingredientes e totais.
  * Campos extras do formulário ficam na página, que os passa em `save(extra)`.
  */
-export function useComposition<T extends Composition>(endpoint: string, messages: { load: string; save: string }) {
+export function useComposition<T extends Composition>(service: CompositionService<T>, messages: { load: string; save: string }) {
   const dvMap = useDvMap();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +27,7 @@ export function useComposition<T extends Composition>(endpoint: string, messages
   const toast = useToast();
 
   useEffect(() => {
-    api.get<T[]>(endpoint)
+    service.loadAll()
       .then(data => setItems(data.map(item => ({ ...item, totalNutrients: withCurrentDv(item.totalNutrients || [], dvMap) }))))
       .catch(() => setError(messages.load))
       .finally(() => setLoading(false));
@@ -63,28 +63,10 @@ export function useComposition<T extends Composition>(endpoint: string, messages
   const save = async (extra: Record<string, unknown> = {}): Promise<boolean> => {
     if (!name.trim() || ingredients.length === 0) return false;
 
-    const payload = {
-      name: name.trim(),
-      ...extra,
-      ingredients: ingredients.map(ing => ({
-        calories: Math.round(ing.calories),
-        food: ing.food,
-        nutrients: ing.nutrients,
-        quantity: ing.quantity,
-      })),
-      totalCalories: Math.round(totalCalories),
-      totalNutrients,
-    };
-
     setSaving(true);
     try {
-      if (editing) {
-        const saved = await api.patch<T>(`${endpoint}/${editing._id}`, payload);
-        setItems(prev => prev.map(item => item._id === saved._id ? saved : item));
-      } else {
-        const saved = await api.post<T>(endpoint, payload);
-        setItems(prev => [saved, ...prev]);
-      }
+      const saved = await service.save({ ingredients, name, totalCalories, totalNutrients }, extra, editing?._id);
+      setItems(prev => editing ? prev.map(item => item._id === saved._id ? saved : item) : [saved, ...prev]);
       toast.show();
       return true;
     } catch {
@@ -97,7 +79,7 @@ export function useComposition<T extends Composition>(endpoint: string, messages
 
   const remove = async (id: string): Promise<boolean> => {
     try {
-      await api.delete(`${endpoint}/${id}`);
+      await service.remove(id);
       setItems(prev => prev.filter(item => item._id !== id));
       setExpandedIds(prev => { const next = new Set(prev); next.delete(id); return next; });
       return true;

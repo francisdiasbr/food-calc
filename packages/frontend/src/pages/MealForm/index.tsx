@@ -1,4 +1,5 @@
 import { Meal } from '../../types';
+import mealsService from '../../services/MealsService';
 import { useFavorites } from '../../favorites/FavoritesContext';
 import {
   CompositionCard, CompositionModal, CompositionStyles as S, IngredientListView, IngredientPicker,
@@ -7,7 +8,7 @@ import {
 
 function MealForm() {
   const { refresh: refreshFavorites } = useFavorites();
-  const c = useComposition<Meal>('/api/meals', {
+  const c = useComposition<Meal>(mealsService, {
     load: 'Erro ao carregar refeições.',
     save: 'Erro ao salvar refeição.',
   });

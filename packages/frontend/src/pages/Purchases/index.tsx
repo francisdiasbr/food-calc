@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import * as S from './styles';
-import { api } from '../../utils/api';
+import receiptsService from '../../services/ReceiptsService';
+import creditsService from '../../services/CreditsService';
+import { errorMessage } from '../../utils/errors';
+import favoritesService from '../../services/FavoritesService';
 import { monthKey } from '../../utils/date';
-import { ReceiptProduct, CompareResult, PaymentMethod, PAYMENT_METHODS, PAYMENT_LABELS, Store, STORE_LABELS, ParsedReceipt, Receipt, CreditEntry, CreditBalance, STORES } from './types';
+import { CompareResult, CreditEntry, ParsedReceipt, PAYMENT_METHODS, PaymentMethod, Receipt, ReceiptProduct, Store, STORES } from '../../types';
+import { CreditBalance, PAYMENT_LABELS, STORE_LABELS } from './types';
 import { formatMonth, formatDate, formatDateShort, getWeekOfMonth, formatBRL, formatQty, computeBalances, currentCardBalance, latestCredit, productKey } from './helpers';
 import { CompareSection } from './CompareSection';
 import { buildMonthlyExpenses, ExpensesChart } from './ExpensesChart';
@@ -35,8 +39,8 @@ function Purchases() {
     async function load() {
       try {
         const [rData, cData] = await Promise.all([
-          api.get<Receipt[]>('/api/receipts'),
-          api.get<CreditEntry[]>('/api/credits'),
+          receiptsService.loadAll(),
+          creditsService.loadAll(),
         ]);
         setReceipts(rData);
         setCredits(cData);
@@ -79,9 +83,9 @@ function Purchases() {
     setError('');
     setPreview(null);
     try {
-      setPreview(await api.post<ParsedReceipt>('/api/receipts/fetch', { url: url.trim() }));
+      setPreview(await receiptsService.loadNfe(url));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Erro ao buscar a NF-e.');
+      setError(errorMessage(err, 'Erro ao buscar a NF-e.'));
     } finally {
       setFetching(false);
     }
@@ -91,7 +95,7 @@ function Purchases() {
     if (!preview) return;
     setSaving(true);
     try {
-      const saved = await api.post<Receipt>('/api/receipts', { ...preview, url: url.trim() });
+      const saved = await receiptsService.saveNfe(preview, url);
       setReceipts(prev => [saved, ...prev]);
       setPreview(null);
       setUrl('');
@@ -107,7 +111,7 @@ function Purchases() {
     setComparing(key);
     setError('');
     try {
-      const data = await api.post<CompareResult[]>('/api/receipts/compare', { products: receipt.products, store });
+      const data = await receiptsService.loadComparison(receipt.products, store);
       setCompareData(prev => ({ ...prev, [key]: data }));
       setCompareSelections(prev => ({ ...prev, [key]: data.map(() => 0) }));
     } catch {
@@ -127,12 +131,7 @@ function Purchases() {
     if (starredKeys.has(key) || starring === key) return;
     setStarring(key);
     try {
-      await api.post('/api/favorites', {
-        food: product.name,
-        nutrients: [],
-        quantity: formatQty(product.quantity, product.unit),
-        source: 'manual',
-      });
+      await favoritesService.saveFromProduct(product.name, formatQty(product.quantity, product.unit));
       setStarredKeys(prev => new Set([...prev, key]));
     } catch { /* ignore */ } finally {
       setStarring(null);
@@ -141,7 +140,7 @@ function Purchases() {
 
   async function handleDelete(id: string) {
     try {
-      await api.delete(`/api/receipts/${id}`);
+      await receiptsService.remove(id);
       setReceipts(prev => prev.filter(r => r._id !== id));
       if (expandedId === id) setExpandedId(null);
     } catch {
@@ -151,7 +150,7 @@ function Purchases() {
 
   async function handleDeleteCredit(id: string) {
     try {
-      await api.delete(`/api/credits/${id}`);
+      await creditsService.remove(id);
       setCredits(prev => prev.filter(c => c._id !== id));
     } catch {
       setError('Erro ao remover o crédito.');
@@ -161,7 +160,7 @@ function Purchases() {
   async function handlePaymentMethod(id: string, method: PaymentMethod) {
     setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
     try {
-      await api.patch(`/api/receipts/${id}`, { paymentMethod: method });
+      await receiptsService.updatePaymentMethod(id, method);
     } catch { /* optimistic — ignore */ }
   }
 

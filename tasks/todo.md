@@ -117,3 +117,75 @@ Pastas pequenas feitas direto; `components` e `pages` divididos entre 6 agentes 
 - `$future` do `WeekDayBtn` nunca é passado (CSS morto); `subtitle` dos artigos nunca exibido
 
 Revisão pasta a pasta concluída (backend + frontend).
+
+# Camada de serviços no frontend (2026-10-14)
+
+Modelo: `siga-front` (BaseApi → BaseService com `prefix` → um serviço por domínio, singleton). No food-calc o
+cliente HTTP (`utils/api.ts`) já existe; falta a camada do meio. Sem Redux/actions/cancelamento por `uniqueParams`.
+
+- [x] 1. `services/BaseService.ts` (sintaxe do siga: `prefix` como último arg opcional, `api` exposto, `export default new`), `FavoritesService`,
+      `NutritionService`; migrar FavoritesContext, FavoritesList, SearchPanel, ManualFoodForm, Purchases (star)
+- [x] 2. `DailyMealsService` + tirar o conhecimento de domínio do `api.ts`: opções por chamada (`cache`, `queue`)
+      declaradas pelo serviço; `CACHED_GETS`/`isDailyEntry` saem do cliente e do `offline/index.ts`
+- [x] 3. `useCrudList` e `useComposition` recebem um serviço em vez de um path (Meals, Recipes, Stock, ShoppingList)
+- [x] 4. Demais domínios: Profile, Receipts, Credits, RecipeCategories, Summary
+- [x] 5. `utils/errors.ts` → `getErrorMessage(err, fallback)` preferindo a mensagem do `ApiError`; aplicar nos catches
+- [x] 6. Tipos de request/response junto do serviço; `types.ts` fica com entidades
+- [x] Zero `'/api/` fora de `services/`; `tsc -b` limpo; fumaça na UI (favoritos, planner offline)
+
+## Etapa 1 — revisão
+Novos: `services/{BaseService,FavoritesService,NutritionService,index}.ts`; `FavoriteRef` e `ParsedLabel` em `types.ts`
+(o `InitialValues` do ManualFoodForm e o `PhotoValues`/`ParseResult`/`PropagateResult` do FavoritesList saíram das páginas).
+Migrados: FavoritesContext, FavoritesList, SearchPanel, ManualFoodForm, Purchases (estrela). `tsc -b` limpo.
+Fumaça no navegador (Playwright, só leituras): lista carrega, abrir item chama `/api/favorites/image` com a mesma
+query de antes, busca "banana" renderiza a tabela. Zero erros de console.
+
+## Etapa 2 — revisão
+`utils/api.ts` perdeu `DAILY`/`isDailyEntry`/`entryId`; ganhou `RequestOptions { cache, fallback }` repassado por todos os
+verbos. `offline/index.ts` perdeu `CACHED_GETS`/`isCacheable`/`cacheKey`/`readCached`; `overlayQueue` virou export e o
+`flushQueue` usa os verbos crus do `DailyMealsService` (import dinâmico, mesma quebra de ciclo de antes).
+`DailyMealsService`: `load` (cache + overlay da fila), `loadSummary`, `loadLastDays`, `create`/`patchEntry`/`removeEntry`
+(fila via `fallback`, id local direto na fila), `createMany`, `moveMany`. Migrados DailyTracker, Home, HistoryChart.
+GETs ainda fora de serviço (meals, recipes, profile, recipe-categories) passam `{ cache: true }` até as etapas 3 e 4.
+Bug latente corrigido: offline, `patchEntry` devolve só os campos; o DailyTracker substituía a entrada inteira por eles.
+Verificação (Playwright, API abortada por `page.route`, zero escritas reais): criar offline gera id `local-`, patch
+reflete, `load` sobrepõe a fila, remover id local limpa; Home renderiza o resumo do cache. `tsc -b` limpo.
+
+## Etapas 3 a 6 — revisão
+- Serviços: Meals, Recipes, Stock, ShoppingList (`loadAll`, `clearChecked`), Profile (`load`/`save` via `put`),
+  RecipeCategories (tipos `CustomCategory`/`CategoryGroup` saíram do hook), Receipts (`fetchNfe`, `compare`,
+  `setPaymentMethod`, `save`), Credits. `BaseService` ganhou `put(body, prefix)` sem id, como o backend expõe `/profile`.
+- `useCrudList` e `useComposition` recebem `CrudService<T>` (`loadAll`/`post`/`patch`/`remove`) em vez de path.
+- `utils/errors.ts` → `errorMessage(err, fallback)` nos 4 catches que já liam a mensagem do backend (ManualFoodForm,
+  InlineEdit, Purchases, SearchPanel — este perdeu o `catch (err: any)`).
+- O `/api/` desceu para `utils/api.ts` (`request` monta `/api/${resource}`), como o `${this.url}/${url}` do BaseApi do
+  siga. `BaseService` perdeu `url()`; `api.ts` só é importado por `BaseService`. Chaves do cache no IndexedDB inalteradas.
+- Verificação: `tsc -b` limpo; 10 rotas abertas sem erro de tela, de console ou 4xx/5xx; fila offline do Planner e
+  imagem do favorito reconferidas; round-trip real create→patch→remove de 1 item da lista de compras pelo `_id`.
+
+Camada de serviços concluída.
+
+# Segunda rodada do siga-front nos serviços (2026-10-14)
+
+- [x] 1. Corpo da requisição montado no serviço (ManualFoodForm, DailyTracker, CreditForm, ManualReceiptForm, useComposition, SearchPanel, FavoritesList alt-qty, Purchases estrela)
+- [x] 2. Parsers puros no nível do módulo, acima da classe (ordenação dos favoritos, `SuggestionItem` de refeições/receitas)
+- [x] 3. `CompositionService` intermediário (classe, não singleton) com `save(payload, id?)`; Meals e Recipes estendem; some o `CrudService`
+- [x] 4. Prefixos derivados como campos (`summaryPrefix`, `bulkPrefix`...)
+- [x] 5. Nomes no padrão do siga: `load*`, `save*`, `update*`; sem sombrear métodos da base
+- [x] 6. Tipos de compras de `pages/Purchases/types.ts` para `types.ts`
+- [x] `tsc -b` limpo; fumaça em todas as rotas; fila offline; zero escritas reais além de round-trip controlado
+
+## Segunda rodada — revisão
+- Corpo montado no serviço: `saveManual`, `saveFromSearch`, `saveFromProduct`, `saveWithQuantity` (favoritos);
+  `saveSuggestion`, `saveCopies` (diário); `saveManual`, `saveNfe` (notas); `save(amount, date, description)` (créditos);
+  `save(draft)` em Stock e ShoppingList (o `useCrudList.add` passou a receber o rascunho); `CompositionService.save`.
+- Parsers no módulo: `parseSuggestion` em Meals/Recipes (o `useFoodSuggestions` só junta), `parseImage`, `toCopy`,
+  `toProduct`, `toBody`. A ordenação dos favoritos ficou no contexto: é estado (também reordena no upsert), não resposta.
+- `CompositionService<T>` exporta a classe; Meals e Recipes estendem. `CrudService` removido.
+- Prefixos derivados só onde há reuso: `bulkPrefix`/`summaryPrefix` (diário), `labelPrefix` (foto). Uso único fica inline.
+- Renomeados: `load` (busca nutricional), `loadNfe`, `loadComparison`, `sendLabelPhoto`, `updateFields`, `updateEntry`,
+  `updatePaymentMethod`, `updateCategory`, `deleteFavorite`, `deleteEntry`, `deleteChecked`. Nada sombreia a base.
+- Tipos de API de compras em `types.ts`; rótulos, `CreditBalance`, `ManualItem`, `InlineFormProps` ficam na página.
+- Verificação: corpos de 26 chamadas de escrita capturados com a API interceptada, idênticos aos do código antigo;
+  10 rotas sem erro; fila offline; imagem do favorito; sugestões por porção (683,6 / 4 = 170,9). `tsc -b` limpo.
+- Saldo: serviços +235 −68, páginas e hooks +64 −165, tipos +73 −68.

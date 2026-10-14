@@ -3,6 +3,7 @@ import CustomSelect from '../../components/CustomSelect/index.js';
 import * as S from './styles';
 import { StockItem } from '../../types';
 import { useCrudList } from '../../hooks/useCrudList';
+import stockService from '../../services/StockService';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { toggleInSet } from '../../utils/sets';
 
@@ -39,7 +40,7 @@ function expiryStatus(iso?: string): S.ExpiryStatus | null {
 }
 
 function StockList() {
-  const { add, error, items, loading, remove, update } = useCrudList<StockItem>('/api/stock', {
+  const { add, error, items, loading, remove, update } = useCrudList(stockService, {
     loadError: 'Erro ao carregar a despensa.',
     onLoaded: (data) => setCollapsedCats(new Set(data.map(categoryOf))),
     sort: byCategoryAndName,
@@ -75,11 +76,11 @@ function StockList() {
     setAdding(true);
     try {
       const saved = await add({
-        category: addCategory || undefined,
-        expiryDate: addExpiryDate || undefined,
-        name: addName.trim(),
-        purchaseDate: addPurchaseDate || undefined,
-        quantity: addQty.trim(),
+        category: addCategory,
+        expiryDate: addExpiryDate,
+        name: addName,
+        purchaseDate: addPurchaseDate,
+        quantity: addQty,
       }, 'Erro ao adicionar item.');
       if (!saved) return;
       setAddName('');

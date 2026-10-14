@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import type { ComponentProps } from 'react';
 import { compressImage } from '../../utils/compressImage';
-import { FavoriteEntry, Nutrient } from '../../types';
+import { FavoriteEntry, Nutrient, ParsedLabel } from '../../types';
 import ManualFoodForm from '../../components/ManualFoodForm';
 import * as S from './styles';
 import { UNCATEGORIZED } from '../../constants/categories';
 import * as NL from '../../components/NutritionLookup/styles';
 import { CATEGORIES, CATEGORY_GROUPS, sourceLabel } from './constants';
-import { api } from '../../utils/api';
+import favoritesService from '../../services/FavoritesService';
+import nutritionService from '../../services/NutritionService';
 import { useFavorites, favoriteKey as composeKey } from '../../favorites/FavoritesContext';
 import { normalizeText, toKey } from '../../utils/text';
 import { useClickOutside } from '../../hooks/useClickOutside';
@@ -28,16 +28,6 @@ const categoryOf = (fav: FavoriteEntry) => fav.category || UNCATEGORIZED;
 // "1 receita" / "2 receitas"
 const counted = (n: number, singular: string, plural: string) => `${n} ${n > 1 ? plural : singular}`;
 
-/** Valores que a foto da tabela nutricional pré-preenche no formulário manual */
-type PhotoValues = NonNullable<ComponentProps<typeof ManualFoodForm>['initialValues']>;
-
-type ParseResult = { status: 'pending' } | (PhotoValues & { status: 'done' });
-
-interface PropagateResult {
-  dailyMealsUpdated: number;
-  mealsUpdated: number;
-  recipesUpdated: number;
-}
 
 function FavoritesList() {
   const { error, favorites, loading, patchFavorite, patchLocal, removeLocal, upsertLocal } = useFavorites();
@@ -52,7 +42,7 @@ function FavoritesList() {
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoPhase, setPhotoPhase] = useState<'parse' | 'result' | null>(null);
   const [actionError, setActionError] = useState('');
-  const [photoInitialValues, setPhotoInitialValues] = useState<PhotoValues | null>(null);
+  const [photoInitialValues, setPhotoInitialValues] = useState<ParsedLabel | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const foodImageInputRef = useRef<HTMLInputElement>(null);
   // A listagem não traz foodImage (base64 pesado); busca ao abrir o detalhe.
@@ -91,10 +81,8 @@ function FavoritesList() {
 
     let cancelled = false;
     setImageLoadingKey(selectedKey);
-    api.get<{ foodImage: string | null }>(
-      `/api/favorites/image?foodKey=${encodeURIComponent(fav.foodKey)}&quantityKey=${encodeURIComponent(fav.quantityKey)}`
-    )
-      .then(({ foodImage }) => {
+    favoritesService.loadImage(fav)
+      .then(foodImage => {
         fetchedImageKeys.current.add(selectedKey);
         if (cancelled || !foodImage) return;
         patchLocal(selectedKey, { foodImage });
@@ -122,7 +110,7 @@ function FavoritesList() {
     setRemovingIds(prev => new Set(prev).add(key));
 
     try {
-      await api.delete('/api/favorites', { foodKey: fav.foodKey, quantityKey: fav.quantityKey });
+      await favoritesService.deleteFavorite(fav);
       removeLocal(key);
       if (selectedKey === key) setSelectedKey(null);
     } catch {
@@ -175,10 +163,7 @@ function FavoritesList() {
     if (!fav) return;
     setPropagating(true);
     try {
-      const data = await api.post<PropagateResult>(
-        '/api/favorites/propagate',
-        { foodKey: fav.foodKey, quantityKey: fav.quantityKey },
-      );
+      const data = await favoritesService.propagate(fav);
       const parts = [];
       if (data.dailyMealsUpdated > 0) parts.push(`${counted(data.dailyMealsUpdated, 'entrada', 'entradas')} no histórico`);
       if (data.recipesUpdated > 0) parts.push(counted(data.recipesUpdated, 'receita', 'receitas'));
@@ -211,19 +196,7 @@ function FavoritesList() {
 
     setAltQtySaving(true);
     try {
-      const saved = await api.post<FavoriteEntry>('/api/favorites', {
-        brand: fav.brand,
-        category: fav.category,
-        composition: fav.composition,
-        food: fav.food,
-        foodEN: fav.foodEN,
-        foodImage: fav.foodImage,
-        foodKey: fav.foodKey,
-        nutrients: scaled.nutrients,
-        quantity: newQty,
-        quantityKey: scaled.quantityKey,
-        source: fav.source,
-      });
+      const saved = await favoritesService.saveWithQuantity(fav, newQty, scaled.nutrients);
       upsertLocal(saved);
       setSelectedKey(composeKey(saved));
     } catch {
@@ -261,16 +234,14 @@ function FavoritesList() {
         reader.readAsDataURL(file);
       });
 
-      const { id } = await api.post<{ id: string }>('/api/parse-nutrition-label', {
-        image: base64, mimeType: file.type,
-      });
+      const { id } = await nutritionService.sendLabelPhoto(base64, file.type);
       setPhotoPhase('result');
 
       // Poll until Claude Code submits the result (max 5min)
       const deadline = Date.now() + 300_000;
       const poll = async (): Promise<void> => {
         if (Date.now() > deadline) throw new Error('Tempo esgotado.');
-        const data = await api.get<ParseResult>(`/api/parse-nutrition-label/${id}/result`);
+        const data = await nutritionService.loadParsedLabel(id);
         if (data.status === 'pending') {
           await new Promise(resolve => setTimeout(resolve, 2000));
           return poll();
