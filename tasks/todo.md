@@ -233,3 +233,71 @@ mais `app/` (infra), `component/` (UI compartilhada), `service/` (só a base + `
 - Verificação: `vite build` com um chunk por tela (entry 600 KB em disco, era 596 KB; chunk `app` com o mesmo hash);
   10 rotas sem erro nem warning; Home sem piscar e intervalo inválido sem requisição; troca de semana; fila offline
   e `retry` após o flush; imagem do favorito; sugestões por porção; 26 corpos de escrita idênticos à rodada anterior.
+
+# Fragmentar as telas grandes em components/ (2026-10-14) — PLANO, aguardando aprovação
+
+Molde: `siga-front/src/customerFlow/components/<Nome>/{index.tsx, styles.ts}`. Cada componente extraído leva os
+styled-components que só ele usa para o próprio `styles.ts` (o `styles.ts` da feature fica com o que é compartilhado).
+
+Regras do corte:
+- Estado por item desce para o componente do item: `Set<string>` de ids na tela vira `boolean` local
+  (`removingIds`, `perServingIds`, `expandedIds`, `compareData` por recibo).
+- Estado de um bloco desce para o bloco (formulário de quantidade, upload, filtro da lista).
+- A tela fica com a seleção, os dados carregados e as ações que mais de um bloco usa.
+- Lógica sem JSX vira hook ao lado da tela (`useLabelPhoto`, `useFavoriteImage`).
+
+Ponto de partida (linhas / useState): FavoritesList 672/20, Purchases 493/14, DailyTracker 487/9,
+StockList 343/15, RecipeForm 316/8. styles.ts: favorites 1149, purchases 1101, dailyTracker 637.
+
+## 1. favorites/FavoritesList.tsx (672 linhas, 20 useState) → tela com ~5 estados
+- [x] `useLabelPhoto.ts`: envio da foto + polling (photoLoading, photoPhase, photoInputRef)
+- [x] `components/AddFoodActions/`: botões "+ Manual" e "+ Imagem" passados ao SearchPanel
+- [x] `components/CategorySidebar/`: grupos de categoria, colapsar, menu mobile (sidebarCollapsed, mobileCatOpen, mobileCatRef)
+- [x] `components/FavoriteList/` + `FavoriteRow`: filtro da tabela (tableFilter), seções, linha com `removing` local (substitui removingIds)
+- [x] `components/FavoriteDetail/`: cabeçalho, InlineEdits, foto, propagar (propagating + toast), editor de nutrientes (editingNutrients), menu de categoria (categoryDropdownKey)
+- [x] `components/FavoriteDetail/AltQuantityForm`: addingAltQty, altQtyValue, altQtySaving, qtyError
+- [x] `useFavoriteImage.ts`: carga sob demanda da foto (imageLoadingKey, fetchedImageKeys)
+- Fica na tela: selectedKey, selectedGroup, showManualForm, photoInitialValues, actionError
+
+- Resultado: 672 → 124 linhas e 20 → 6 useState na tela; `styles.ts` 1149 → 397 (o resto foi para os 5
+  `components/*/styles.ts`, gerados por script com o parser do TypeScript). Agrupamento puro em `sections.ts`.
+- Verificação: 11 telas idênticas pixel a pixel; 8 escritas (categoria, nome, marca, quantidade, outra quantidade,
+  nutrientes, propagar, remover) com corpos idênticos aos da versão anterior, e fotos de cada passo idênticas.
+- Mudanças deliberadas: o detalhe é montado com `key` do favorito, então o formulário "outra quantidade" fecha ao trocar
+  de item (antes ficava aberto no item seguinte); fotos já buscadas ficam registradas para a sessão, não só enquanto a
+  aba está aberta; a busca da foto reaproveita a requisição em andamento (o StrictMode duplicava em dev).
+
+## 2. purchases/Purchases.tsx (493 / 14) → ~3 estados
+- [ ] `components/NfeImport/`: URL, leitura e prévia da NF-e (url, preview, fetching, saving)
+- [ ] `components/ReceiptCard/`: nota expandida, comparação por loja e estrela de favorito com estado próprio
+      (compareData/compareSelections/comparing/starredKeys/starring deixam de ser Records globais por `${id}:${store}`)
+- [ ] `components/MonthTimeline/`: agrupamento por mês e meses recolhidos (collapsedMonths + o efeito que recolhe os passados)
+- Fica na tela: carga (useLoadData), showManual, showCredit
+
+## 3. stockList/StockList.tsx (343 / 15) → ~4 estados
+- [ ] Edição inline de nome/quantidade passa a usar `component/InlineEdit` (já usado na lista de compras):
+      saem editingId, editingField, editValue, startEdit/commitEdit/cancelEdit
+- [ ] `components/AddStockForm/`: addName, addQty, addCategory, addPurchaseDate, addExpiryDate, adding
+- [ ] `components/CategorySection/` + `StockRow`: seção recolhível, menu de categoria, arrastar entre categorias
+- Fica na tela: search, collapsedCats, draggingId/dragOverCat (o arraste cruza seções)
+
+## 4. dailyTracker/DailyTracker.tsx (487 / 9) → ~2 estados
+- [ ] `components/DateNavigation/`: alternância Semana/Dia, setas, "Ir para hoje", faixa da semana (só props)
+- [ ] `components/DayView/`: total do dia + lista de lançamentos; expandidos e edição de quantidade locais (expandedIds, editingQtyId, qtyError)
+- [ ] `components/WeekGrid/` + `useEntryDrag.ts`: grade 4×7, célula ativa, seleção múltipla, arrastar/soltar (activeCell, selectedIds, dropTarget, draggedRef)
+- Fica na tela: carga da semana, selectedDate, viewMode, e as ações salvar/remover/quantidade usadas pelas duas visões
+
+## 5. recipeForm/RecipeForm.tsx (316 / 8) → ~1 estado
+- [ ] `useRecipeFields.ts`: category, instructions, url, image, servings + preencher/limpar + o `extra` do save
+- [ ] `components/RecipeCard/`: toggle "por porção" local (substitui perServingIds)
+- [ ] `components/CategoryMenu/`: o menu em portal (categoryDropdown)
+
+## Fora do corte (depois, se valer)
+- favorites/components/SearchPanel (253 / 11), Profile (252 / 5), ManualFoodForm (188 / 10)
+
+## Verificação por feature (um commit cada)
+- `tsc -b` limpo; contagem de linhas e useState antes/depois
+- Screenshots antes/depois das mesmas telas e estados (lista, detalhe aberto, menu mobile, semana/dia, nota expandida)
+  comparados pixel a pixel — refatoração pura não pode mudar a tela
+- Interações dirigidas no navegador com escritas interceptadas (corpos comparados com a captura atual)
+- Estilos novos seguindo a skill `styled-components` (ordem alfabética, `$` em props transitórias)
