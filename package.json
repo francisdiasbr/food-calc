@@ -13,7 +13,9 @@
     "dev:frontend": "npm run dev -w @food-calc/frontend",
     "dev:backend": "npm run dev -w @food-calc/backend",
     "build:frontend": "npm run build -w @food-calc/frontend",
-    "build:backend": "npm run build -w @food-calc/backend"
+    "build:backend": "npm run build -w @food-calc/backend",
+    "test:frontend": "npm run test -w @food-calc/frontend",
+    "test:e2e": "npm run test:e2e -w @food-calc/frontend"
   },
   "devDependencies": {
     "concurrently": "^9.2.4"

@@ -351,7 +351,9 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - [x] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
       → `Toast severity="info|success"` em portal + `useToast`; boundary com key = rota em volta do Suspense das telas;
         telas com aviso idênticas; erro forçado em Receitas mostra a mensagem, mantém o menu e some ao trocar de aba
-- [ ] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)
+- [x] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)
+      → 12 arquivos, 51 testes (7 módulos puros; BaseService, cliente HTTP com cache/fallback, DailyMeals, Favorites,
+        Receipts); `npm run test:frontend`; quebrar a sub-rota de resumo ou o default de categoria derruba o teste certo
 - [ ] G. @playwright/test: e2e com a API toda simulada por fixtures sintéticas e relógio fixo; fluxos de escrita
       conferindo os corpos das requisições
 - Verificação de A–E: mesmas fotos e escritas da referência gravada no HEAD cd17185 (exceto E, se o aviso mudar de cara)
