@@ -56,16 +56,6 @@ export const receipts = [
 
 export const credits = [{ _id: 'cr-1', amount: 600, date: '2026-10-01T03:00:00.000Z', description: 'Vale Alimentação', month: '2026-10' }];
 
-export const stock = [
-  { _id: 'st-arroz', category: 'Grãos/Cereais', name: 'arroz', quantity: '5kg' },
-  { _id: 'st-sal', name: 'sal', quantity: '1kg' },
-];
-
-export const shoppingList = [
-  { _id: 'sh-banana', category: 'Hortifruti', checked: false, createdAt: '2026-10-10T10:00:00.000Z', name: 'banana', quantity: '6' },
-  { _id: 'sh-queijo', category: 'Laticínios', checked: true, createdAt: '2026-10-10T10:01:00.000Z', name: 'queijo', quantity: '' },
-];
-
 export const calories = (food: string, quantity?: string) => ({
   favorited: false, food, foodKey: food.replace(/ /g, '_'), nutriScore: 92.7, nutrients: nutrients(89, 1.1, 23, 0.3),
   quantity: quantity || '100 gram (100g)', quantityKey: '', source: 'edamam',

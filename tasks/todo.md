@@ -383,3 +383,14 @@ Mongoose e Node; marcas de legado no código; contagens somente leitura no Mongo
 - Fica: `glob@11` (dev, via workbox-build — a versão mais nova do workbox ainda depende dele); 73 favoritos com chave
   antiga (`utils/keys.ts` pede script); 3 favoritos com a foto antiga da tabela (ainda exibida)
 - Verificação: 0 usos deprecados; `tsc` dos dois pacotes; vitest 51/51; e2e 27/27; `vite build` sem aviso
+
+# Remoção de Lista de compras e Despensa (2026-10-15)
+
+Não eram mais usadas (já estavam fora do menu). Removido de ponta a ponta:
+- [x] Frontend: `shoppingList/`, `stockList/`, `app/hooks/useCrudList.ts` (só elas usavam), rotas `/lista`, `/despensa`
+      e o redirecionamento `/estoque` (agora caem na Home pela rota `*`), nota em `app/tabs.ts`
+- [x] Backend: rotas `/api/shopping-list` e `/api/stock`, models `ShoppingItem` e `StockItem`
+- [x] Testes: 9 unitários (`stock.test`, `list.test`), 2 e2e e as 2 rotas da navegação; fixtures e simulação da API
+- [x] Banco: coleções `shoppingitems` (0 docs) e `stockitems` (12 docs) removidas, com backup em JSON no scratchpad
+- [x] README e memória sem as duas telas; nenhum export ficou sem uso
+- Verificação: `tsc` dos dois pacotes, vitest 42/42, e2e 23/23, `vite build`

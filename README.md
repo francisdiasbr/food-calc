@@ -94,9 +94,9 @@ food-calc/
 src/
 ├── index.ts             → Express server, CORS, logger de tempo, monta as rotas
 ├── routes/              → calories, favorites, dailyMeals, meals, recipes, recipeCategories, parseNutritionLabel,
-│                          receipts, credits, shoppingList, stock, profile
+│                          receipts, credits, profile
 ├── models/              → FavoriteFood, NutritionCache, DailyMeal, Meal, Recipe, RecipeCategory, Profile,
-│                          Receipt, CreditEntry, ShoppingItem, StockItem (+ shared.ts)
+│                          Receipt, CreditEntry (+ shared.ts)
 ├── services/            → edamamApi (Edamam), nfeFetch (NF-e da SEFAZ-RS), priceCompare (Atacadão/Carrefour),
 │                          propagate (nutrientes de um favorito para refeições, receitas e diário)
 ├── utils/               → nutrients, nutriScore, quantity, servings, keys, dates, handle, pick, nfeKey
@@ -121,7 +121,6 @@ src/
 | `GET/PUT` | `/api/profile` | Perfil (sexo, idade, medidas, metas) que define os alvos de %VD |
 | `GET/POST/PATCH/DELETE` | `/api/receipts` | Notas fiscais (`/fetch` lê a NF-e, `/compare` compara preços) |
 | `GET/POST/DELETE` | `/api/credits` | Créditos do vale-alimentação |
-| `GET/POST/PATCH/DELETE` | `/api/shopping-list`, `/api/stock` | Lista de compras e despensa |
 
 #### Fluxo de `POST /api/calories`
 
@@ -194,7 +193,7 @@ src/
 ├── home/  historyChart/    → Resumo nutricional e histórico
 ├── mealForm/  recipeForm/  → Refeições e receitas
 ├── purchases/              → Notas fiscais e créditos
-├── shoppingList/  stockList/  profile/  articles/
+├── profile/  articles/
 ```
 
 #### Abas (ordem)

@@ -14,8 +14,6 @@ import MealForm from '../mealForm';
 import Profile from '../profile';
 import Purchases from '../purchases';
 import RecipeForm from '../recipeForm';
-import ShoppingList from '../shoppingList';
-import StockList from '../stockList';
 
 function App() {
   const navigate = useNavigate();
@@ -78,10 +76,7 @@ function App() {
           <Route element={<Articles />} path="/artigos" />
           <Route element={<Articles />} path="/artigos/:slug" />
           <Route element={<Purchases />} path="/compras" />
-          <Route element={<ShoppingList />} path="/lista" />
-          <Route element={<StockList />} path="/despensa" />
           <Route element={<Profile />} path="/perfil" />
-          <Route element={<Navigate replace to="/despensa" />} path="/estoque" />
           <Route element={<Navigate replace to="/home" />} path="*" />
         </Routes>
         </Suspense>

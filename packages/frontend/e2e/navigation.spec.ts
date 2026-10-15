@@ -8,8 +8,6 @@ const ROUTES: [string, string | RegExp][] = [
   ['/diario', '09/10 – 15/10'],
   ['/historico', 'Histórico'],
   ['/compras', 'MERCADO TESTE'],
-  ['/lista', 'banana'],
-  ['/despensa', 'Buscar na despensa...'],
   ['/perfil', 'Salvar perfil'],
   ['/artigos', 'Nutri-Score'],
 ];

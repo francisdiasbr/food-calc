@@ -21,8 +21,6 @@ const GETS = (): Record<string, unknown> => structuredClone({
   '/api/receipts': F.receipts,
   '/api/recipe-categories': [],
   '/api/recipes': F.recipes,
-  '/api/shopping-list': F.shoppingList,
-  '/api/stock': F.stock,
 });
 
 /**
@@ -72,10 +70,6 @@ export async function mockApi(page: Page, overrides: Record<string, unknown> = {
       const doc = { ...body, _id: `novo-${++seq}` };
       docs.set(doc._id, doc);
       return json(doc);
-    }
-    if (req.method() === 'PATCH' && path.startsWith('/api/shopping-list/') && body === undefined && docs.has(id)) {
-      const doc = docs.get(id)!;
-      return json({ ...doc, checked: !doc.checked });
     }
     if ((req.method() === 'PATCH' || req.method() === 'PUT') && docs.has(id)) {
       const doc = { ...docs.get(id)!, ...body };
