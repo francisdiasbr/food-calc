@@ -18,14 +18,6 @@ export const Section = styled.section`
 
 export const SectionTitle = ui.SectionTitle;
 
-export const FieldHint = styled.small`
-  align-items: center;
-  color: var(--text-muted);
-  display: flex;
-  font-size: 0.78rem;
-  gap: 4px;
-`;
-
 export const FieldGrid = styled.div`
   display: grid;
   gap: 14px;
@@ -59,78 +51,6 @@ export const Field = styled.label`
       outline: none;
     }
   }
-`;
-
-export const Computed = styled.div`
-  background: #F6F2FA;
-  border-radius: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding: 14px 16px;
-`;
-
-export const ComputedItem = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-export const ComputedLabel = styled.span`
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-`;
-
-export const ComputedValue = styled.span`
-  color: var(--text);
-  font-size: 1.05rem;
-  font-weight: 700;
-`;
-
-export const NutrientGrid = styled.div`
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-`;
-
-export const NutrientRow = styled.div<{ $overridden?: boolean }>`
-  align-items: center;
-  background: ${props => props.$overridden ? '#FBF0F3' : 'transparent'};
-  border: 1px solid ${props => props.$overridden ? '#EFBDCA' : '#F1ECF7'};
-  border-radius: 12px;
-  display: flex;
-  gap: 8px;
-  padding: 6px 10px;
-`;
-
-export const NutrientLabel = styled.span`
-  color: var(--text);
-  flex: 1;
-  font-size: 0.82rem;
-  min-width: 0;
-`;
-
-export const NutrientInput = styled.input`
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 0.82rem;
-  padding: 4px 8px;
-  text-align: right;
-  width: 76px;
-
-  &:focus {
-    border-color: var(--primary);
-    outline: none;
-  }
-`;
-
-export const NutrientUnit = styled.span`
-  color: var(--text-faint);
-  font-size: 0.72rem;
-  min-width: 32px;
 `;
 
 export const ResetButton = styled.button`

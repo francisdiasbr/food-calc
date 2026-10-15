@@ -322,6 +322,10 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - Verificação: 15 telas idênticas e 9 escritas idênticas (busca, renomear, refazer com outra quantidade, favoritar e
   aviso, desfavoritar, erro 404, nome cancelado no blur, limpar; formulário manual completo, toast e fechamento, foto
   da tabela → formulário pré-preenchido); as 11 telas da FavoritesList seguem idênticas.
+- [x] `profile/Profile.tsx` (252 / 4 → 33 / 0): lógica em `useProfileForm.ts` (form, salvar, overrides, dvMap);
+      `PersonalDataFields`, `CalorieTargets` (basal, calorias, macros, resumo) e `NutrientTargets` (alvos por seção);
+      `styles.ts` 189 → 109. Verificação: 10 telas idênticas e o PUT do perfil idêntico (dados, basal de volta ao
+      calculado, calorias sobrescritas, soma de macros errada bloqueando o salvar, override de nutriente, reset).
 - `split_styles.cjs` passou a contar reexportações em `components/*/styles.ts` como uso (BtnLabel/BtnIcon tinham ido
   só para a busca e foram devolvidos ao `styles.ts` da feature).
 
