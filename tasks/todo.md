@@ -293,11 +293,17 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - Verificação: 15 telas idênticas e 6 escritas idênticas (quantidade com Enter, nome ao sair do campo, Escape sem
   escrita, menu de categoria, arrastar para outra categoria, inclusão completa, remoção).
 
-## 4. dailyTracker/DailyTracker.tsx (487 / 9) → ~2 estados — avaliar contexto da feature para as ações comuns às duas visões
-- [ ] `components/DateNavigation/`: alternância Semana/Dia, setas, "Ir para hoje", faixa da semana (só props)
-- [ ] `components/DayView/`: total do dia + lista de lançamentos; expandidos e edição de quantidade locais (expandedIds, editingQtyId, qtyError)
-- [ ] `components/WeekGrid/` + `useEntryDrag.ts`: grade 4×7, célula ativa, seleção múltipla, arrastar/soltar (activeCell, selectedIds, dropTarget, draggedRef)
-- Fica na tela: carga da semana, selectedDate, viewMode, e as ações salvar/remover/quantidade usadas pelas duas visões
+## 4. dailyTracker/DailyTracker.tsx (487 / 9) → 0 estados — com DailyTrackerContext
+- [x] `DailyTrackerContext.tsx`: semana carregada, data e visão, sugestões, lançar/remover/copiar/mover e a edição de
+      quantidade (um lançamento por vez nas duas visões); recarga quando a fila offline esvazia
+- [x] `week.ts`: janela da semana, rótulos de data, calorias de uma lista (puro)
+- [x] `components/DateNavigation/`: Semana/Dia, setas, "Ir para hoje", faixa da semana
+- [x] `components/DayView/` + `DayEntry`: resumo, gráfico, períodos; expandidos locais
+- [x] `components/WeekGrid/` + `GridEntry`: grade, célula ativa, seleção e arraste locais
+- Resultado: tela 487 → 26 linhas e 9 → 0 estados; contexto com 4 estados; `styles.ts` 637 → 151.
+- Verificação: 17 telas idênticas e 7 escritas idênticas (copiar arrastando, mover com Shift, quantidade na grade e no
+  dia, quantidade incompatível sem escrita, lançar na grade e no dia, remover); fila offline e recarga após o flush ok.
+- Mudança deliberada: seleção da grade e itens expandidos do dia passam a zerar ao trocar de visão (antes sobreviviam).
 
 ## 5. recipeForm/RecipeForm.tsx (316 / 8) → ~1 estado
 - [ ] `useRecipeFields.ts`: category, instructions, url, image, servings + preencher/limpar + o `extra` do save
