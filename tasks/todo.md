@@ -348,7 +348,9 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - [x] D. Home e ShoppingList fragmentadas (referência de fotos/escritas antes)
       → Home 245 → 76 linhas (summary.ts, RangeBar, MacroChart, AdequacyRings); Lista 206 → 68 linhas e 5 → 0 estados
         (list.ts, AddItemForm, ShoppingRow, CheckedSection); styles.ts 107 → 41 e 246 → 28
-- [ ] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
+- [x] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
+      → `Toast severity="info|success"` em portal + `useToast`; boundary com key = rota em volta do Suspense das telas;
+        telas com aviso idênticas; erro forçado em Receitas mostra a mensagem, mantém o menu e some ao trocar de aba
 - [ ] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)
 - [ ] G. @playwright/test: e2e com a API toda simulada por fixtures sintéticas e relógio fixo; fluxos de escrita
       conferindo os corpos das requisições

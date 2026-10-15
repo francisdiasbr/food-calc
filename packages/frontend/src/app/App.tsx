@@ -2,6 +2,7 @@ import { useState, Suspense } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import * as S from './styles';
 import { TABS } from './tabs';
+import { ErrorHandler } from './errorHandler';
 import { useOffline } from './hooks/useOffline';
 // Cada feature exporta pelo index.ts a entrada da rota (lazy, exceto a Home), como no siga-front
 import Articles from '../articles';
@@ -64,6 +65,7 @@ function App() {
         </S.MobileMenu>
       </S.TopBar>
       <S.ContentArea>
+        <ErrorHandler key={pathname}>
         <Suspense fallback={null}>
         <Routes>
           <Route element={<Navigate replace to="/home" />} path="/" />
@@ -83,6 +85,7 @@ function App() {
           <Route element={<Navigate replace to="/home" />} path="*" />
         </Routes>
         </Suspense>
+        </ErrorHandler>
       </S.ContentArea>
     </S.AppContainer>
   );

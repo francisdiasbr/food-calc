@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import { bp, up } from '../../../app/styles/breakpoints';
 
 // Compartilhados com o resto da feature
-export { BtnIcon, BtnLabel, CalorieAmount, CalorieLabel, CalorieRow, DvHeader, Error, Footer, ImagePreview, Label, LabelTitle, MediumDivider, NutriScoreBadge, ServingInfo, ThickDivider, ThinDivider, Toast } from '../../styles';
+export { BtnIcon, BtnLabel, CalorieAmount, CalorieLabel, CalorieRow, DvHeader, Error, Footer, ImagePreview, Label, LabelTitle, MediumDivider, NutriScoreBadge, ServingInfo, ThickDivider, ThinDivider } from '../../styles';
 
 export const SearchBar = styled.div`
   background: #F2FBDD;
@@ -11,20 +11,6 @@ export const SearchBar = styled.div`
   display: flex;
   padding: 20px;
   width: 100%;
-`;
-
-export const ToastClose = styled.button`
-  background: none;
-  border: none;
-  color: var(--text-faint);
-  cursor: pointer;
-  font-size: 1.1rem;
-  line-height: 1;
-  padding: 0;
-
-  &:hover {
-    color: white;
-  }
 `;
 
 export const ClearButton = styled.button`

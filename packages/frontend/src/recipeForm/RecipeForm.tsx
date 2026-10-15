@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { CompositionStyles as C, SavedToast, useComposition } from '../component/composition';
+import { Toast } from '../app/toast';
+import { CompositionStyles as C, useComposition } from '../component/composition';
 import { CategoryMenu } from './components/CategoryMenu';
 import { RecipeCard } from './components/RecipeCard';
 import { RecipeModal } from './components/RecipeModal';
@@ -97,7 +98,7 @@ function RecipeForm() {
           top={categoryMenu.top}
         />
       )}
-      <SavedToast visible={c.toastVisible}>Receita salva com sucesso!</SavedToast>
+      <Toast severity="success" visible={c.toastVisible}>Receita salva com sucesso!</Toast>
     </C.Container>
   );
 }

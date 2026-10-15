@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useToast } from '../app/hooks/useToast';
+import { Toast, useToast } from '../app/toast';
 import { normalizeText } from '../app/util/text';
 import { AddFoodActions } from './components/AddFoodActions';
 import { CategorySidebar } from './components/CategorySidebar';
@@ -63,11 +63,9 @@ function FavoritesList() {
 
   return (
     <>
-      {propagateToast.visible && (
-        <S.Toast>
-          ↺ {propagateToast.message}
-        </S.Toast>
-      )}
+      <Toast severity="info" visible={propagateToast.visible}>
+        ↺ {propagateToast.message}
+      </Toast>
       <S.Container>
         <SearchPanel>{searchActions}</SearchPanel>
         {actionError && <S.Error>{actionError}</S.Error>}

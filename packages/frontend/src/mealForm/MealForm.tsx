@@ -1,9 +1,10 @@
+import { Toast } from '../app/toast';
 import { Meal } from './types';
 import mealsService from './service/MealsService';
 import { useFavorites } from '../favorites/FavoritesContext';
 import {
   CompositionCard, CompositionModal, CompositionStyles as S, IngredientListView, IngredientPicker,
-  NutritionTotalCard, SavedToast, useComposition,
+  NutritionTotalCard, useComposition,
 } from '../component/composition';
 
 function MealForm() {
@@ -90,7 +91,7 @@ function MealForm() {
         </CompositionModal>
       )}
 
-      <SavedToast visible={c.toastVisible}>Refeição salva com sucesso!</SavedToast>
+      <Toast severity="success" visible={c.toastVisible}>Refeição salva com sucesso!</Toast>
     </S.Container>
   );
 }

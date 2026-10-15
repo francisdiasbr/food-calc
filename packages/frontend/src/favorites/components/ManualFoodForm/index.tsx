@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useToast } from '../../../app/hooks/useToast';
+import { Toast, useToast } from '../../../app/toast';
 import { errorMessage } from '../../../app/util/errors';
 import CustomSelect from '../../../component/CustomSelect';
 import { SELECTABLE_CATEGORIES as CATEGORIES } from '../../../nutrition/categories';
@@ -48,7 +48,7 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
 
   return (
     <S.FormCard>
-      <S.Toast $visible={toast.visible}>✓ Alimento salvo com sucesso!</S.Toast>
+      <Toast severity="success" visible={toast.visible}>✓ Alimento salvo com sucesso!</Toast>
       <S.FormTitle>Adicionar Alimento Manual</S.FormTitle>
       <form onSubmit={handleSubmit}>
         <S.MainFields>

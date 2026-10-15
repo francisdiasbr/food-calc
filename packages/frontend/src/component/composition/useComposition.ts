@@ -3,7 +3,7 @@ import { useLoadData } from '../../app/hooks/useLoadData';
 import { Composition, Ingredient } from '../../types';
 import { useDvMap } from '../../profile/DvContext';
 import { sumNutrients, withCurrentDv } from '../../nutrition/nutrients';
-import { useToast } from '../../app/hooks/useToast';
+import { useToast } from '../../app/toast';
 import type CompositionService from '../../service/CompositionService';
 import { toggleInSet } from '../../app/util/sets';
 

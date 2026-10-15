@@ -154,25 +154,6 @@ export const AltQtyCancelBtn = styled.button`
   }
 `;
 
-export const Toast = styled.div`
-  align-items: center;
-  background: var(--text);
-  border-radius: 12px;
-  top: 32px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  color: white;
-  display: flex;
-  font-size: 0.9rem;
-  font-weight: 500;
-  gap: 12px;
-  justify-content: space-between;
-  left: 50%;
-  padding: 12px 20px;
-  position: fixed;
-  transform: translateX(-50%);
-  z-index: 1000;
-`;
-
 export const NutrientLabelTitleRow = styled.div`
   align-items: flex-start;
   display: flex;
