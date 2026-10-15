@@ -395,7 +395,7 @@ Não eram mais usadas (já estavam fora do menu). Removido de ponta a ponta:
 - [x] README e memória sem as duas telas; nenhum export ficou sem uso
 - Verificação: `tsc` dos dois pacotes, vitest 42/42, e2e 23/23, `vite build`
 
-# Contextos nos moldes do siga-front (2026-10-15) — PLANO, aguardando aprovação
+# Contextos nos moldes do siga-front (2026-10-15) — aprovado e concluído
 
 Siga tem 6 contextos: `app/context/NavbarContext` (topo configurável pelas telas), `app/filters/v2/FilterContext` +
 `FilterWrapper` (carrega opções e entrega ao provider) + `Filter.tsx` (`useFilter` que lança fora do provider),
@@ -436,7 +436,7 @@ tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext in
 - [x] 4. `profile/DvContext.tsx` → `ProfileContext.tsx` (`ProfileProvider`, `useProfile`, `useDvMap`), lançando fora do
       provider como os outros, com `dvMap` memoizado por perfil.
       → feito; 11 imports atualizados; fotos e escritas idênticas; e2e 26/26
-- [ ] 5. Convenção registrada na memória: `<Feature>Context.tsx` na feature, `<Feature>Provider` + `use<Feature>()` que
+- [x] 5. Convenção registrada na memória: `<Feature>Context.tsx` na feature, `<Feature>Provider` + `use<Feature>()` que
       lança fora do provider, contexto aninhado para estado que muda a cada tecla, ações no contexto.
 - Verificação por item: vitest, e2e (ajustados onde o aviso muda), contagem de renders (item 1), fotos das telas
   afetadas com a API simulada (o backend real está fora do ar), um commit por item.
