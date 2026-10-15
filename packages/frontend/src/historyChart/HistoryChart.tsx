@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
-import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine, Rectangle } from 'recharts';
+import type { BarShapeProps } from 'recharts';
 import * as S from './styles';
 import { avgNutrient } from '../nutrition/summary';
 import { DaySummary } from '../dailyTracker/types';
@@ -124,11 +125,12 @@ function HistoryChart() {
               contentStyle={tooltipStyle}
               formatter={(value) => [`${value}%`, '% VD médio']}
             />
-            <Bar dataKey="pct" radius={[0, 4, 4, 0]}>
-              {data.map((d, i) => (
-                <Cell key={i} fill={getAdequacyColor(d.pct)} />
-              ))}
-            </Bar>
+            {/* Cor de cada barra pela faixa de adequação (`shape` substitui o Cell, deprecado no Recharts 3) */}
+            <Bar
+              dataKey="pct"
+              radius={[0, 4, 4, 0]}
+              shape={(props: BarShapeProps) => <Rectangle {...props} fill={getAdequacyColor((props.payload as { pct: number }).pct)} />}
+            />
           </BarChart>
         </ResponsiveContainer>
         <DeficiencySuggestions defs={data} />

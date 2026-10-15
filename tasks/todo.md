@@ -361,3 +361,25 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
         Shift+arrastar derruba o teste certo. Backend não precisa estar no ar.
 - Verificação final: vitest 51/51, e2e 27/27, `tsc -b` e `vite build` limpos.
 - Verificação de A–E: mesmas fotos e escritas da referência gravada no HEAD cd17185 (exceto E, se o aviso mudar de cara)
+
+# Passada de código deprecado (2026-10-15)
+
+Levantamento: TypeScript (`getSuggestionDiagnostics`, `reportsDeprecated`) nos dois pacotes incluindo scripts; registro do
+npm para os 702 pacotes do lockfile; console do navegador nas 13 telas; log do backend; build; padrões de Express,
+Mongoose e Node; marcas de legado no código; contagens somente leitura no MongoDB.
+
+- [x] `Cell` do recharts (deprecado, sai no v4) → prop `shape` com `Rectangle` no Histórico; barras idênticas nas fotos
+- [x] `sourceLabel` sem o ramo `claude`/`openai` (0 favoritos com essas origens; o backend só grava edamam/manual)
+- [x] `subtitle` dos artigos removido (definido em todos, nunca exibido); abas comentadas viram nota em `app/tabs.ts`
+- [x] Base do browserslist atualizada (caniuse-lite, baseline-browser-mapping); `npm prune` tirou 329 pacotes órfãos do
+      app mobile apagado (só local; lockfile inalterado)
+- [x] Node do deploy 20 (fim de vida em abr/2026) → 22 em `render.yaml`; `engines` >= 22
+- [x] README: árvore do backend e tabela de rotas atualizadas (sem `/api/categorize`, que não existe mais; receita não
+      vira favorito); memória sem a rota
+- [x] Dados (backup em JSON antes, no scratchpad da sessão): 5 favoritos na categoria extinta "Receitas" apagados;
+      3 lançamentos de receita com "N ingredientes" reetiquetados sem mexer nos nutrientes (Arroz → "1 porção",
+      Homus → "4 porções" porque guardava a receita inteira, Ovo frito x2 → "1 porção", receita não existe mais);
+      coleções órfãs `userprofile` (perfil antigo) e `bodymeasurements` (vazia) removidas
+- Fica: `glob@11` (dev, via workbox-build — a versão mais nova do workbox ainda depende dele); 73 favoritos com chave
+  antiga (`utils/keys.ts` pede script); 3 favoritos com a foto antiga da tabela (ainda exibida)
+- Verificação: 0 usos deprecados; `tsc` dos dois pacotes; vitest 51/51; e2e 27/27; `vite build` sem aviso

@@ -21,7 +21,6 @@ interface ArticleMeta {
   readTime: string;
   slug: string;
   /** Não exibido hoje — o card mostra título e descrição */
-  subtitle: string;
   tags: string[];
   title: string;
 }
@@ -33,7 +32,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🏷️',
     readTime: '4 min',
     slug: 'nutriscore',
-    subtitle: 'Como classificar alimentos industrializados',
     tags: ['Industrializado', 'Fast Food', 'Doces', 'Bebidas'],
     title: 'Nutri-Score',
   },
@@ -43,7 +41,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🥦',
     readTime: '3 min',
     slug: 'ind',
-    subtitle: 'Como comparar alimentos in natura',
     tags: ['In Natura', 'Frutas', 'Vegetais', 'Cereais'],
     title: 'IND — Índice de Densidade Nutricional',
   },
@@ -53,7 +50,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🔍',
     readTime: '2 min',
     slug: 'nova',
-    subtitle: 'Como escolher a categoria certa',
     tags: ['NOVA', 'Categorização', 'Laticínios', 'Industrializado'],
     title: 'Nutri-Score ou IND?',
   },
@@ -63,7 +59,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '💊',
     readTime: '6 min',
     slug: 'vitaminas',
-    subtitle: 'IDR, dose máxima e melhores fontes',
     tags: ['Vitaminas', 'Suplementos', 'Micronutrientes', 'IDR'],
     title: 'Vitaminas',
   },
@@ -73,7 +68,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '⚗️',
     readTime: '12 min',
     slug: 'estrutura-quimica-vitaminas',
-    subtitle: 'Moléculas, síntese biológica e industrial',
     tags: ['Química', 'Moléculas', 'Síntese', 'Bioquímica'],
     title: 'Estrutura Química das Vitaminas',
   },
@@ -83,7 +77,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🦴',
     readTime: '5 min',
     slug: 'macrominerais',
-    subtitle: 'Cálcio, Fósforo, Magnésio e Potássio',
     tags: ['Macrominerais', 'Cálcio', 'Magnésio', 'IDR'],
     title: 'Macrominerais',
   },
@@ -93,7 +86,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🔬',
     readTime: '5 min',
     slug: 'microminerais',
-    subtitle: 'Ferro, Zinco, Selênio, Iodo, Cobre e Manganês',
     tags: ['Microminerais', 'Ferro', 'Zinco', 'IDR'],
     title: 'Microminerais',
   },
@@ -103,7 +95,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🥭',
     readTime: '4 min',
     slug: 'manga',
-    subtitle: 'Macros e vitaminas por 200 g',
     tags: ['Frutas', 'Manga', 'Vitaminas', 'Comparativo'],
     title: 'Variedades de Manga',
   },
@@ -113,7 +104,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '⚖️',
     readTime: '2 min',
     slug: 'quantidades',
-    subtitle: 'Regras de escalonamento proporcional de nutrientes',
     tags: ['Quantidades', 'Nutrientes', 'Escalonamento'],
     title: 'Como funciona a alteração de quantidade',
   },
@@ -123,7 +113,6 @@ const ARTICLES: ArticleMeta[] = [
     icon: '🫖',
     readTime: '8 min',
     slug: 'decocao',
-    subtitle: 'Raízes, cascas, sementes e cogumelos medicinais',
     tags: ['Fitoterapia', 'Raízes', 'Adaptógenos'],
     title: 'Decocção',
   },

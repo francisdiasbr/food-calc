@@ -16,7 +16,5 @@ export const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E'];
 
 /** Rótulo da origem do dado nutricional; sem origem (ou desconhecida) conta como Edamam. */
 export function sourceLabel(source?: string): string {
-  if (source === 'manual') return 'Manual';
-  if (source === 'claude' || source === 'openai') return 'Claude';
-  return 'Edamam';
+  return source === 'manual' ? 'Manual' : 'Edamam';
 }

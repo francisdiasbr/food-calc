@@ -3,7 +3,7 @@ import type { Nutrient } from '../models/shared.js';
 import { scaleNutrients } from './nutrients.js';
 
 // Porções de uma entrada de receita no diário: "1 porção", "2 porções", "0,5".
-// Qualquer outro formato (ex.: o legado "7 ingredientes") conta como 1 porção.
+// Qualquer outro formato conta como 1 porção (os lançamentos antigos com "N ingredientes" foram migrados em 2026-10-15).
 export function parseServings(quantity: string): number {
   const m = quantity.trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(?:por[cç][aãoõ]+e?s?)?$/i);
   const n = m ? parseFloat(m[1]) : 1;

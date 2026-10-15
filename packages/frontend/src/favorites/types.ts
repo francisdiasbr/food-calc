@@ -32,5 +32,5 @@ export interface NutritionResult extends FoodNutrition, NutriScoreFields {
   foodKey?: string;
   image?: string;
   quantityKey?: string;
-  source?: 'claude' | 'edamam' | 'manual';
+  source?: 'edamam' | 'manual';
 }

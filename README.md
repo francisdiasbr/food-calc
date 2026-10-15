@@ -92,22 +92,15 @@ food-calc/
 
 ```
 src/
-├── index.ts             → Express server, CORS, monta rotas
-├── routes/
-│   ├── calories.ts      → POST /api/calories (busca via Edamam)
-│   ├── favorites.ts     → CRUD de favoritos
-│   ├── meals.ts         → CRUD de refeições
-│   ├── recipes.ts       → CRUD de receitas
-│   ├── dailyMeals.ts    → Controle diário de refeições
-│   └── categorize.ts    → Categorização local por keywords
-├── models/
-│   ├── FavoriteFood.ts  → Schema de favoritos
-│   ├── NutritionCache.ts → Cache de buscas nutricionais
-│   ├── Meal.ts          → Schema de refeições
-│   └── Recipe.ts        → Schema de receitas
-├── services/
-│   └── edamamApi.ts     → Client Edamam Nutrition Analysis API
-└── scripts/             → Scripts utilitários
+├── index.ts             → Express server, CORS, logger de tempo, monta as rotas
+├── routes/              → calories, favorites, dailyMeals, meals, recipes, recipeCategories, parseNutritionLabel,
+│                          receipts, credits, shoppingList, stock, profile
+├── models/              → FavoriteFood, NutritionCache, DailyMeal, Meal, Recipe, RecipeCategory, Profile,
+│                          Receipt, CreditEntry, ShoppingItem, StockItem (+ shared.ts)
+├── services/            → edamamApi (Edamam), nfeFetch (NF-e da SEFAZ-RS), priceCompare (Atacadão/Carrefour),
+│                          propagate (nutrientes de um favorito para refeições, receitas e diário)
+├── utils/               → nutrients, nutriScore, quantity, servings, keys, dates, handle, pick, nfeKey
+└── scripts/             → Scripts utilitários (auditoria USDA, propagação, backfills)
 ```
 
 #### Rotas
@@ -120,10 +113,15 @@ src/
 | `POST` | `/api/favorites` | Salva favorito (upsert por foodKey+quantityKey), aceita campo `image` |
 | `PATCH` | `/api/favorites` | Renomeia favorito (atualiza campo `food`) |
 | `DELETE` | `/api/favorites` | Remove favorito |
-| `POST` | `/api/categorize` | Categorização local por keywords (sem LLM) |
 | `GET/POST/DELETE` | `/api/daily-meals` | Controle diário de refeições |
 | `GET/POST/DELETE` | `/api/meals` | CRUD de refeições (POST também salva como favorito na categoria "Refeições") |
-| `GET/POST/DELETE` | `/api/recipes` | CRUD de receitas (POST também salva como favorito na categoria "Receitas") |
+| `GET/POST/PATCH/DELETE` | `/api/recipes` | CRUD de receitas (não vira favorito; o PATCH propaga os nutrientes por porção ao diário) |
+| `GET/POST/DELETE` | `/api/recipe-categories` | Categorias de receita criadas pelo usuário |
+| `POST`, `GET /:id/result` | `/api/parse-nutrition-label` | Foto da tabela nutricional, lida offline pelo Claude Code |
+| `GET/PUT` | `/api/profile` | Perfil (sexo, idade, medidas, metas) que define os alvos de %VD |
+| `GET/POST/PATCH/DELETE` | `/api/receipts` | Notas fiscais (`/fetch` lê a NF-e, `/compare` compara preços) |
+| `GET/POST/DELETE` | `/api/credits` | Créditos do vale-alimentação |
+| `GET/POST/PATCH/DELETE` | `/api/shopping-list`, `/api/stock` | Lista de compras e despensa |
 
 #### Fluxo de `POST /api/calories`
 
