@@ -6,3 +6,8 @@ dist/
 *.tsbuildinfo
 .vercel
 .env*
+
+# Playwright (artefatos dos e2e do frontend)
+test-results/
+playwright-report/
+blob-report/

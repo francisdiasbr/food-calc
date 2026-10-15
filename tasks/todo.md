@@ -354,6 +354,10 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - [x] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)
       → 12 arquivos, 51 testes (7 módulos puros; BaseService, cliente HTTP com cache/fallback, DailyMeals, Favorites,
         Receipts); `npm run test:frontend`; quebrar a sub-rota de resumo ou o default de categoria derruba o teste certo
-- [ ] G. @playwright/test: e2e com a API toda simulada por fixtures sintéticas e relógio fixo; fluxos de escrita
+- [x] G. @playwright/test: e2e com a API toda simulada por fixtures sintéticas e relógio fixo; fluxos de escrita
       conferindo os corpos das requisições
+      → 27 testes em e2e/ (11 rotas abrem sem erro; favoritos, planner com copiar/mover/quantidade/offline, compras,
+        despensa, lista, receitas, perfil, error boundary); 81/81 em 3 repetições; `npm run test:e2e`; desligar o
+        Shift+arrastar derruba o teste certo. Backend não precisa estar no ar.
+- Verificação final: vitest 51/51, e2e 27/27, `tsc -b` e `vite build` limpos.
 - Verificação de A–E: mesmas fotos e escritas da referência gravada no HEAD cd17185 (exceto E, se o aviso mudar de cara)
