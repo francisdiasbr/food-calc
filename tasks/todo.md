@@ -267,12 +267,19 @@ StockList 343/15, RecipeForm 316/8. styles.ts: favorites 1149, purchases 1101, d
   de item (antes ficava aberto no item seguinte); fotos já buscadas ficam registradas para a sessão, não só enquanto a
   aba está aberta; a busca da foto reaproveita a requisição em andamento (o StrictMode duplicava em dev).
 
-## 2. purchases/Purchases.tsx (493 / 14) → ~3 estados
-- [ ] `components/NfeImport/`: URL, leitura e prévia da NF-e (url, preview, fetching, saving)
-- [ ] `components/ReceiptCard/`: nota expandida, comparação por loja e estrela de favorito com estado próprio
-      (compareData/compareSelections/comparing/starredKeys/starring deixam de ser Records globais por `${id}:${store}`)
-- [ ] `components/MonthTimeline/`: agrupamento por mês e meses recolhidos (collapsedMonths + o efeito que recolhe os passados)
-- Fica na tela: carga (useLoadData), showManual, showCredit
+## 2. purchases/Purchases.tsx (493 / 14) → ~3 estados — com PurchasesContext (decidido em 2026-10-14)
+Estrela (vale por produto em todas as notas), comparação (bloqueia todos os botões enquanto busca; sobrevive a recolher
+o mês) e os dados são compartilhados por componentes três níveis abaixo: vão para um contexto da feature, no padrão
+do FavoritesContext, com o provider dentro da tela (não no main.tsx).
+- [x] `PurchasesContext.tsx`: recibos/créditos (useLoadData), salvar/remover/forma de pagamento, comparação, estrela, erro
+- [x] `timeline.ts`: eventos por mês e semana, saldos (puro)
+- [x] `components/NfeImport/`: formulário e prévia da NF-e (url, preview, fetching, saving)
+- [x] `components/MonthTimeline/` (meses recolhidos), `components/CreditCard/`, `components/ReceiptCard/` (+ produtos e barra de comparação)
+- Fica na tela: showManual, showCredit, expandedId
+- Resultado: tela 493 → 81 linhas e 14 → 2 estados; `PurchasesContext` (211 linhas) guarda os 10 estados compartilhados
+  e as ações; `styles.ts` 1101 → 563. Linha do tempo pura em `timeline.ts`.
+- Verificação: 18 telas idênticas (inclui comparação, estrela repetida no mesmo produto, mês recolhido e reaberto com a
+  comparação preservada, NF-e, compra manual, crédito, remoções, mobile) e 9 escritas idênticas byte a byte.
 
 ## 3. stockList/StockList.tsx (343 / 15) → ~4 estados
 - [ ] Edição inline de nome/quantidade passa a usar `component/InlineEdit` (já usado na lista de compras):
@@ -281,7 +288,7 @@ StockList 343/15, RecipeForm 316/8. styles.ts: favorites 1149, purchases 1101, d
 - [ ] `components/CategorySection/` + `StockRow`: seção recolhível, menu de categoria, arrastar entre categorias
 - Fica na tela: search, collapsedCats, draggingId/dragOverCat (o arraste cruza seções)
 
-## 4. dailyTracker/DailyTracker.tsx (487 / 9) → ~2 estados
+## 4. dailyTracker/DailyTracker.tsx (487 / 9) → ~2 estados — avaliar contexto da feature para as ações comuns às duas visões
 - [ ] `components/DateNavigation/`: alternância Semana/Dia, setas, "Ir para hoje", faixa da semana (só props)
 - [ ] `components/DayView/`: total do dia + lista de lançamentos; expandidos e edição de quantidade locais (expandedIds, editingQtyId, qtyError)
 - [ ] `components/WeekGrid/` + `useEntryDrag.ts`: grade 4×7, célula ativa, seleção múltipla, arrastar/soltar (activeCell, selectedIds, dropTarget, draggedRef)
