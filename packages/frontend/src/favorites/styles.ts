@@ -40,15 +40,6 @@ export function getCategoryColor(cat: string) {
 
 export const Container = ui.PageContainer;
 
-export const SearchBar = styled.div`
-  background: #F2FBDD;
-  border: 1px solid #B9A6D6;
-  border-radius: 20px;
-  display: flex;
-  padding: 20px;
-  width: 100%;
-`;
-
 const GROUP_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   'Frutas':                   { bg: '#fefce8', border: '#fde68a', text: '#a16207' },
   'Vegetais':                 { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a' },
@@ -139,24 +130,6 @@ export const EmptyText = ui.EmptyText;
 
 export const ErrorText = ui.ErrorText;
 
-export const BtnLabel = styled.span`
-  display: none;
-
-  ${up(bp.lg)} {
-    display: inline;
-  }
-`;
-
-export const BtnIcon = styled.span`
-  display: inline;
-  font-size: 1.1rem;
-  line-height: 1;
-
-  ${up(bp.lg)} {
-    display: none;
-  }
-`;
-
 /* --- Master-Detail Layout --- */
 
 export const MasterDetail = styled.div`
@@ -228,20 +201,6 @@ export const Toast = styled.div`
   position: fixed;
   transform: translateX(-50%);
   z-index: 1000;
-`;
-
-export const ToastClose = styled.button`
-  background: none;
-  border: none;
-  color: var(--text-faint);
-  cursor: pointer;
-  font-size: 1.1rem;
-  line-height: 1;
-  padding: 0;
-
-  &:hover {
-    color: white;
-  }
 `;
 
 export const CalorieEditInput = styled.input`
@@ -393,5 +352,23 @@ export const NutrientEditCompositionGroup = styled.div`
       border-color: #7c3aed;
       outline: none;
     }
+  }
+`;
+
+export const BtnIcon = styled.span`
+  display: inline;
+  font-size: 1.1rem;
+  line-height: 1;
+
+  ${up(bp.lg)} {
+    display: none;
+  }
+`;
+
+export const BtnLabel = styled.span`
+  display: none;
+
+  ${up(bp.lg)} {
+    display: inline;
   }
 `;

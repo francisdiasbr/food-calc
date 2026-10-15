@@ -1,79 +1,44 @@
 import { useState } from 'react';
-import { FavoriteEntry, ParsedLabel } from '../../types';
-import { Nutrient } from '../../../types';
-import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../../nutrition/nutrientDefs';
+import { useToast } from '../../../app/hooks/useToast';
+import { errorMessage } from '../../../app/util/errors';
 import CustomSelect from '../../../component/CustomSelect';
-import * as S from './styles';
 import { SELECTABLE_CATEGORIES as CATEGORIES } from '../../../nutrition/categories';
 import favoritesService from '../../service/FavoritesService';
-import { errorMessage } from '../../../app/util/errors';
-import { nutrientFromDef } from '../../../nutrition/nutrients';
-import { useToast } from '../../../app/hooks/useToast';
-import { toggleInSet } from '../../../app/util/sets';
+import { FavoriteEntry, ParsedLabel } from '../../types';
+import { expandedSectionsFrom, fieldsFrom, ManualFields, nutrientValuesFrom, toNutrients } from './form';
+import { NutrientSections } from './NutrientSections';
+import * as S from './styles';
 
 interface Props {
+  /** Valores lidos da foto da tabela nutricional, quando o formulário abre por ela. */
   initialValues?: ParsedLabel;
   onCancel: () => void;
   onSaved: (entry: FavoriteEntry) => void;
 }
 
+const SAVED_MS = 1800;
+
+/** Cadastro manual de alimento: dados, composição e nutrientes por seção. */
 export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Props) {
-  const [brand, setBrand] = useState(initialValues?.brand ?? '');
-  const [food, setFood] = useState(initialValues?.food ?? '');
-  const [quantity, setQuantity] = useState(initialValues?.quantity ?? '');
-  const [category, setCategory] = useState(initialValues?.composition ? 'Industrializado' : '');
-  const [composition, setComposition] = useState(initialValues?.composition ?? '');
-  const [values, setValues] = useState<Record<string, string>>(
-    initialValues?.nutrients
-      ? Object.fromEntries(
-          Object.entries(initialValues.nutrients)
-            .filter(([, v]) => v > 0)
-            .map(([k, v]) => [k, String(v)])
-        )
-      : {}
-  );
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
-    const defaultExpanded = new Set(['Macronutrientes']);
-    if (initialValues?.nutrients) {
-      for (const section of NUTRIENT_SECTIONS) {
-        if (section.keys.some(k => (initialValues.nutrients![k] ?? 0) > 0)) {
-          defaultExpanded.add(section.title);
-        }
-      }
-    }
-    return defaultExpanded;
-  });
+  const [fields, setFields] = useState<ManualFields>(() => fieldsFrom(initialValues));
+  const [values, setValues] = useState(() => nutrientValuesFrom(initialValues));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const toast = useToast(1800);
+  const toast = useToast(SAVED_MS);
 
-  const toggleSection = (title: string) => setExpandedSections(prev => toggleInSet(prev, title));
-
-  const handleValueChange = (key: string, val: string) => {
-    setValues(prev => ({ ...prev, [key]: val }));
-  };
+  const set = (key: keyof ManualFields) => (value: string) => setFields(prev => ({ ...prev, [key]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!food.trim() || !quantity.trim()) return;
+    if (!fields.food.trim() || !fields.quantity.trim()) return;
 
     setSaving(true);
     setError('');
-
     try {
-      const nutrients: Nutrient[] = NUTRIENT_DEFS.map(def => {
-        const raw = values[def.key];
-        const value = raw ? parseFloat(raw.replace(',', '.')) || 0 : 0;
-        return nutrientFromDef(def, value);
-      });
-
-      const saved = await favoritesService.saveManual({
-        brand, category, composition, food, foodImage: initialValues?.foodImage, nutrients, quantity,
-      });
-
+      const saved = await favoritesService.saveManual({ ...fields, foodImage: initialValues?.foodImage, nutrients: toNutrients(values) });
       // O toast some e o formulário fecha juntos, depois de 1,8 s
       toast.show();
-      setTimeout(() => onSaved(saved), 1800);
+      setTimeout(() => onSaved(saved), SAVED_MS);
     } catch (err) {
       setError(errorMessage(err, 'Erro ao salvar alimento.'));
     } finally {
@@ -91,42 +56,42 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
             <label htmlFor="manual-food">Alimento *</label>
             <input
               id="manual-food"
-              onChange={e => setFood(e.target.value)}
+              onChange={e => set('food')(e.target.value)}
               placeholder="Ex: Arroz integral"
               required
               type="text"
-              value={food}
+              value={fields.food}
             />
           </S.FieldGroup>
           <S.FieldGroup>
             <label htmlFor="manual-brand">Marca</label>
             <input
               id="manual-brand"
-              onChange={e => setBrand(e.target.value)}
+              onChange={e => set('brand')(e.target.value)}
               placeholder="Ex: Quaker, Nestlé..."
               type="text"
-              value={brand}
+              value={fields.brand}
             />
           </S.FieldGroup>
           <S.FieldGroup>
             <label htmlFor="manual-qty">Quantidade *</label>
             <input
               id="manual-qty"
-              onChange={e => setQuantity(e.target.value)}
+              onChange={e => set('quantity')(e.target.value)}
               placeholder="Ex: 100g"
               required
               type="text"
-              value={quantity}
+              value={fields.quantity}
             />
           </S.FieldGroup>
           <S.FieldGroup>
             <label htmlFor="manual-category">Categoria</label>
             <CustomSelect
               id="manual-category"
-              onChange={setCategory}
+              onChange={set('category')}
               options={CATEGORIES.map(cat => ({ label: cat, value: cat }))}
               placeholder="Automática"
-              value={category}
+              value={fields.category}
             />
           </S.FieldGroup>
         </S.MainFields>
@@ -135,50 +100,24 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
           <label htmlFor="manual-composition">Composição / Ingredientes</label>
           <textarea
             id="manual-composition"
-            onChange={e => setComposition(e.target.value)}
+            onChange={e => set('composition')(e.target.value)}
             placeholder="Ex: Tomates 82%, cebola, sal, azeite..."
             rows={3}
-            value={composition}
+            value={fields.composition}
           />
         </S.FieldGroup>
 
-        {NUTRIENT_SECTIONS.map(section => {
-          const expanded = expandedSections.has(section.title);
-          return (
-            <S.Section key={section.title}>
-              <S.SectionHeader onClick={() => toggleSection(section.title)} type="button">
-                <S.SectionChevron $expanded={expanded}>▼</S.SectionChevron>
-                {section.title}
-              </S.SectionHeader>
-              <S.SectionContent $expanded={expanded}>
-                {section.keys.map(key => {
-                  const def = NUTRIENT_DEF_BY_KEY.get(key);
-                  if (!def) return null;
-                  return (
-                    <S.NutrientField key={key}>
-                      <label title={def.label}>{def.label}</label>
-                      <input
-                        min="0"
-                        onChange={e => handleValueChange(key, e.target.value)}
-                        placeholder="0"
-                        step="any"
-                        type="number"
-                        value={values[key] || ''}
-                      />
-                      <span>{def.unit}</span>
-                    </S.NutrientField>
-                  );
-                })}
-              </S.SectionContent>
-            </S.Section>
-          );
-        })}
+        <NutrientSections
+          initialExpanded={expandedSectionsFrom(initialValues)}
+          onChange={(key, value) => setValues(prev => ({ ...prev, [key]: value }))}
+          values={values}
+        />
 
         {error && <S.ErrorText>{error}</S.ErrorText>}
 
         <S.Actions>
           <S.CancelButton onClick={onCancel} type="button">Cancelar</S.CancelButton>
-          <S.SaveButton disabled={saving || !food.trim() || !quantity.trim()} type="submit">
+          <S.SaveButton disabled={saving || !fields.food.trim() || !fields.quantity.trim()} type="submit">
             {saving ? 'Salvando...' : 'Salvar'}
           </S.SaveButton>
         </S.Actions>

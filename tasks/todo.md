@@ -313,8 +313,17 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - Resultado: tela 316 → 105 linhas e 8 → 1 estado (o menu de categoria aberto); `styles.ts` 181 → 9.
 - Verificação: 11 telas idênticas e 3 escritas idênticas (categoria pelo menu em portal, edição completa, exclusão).
 
-## Fora do corte (depois, se valer)
-- favorites/components/SearchPanel (253 / 11), Profile (252 / 5), ManualFoodForm (188 / 10)
+## 6. Segunda leva (2026-10-15): SearchPanel, ManualFoodForm, Profile
+- [x] `favorites/components/SearchPanel/` (era arquivo solto, 253 linhas / 10 estados): `index.tsx` 61 linhas e 0
+      estados; `useNutritionSearch.ts` (busca, resultado, favoritar, aviso — 6); `SearchResult.tsx` (rótulo, com edição
+      de nome e quantidade local — 4; cada busca desmonta o resultado, então os campos zeram como antes)
+- [x] `ManualFoodForm` (188 / 9 → 127 / 4): os 5 campos de texto viram um objeto `fields`; seções de nutrientes em
+      `NutrientSections.tsx` (aberta/fechada local); inicialização pela foto e conversão em `form.ts` (puro)
+- Verificação: 15 telas idênticas e 9 escritas idênticas (busca, renomear, refazer com outra quantidade, favoritar e
+  aviso, desfavoritar, erro 404, nome cancelado no blur, limpar; formulário manual completo, toast e fechamento, foto
+  da tabela → formulário pré-preenchido); as 11 telas da FavoritesList seguem idênticas.
+- `split_styles.cjs` passou a contar reexportações em `components/*/styles.ts` como uso (BtnLabel/BtnIcon tinham ido
+  só para a busca e foram devolvidos ao `styles.ts` da feature).
 
 ## Verificação por feature (um commit cada)
 - `tsc -b` limpo; contagem de linhas e useState antes/depois
