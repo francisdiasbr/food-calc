@@ -427,9 +427,12 @@ tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext in
       → feito: `ToastProvider` com valor estável; info/success idênticos nas 25 fotos; forma de pagamento e
         categoria da receita voltam ao valor anterior se o servidor recusar; excluir refeição/receita também avisa;
         3 e2e novos com falha simulada (`failWrites` na API simulada); e2e 26/26
-- [ ] 3. FavoritesContext com ações de domínio (`save*`, `remove`, `update`, `mergeImage`) no lugar de
+- [x] 3. FavoritesContext com ações de domínio (`save*`, `remove`, `update`, `mergeImage`) no lugar de
       `patchLocal`/`upsertLocal`/`removeLocal`; componentes param de chamar serviço + setter em pares (SearchPanel,
       FavoriteDetail, AltQuantityForm, ManualFoodForm, useFavoriteImage).
+      → feito: `remove`, `saveFromSearch`, `saveManual`, `saveWithQuantity`, `update`, `mergeImage`; setters viraram
+        internos; ações num useMemo estável. No cadastro manual o item entra na lista ao salvar (antes, ao fechar o
+        formulário 1,8 s depois). Fotos e escritas idênticas; e2e 26/26
 - [ ] 4. `profile/DvContext.tsx` → `ProfileContext.tsx` (`ProfileProvider`, `useProfile`, `useDvMap`), lançando fora do
       provider como os outros, com `dvMap` memoizado por perfil.
 - [ ] 5. Convenção registrada na memória: `<Feature>Context.tsx` na feature, `<Feature>Provider` + `use<Feature>()` que

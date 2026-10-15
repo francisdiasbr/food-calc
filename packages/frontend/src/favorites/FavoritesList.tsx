@@ -13,7 +13,7 @@ import { FavoriteEntry, ParsedLabel } from './types';
 
 /** Aba Alimentos: busca e cadastro no topo; grupos, lista e detalhe do favorito abaixo. */
 function FavoritesList() {
-  const { error, favorites, loading, upsertLocal } = useFavorites();
+  const { error, favorites, loading } = useFavorites();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [tableFilter, setTableFilter] = useState('');
@@ -68,7 +68,7 @@ function FavoritesList() {
           <ManualFoodForm
             initialValues={photoValues ?? undefined}
             onCancel={closeManualForm}
-            onSaved={(entry) => { upsertLocal(entry); closeManualForm(); }}
+            onSaved={closeManualForm}
           />
         )}
         {(!loading && favorites.length === 0) ? (

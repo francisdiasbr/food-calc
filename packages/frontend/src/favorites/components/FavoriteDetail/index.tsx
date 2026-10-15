@@ -33,7 +33,7 @@ const counted = (n: number, singular: string, plural: string) => `${n} ${n > 1 ?
  */
 export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) {
   const toast = useToast();
-  const { favorites, patchFavorite, removeLocal } = useFavorites();
+  const { favorites, remove, update } = useFavorites();
   const [removing, setRemoving] = useState(false);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [editingNutrients, setEditingNutrients] = useState(false);
@@ -41,7 +41,6 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
   const foodImageInputRef = useRef<HTMLInputElement>(null);
   const imageLoading = useFavoriteImage(fav);
 
-  const key = favoriteKey(fav);
   const calories = findNutrient(fav.nutrients, 'calories');
 
   // Fecha o menu de categoria com qualquer clique fora dele
@@ -57,8 +56,7 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
     if (removing) return;
     setRemoving(true);
     try {
-      await favoritesService.deleteFavorite(fav);
-      removeLocal(key);
+      await remove(fav);
       onRemoved();
     } catch {
       onError('Não foi possível remover o favorito.');
@@ -72,21 +70,21 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
     const scaled = scaleTo(fav, newQty);
     if ('error' in scaled) return scaled.error;
     const { nutrients, quantityKey } = scaled;
-    await patchFavorite(fav, { newQuantityKey: quantityKey, nutrients, quantity: newQty }, { nutrients, quantity: newQty, quantityKey });
+    await update(fav, { newQuantityKey: quantityKey, nutrients, quantity: newQty }, { nutrients, quantity: newQty, quantityKey });
     onSelectKey(favoriteKey({ foodKey: fav.foodKey, quantityKey }));
   };
 
   const handleCategoryChange = async (newCategory: string) => {
     setCategoryMenuOpen(false);
     try {
-      await patchFavorite(fav, { category: newCategory });
+      await update(fav, { category: newCategory });
     } catch {
       onError('Não foi possível trocar a categoria.');
     }
   };
 
   const handleNutrientSave = async (nutrients: Nutrient[], composition: string) => {
-    await patchFavorite(fav, { composition: composition || undefined, nutrients });
+    await update(fav, { composition: composition || undefined, nutrients });
     setEditingNutrients(false);
   };
 
@@ -114,7 +112,7 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
     onError('');
     try {
       const base64 = await compressImage(file);
-      await patchFavorite(fav, { foodImage: base64 });
+      await update(fav, { foodImage: base64 });
     } catch {
       onError('Não foi possível salvar a foto.');
     }
@@ -166,7 +164,7 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
             ErrorText={S.QtyError}
             Form={S.FoodNameEditForm}
             Input={S.DetailNameInput}
-            onSubmit={(name) => patchFavorite(fav, { food: name })}
+            onSubmit={(name) => update(fav, { food: name })}
             value={fav.food}
           >
             {(start) => (
@@ -184,7 +182,7 @@ export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) 
           Form={S.FoodNameEditForm}
           Input={S.DetailBrandInput}
           inputProps={{ placeholder: 'Marca do produto' }}
-          onSubmit={(brand) => patchFavorite(fav, { brand: brand || null }, { brand: brand || undefined })}
+          onSubmit={(brand) => update(fav, { brand: brand || null }, { brand: brand || undefined })}
           value={fav.brand || ''}
         >
           {(start) => (

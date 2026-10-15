@@ -1,9 +1,10 @@
-import { createContext, useContext, useCallback, useMemo, ReactNode } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useMemo } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
-import favoritesService from './service/FavoritesService';
-import { FavoriteEntry, FavoriteRef } from './types';
 import { withCurrentDv } from '../nutrition/nutrients';
 import { useDvMap } from '../profile/DvContext';
+import { Nutrient } from '../types';
+import favoritesService, { ManualFavoriteDraft } from './service/FavoritesService';
+import { FavoriteEntry, FavoriteRef, NutritionResult } from './types';
 
 export const favoriteKey = (f: FavoriteRef) => `${f.foodKey}::${f.quantityKey}`;
 
@@ -12,19 +13,27 @@ interface FavoritesContextValue {
   /** Ordenados por nome, com o %VD já renormalizado pelo perfil atual. */
   favorites: FavoriteEntry[];
   loading: boolean;
-  /** Grava campos no servidor e reflete no estado; `local` troca o que entra no estado. */
-  patchFavorite: (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => Promise<void>;
-  patchLocal: (key: string, fields: Partial<FavoriteEntry>) => void;
+  /** Põe na lista a foto carregada sob demanda (a listagem não traz `foodImage`). */
+  mergeImage: (fav: FavoriteRef, foodImage: string) => void;
   /** Recarrega a lista do servidor (ex.: depois que o backend espelhou uma refeição como favorito). */
   refresh: () => void;
-  removeLocal: (key: string) => void;
-  upsertLocal: (saved: FavoriteEntry) => void;
+  remove: (fav: FavoriteRef) => Promise<void>;
+  saveFromSearch: (result: NutritionResult) => Promise<FavoriteEntry>;
+  saveManual: (draft: ManualFavoriteDraft) => Promise<FavoriteEntry>;
+  /** Outra quantidade do mesmo alimento: novo registro com os nutrientes escalados. */
+  saveWithQuantity: (fav: FavoriteEntry, quantity: string, nutrients: Nutrient[]) => Promise<FavoriteEntry>;
+  /** Grava campos no servidor e reflete na lista com a nota recalculada; `local` troca o que entra na lista. */
+  update: (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => Promise<void>;
 }
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
 const byName = (a: FavoriteEntry, b: FavoriteEntry) => a.food.localeCompare(b.food, 'pt-BR');
 
+/**
+ * Favoritos do usuário, compartilhados por várias telas (Alimentos, Planner, composições). As ações gravam no
+ * servidor e atualizam a lista juntas, como as do ScheduleContext do siga-front — as telas não mexem no estado.
+ */
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const dvMap = useDvMap();
   const { data: raw, error, loading, retry: refresh, setData: setRaw } = useLoadData({
@@ -37,24 +46,33 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     setRaw(prev => prev.map(f => favoriteKey(f) === key ? { ...f, ...fields } : f));
   }, []);
 
-  const patchFavorite = useCallback(async (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => {
-    const score = await favoritesService.updateFields(fav, fields);
-    // O backend recalcula a nota quando categoria, nutrientes ou quantidade mudam
-    patchLocal(favoriteKey(fav), {
-      ...(local ?? (fields as Partial<FavoriteEntry>)),
-      nutriScore: score.nutriScore,
-      nutriScoreGrade: score.nutriScoreGrade,
-    });
-  }, [patchLocal]);
-
   const upsertLocal = useCallback((saved: FavoriteEntry) => {
     const key = favoriteKey(saved);
     setRaw(prev => [...prev.filter(f => favoriteKey(f) !== key), saved].sort(byName));
+    return saved;
   }, []);
 
-  const removeLocal = useCallback((key: string) => {
-    setRaw(prev => prev.filter(f => favoriteKey(f) !== key));
-  }, []);
+  const actions = useMemo(() => ({
+    mergeImage: (fav: FavoriteRef, foodImage: string) => patchLocal(favoriteKey(fav), { foodImage }),
+    remove: async (fav: FavoriteRef) => {
+      await favoritesService.deleteFavorite(fav);
+      const key = favoriteKey(fav);
+      setRaw(prev => prev.filter(f => favoriteKey(f) !== key));
+    },
+    saveFromSearch: async (result: NutritionResult) => upsertLocal(await favoritesService.saveFromSearch(result)),
+    saveManual: async (draft: ManualFavoriteDraft) => upsertLocal(await favoritesService.saveManual(draft)),
+    saveWithQuantity: async (fav: FavoriteEntry, quantity: string, nutrients: Nutrient[]) =>
+      upsertLocal(await favoritesService.saveWithQuantity(fav, quantity, nutrients)),
+    update: async (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => {
+      const score = await favoritesService.updateFields(fav, fields);
+      // O backend recalcula a nota quando categoria, nutrientes ou quantidade mudam
+      patchLocal(favoriteKey(fav), {
+        ...(local ?? (fields as Partial<FavoriteEntry>)),
+        nutriScore: score.nutriScore,
+        nutriScoreGrade: score.nutriScoreGrade,
+      });
+    },
+  }), [patchLocal, upsertLocal]);
 
   // Os nutrientes salvos carregam o dv de quando foram gravados — re-normaliza
   // na leitura, para que mudar o perfil repinte os percentuais na hora.
@@ -64,8 +82,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ error, favorites, loading, patchFavorite, patchLocal, refresh, removeLocal, upsertLocal }),
-    [error, favorites, loading, patchFavorite, patchLocal, refresh, removeLocal, upsertLocal]
+    () => ({ ...actions, error, favorites, loading, refresh }),
+    [actions, error, favorites, loading, refresh]
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

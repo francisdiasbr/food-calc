@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useFavorites } from '../../FavoritesContext';
-import favoritesService from '../../service/FavoritesService';
 import * as S from './styles';
 import { FavoriteEntry } from '../../types';
 import { scaleTo } from './scaleTo';
@@ -13,7 +12,7 @@ interface Props {
 
 /** "+ Salvar outra quantidade": cria outro favorito do mesmo alimento com os nutrientes reescalados. */
 export function AltQuantityForm({ fav, onError, onSaved }: Props) {
-  const { upsertLocal } = useFavorites();
+  const { saveWithQuantity } = useFavorites();
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
@@ -39,8 +38,7 @@ export function AltQuantityForm({ fav, onError, onSaved }: Props) {
 
     setSaving(true);
     try {
-      const saved = await favoritesService.saveWithQuantity(fav, newQty, scaled.nutrients);
-      upsertLocal(saved);
+      const saved = await saveWithQuantity(fav, newQty, scaled.nutrients);
       onSaved(saved);
     } catch {
       onError('Não foi possível salvar a quantidade.');

@@ -14,7 +14,7 @@ const inFlight = new Map<string, Promise<string | null>>();
  * Devolve se a busca está em andamento.
  */
 export function useFavoriteImage(fav: FavoriteEntry) {
-  const { patchLocal } = useFavorites();
+  const { mergeImage } = useFavorites();
   const [loading, setLoading] = useState(false);
   const key = favoriteKey(fav);
 
@@ -28,7 +28,7 @@ export function useFavoriteImage(fav: FavoriteEntry) {
     request
       .then(foodImage => {
         fetched.add(key);
-        if (!cancelled && foodImage) patchLocal(key, { foodImage });
+        if (!cancelled && foodImage) mergeImage(fav, foodImage);
       })
       .catch(() => {})
       .finally(() => {

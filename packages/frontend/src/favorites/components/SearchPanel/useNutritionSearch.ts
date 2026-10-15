@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useToast } from '../../../app/toast';
 import { errorMessage } from '../../../app/util/errors';
 import { toKey } from '../../../app/util/text';
-import { favoriteKey, useFavorites } from '../../FavoritesContext';
-import favoritesService from '../../service/FavoritesService';
+import { useFavorites } from '../../FavoritesContext';
 import nutritionService from '../../service/NutritionService';
 import { NutritionResult } from '../../types';
 
@@ -14,7 +13,7 @@ const FAVORITED_MS = 3000;
  * e favoritar/desfavoritar. Favoritar mostra um aviso por 3 s; quando ele some, o resultado é limpo.
  */
 export function useNutritionSearch() {
-  const { removeLocal, upsertLocal } = useFavorites();
+  const { remove, saveFromSearch } = useFavorites();
   const [food, setFood] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -58,14 +57,12 @@ export function useNutritionSearch() {
     try {
       if (result.favorited) {
         const ref = { foodKey: result.foodKey ?? '', quantityKey: result.quantityKey ?? '' };
-        await favoritesService.deleteFavorite(ref);
+        await remove(ref);
         setResult({ ...result, favorited: false });
-        removeLocal(favoriteKey(ref));
       } else {
-        const saved = await favoritesService.saveFromSearch(result);
+        await saveFromSearch(result);
         setResult({ ...result, favorited: true });
         toast.info('✓ Adicionado aos favoritos', { closable: true, duration: FAVORITED_MS, onClose: () => setResult(null) });
-        upsertLocal(saved);
       }
     } catch {
       setError('Não foi possível atualizar o favorito.');
