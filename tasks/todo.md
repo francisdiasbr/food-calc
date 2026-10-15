@@ -345,7 +345,9 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
       → `components/<Nome>/` com styles próprios; `styles.ts` 391 → 84 (o que as telas usam via `CompositionStyles`)
 - [x] C. `component/NutritionLookup/styles.ts` (nome de componente extinto) ganha nome do que é e/ou vai para quem usa
       → removido: linhas da tabela em `component/NutrientTable/styles.ts`, rótulo em `favorites/styles.ts`, busca no SearchPanel
-- [ ] D. Home e ShoppingList fragmentadas (referência de fotos/escritas antes)
+- [x] D. Home e ShoppingList fragmentadas (referência de fotos/escritas antes)
+      → Home 245 → 76 linhas (summary.ts, RangeBar, MacroChart, AdequacyRings); Lista 206 → 68 linhas e 5 → 0 estados
+        (list.ts, AddItemForm, ShoppingRow, CheckedSection); styles.ts 107 → 41 e 246 → 28
 - [ ] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
 - [ ] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)
 - [ ] G. @playwright/test: e2e com a API toda simulada por fixtures sintéticas e relógio fixo; fluxos de escrita
