@@ -106,3 +106,14 @@ construtor e cada arquivo faz `export default new XService()`.
 três serviços concretos **antes** de escrever, e reproduzir assinaturas, nomes de método, forma de
 export e estilo de composição de rota. A familiaridade do usuário com o padrão é parte do valor;
 uma "versão melhorada" com outra sintaxe não entrega isso.
+
+## Estado compartilhado fundo na árvore: contexto da feature, não hooks na tela (out/2026)
+
+Ao fragmentar Compras, propus `useComparisons` e `useProductStar` como hooks na tela, passando os objetos por props
+até a tabela de produtos (tela → linha do tempo → cartão da nota → produtos). O usuário perguntou se um contexto não
+seria melhor — e era: o projeto já tinha o `FavoritesContext` com exatamente esse papel (dados + ações), e os hooks
+na tela obrigavam a drilling por três níveis ou a um render-prop só para contornar.
+
+**Regra:** ao extrair componentes, se um estado/ação é usado por componentes a 2+ níveis abaixo da tela, criar um
+`<Feature>Context.tsx` com o provider montado dentro da própria tela (não no `main.tsx`), no padrão do FavoritesContext.
+Hook na tela só quando o consumo é raso. Antes de propor a forma, procurar no repo o padrão que já resolve o caso.
