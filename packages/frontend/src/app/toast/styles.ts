@@ -56,3 +56,10 @@ export const Success = styled.div<{ $visible?: boolean }>`
   white-space: nowrap;
   z-index: 9999;
 `;
+
+/** Aviso vermelho de falha; mesmo formato do de sucesso. */
+export const ErrorBox = styled(Success)`
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+`;

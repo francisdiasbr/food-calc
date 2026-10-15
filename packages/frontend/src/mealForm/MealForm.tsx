@@ -1,4 +1,3 @@
-import { Toast } from '../app/toast';
 import { Meal } from './types';
 import mealsService from './service/MealsService';
 import { useFavorites } from '../favorites/FavoritesContext';
@@ -11,7 +10,9 @@ function MealForm() {
   const { refresh: refreshFavorites } = useFavorites();
   const c = useComposition<Meal>(mealsService, {
     load: 'Erro ao carregar refeições.',
+    remove: 'Não foi possível excluir a refeição.',
     save: 'Erro ao salvar refeição.',
+    saved: 'Refeição salva com sucesso!',
   });
 
   // O backend espelha a refeição como favorito — recarrega a lista depois de gravar
@@ -91,7 +92,6 @@ function MealForm() {
         </CompositionModal>
       )}
 
-      <Toast severity="success" visible={c.toastVisible}>Refeição salva com sucesso!</Toast>
     </S.Container>
   );
 }

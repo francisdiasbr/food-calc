@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Toast } from '../../../app/toast';
 import * as S from './styles';
 import { SearchResult } from './SearchResult';
 import { useNutritionSearch } from './useNutritionSearch';
@@ -13,9 +12,6 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
 
   return (
     <>
-      <Toast onClose={search.closeToast} severity="info" visible={search.showToast}>
-        ✓ Adicionado aos favoritos
-      </Toast>
       <S.SearchBar>
         <S.SearchForm onSubmit={(e) => { e.preventDefault(); search.search(); }}>
           <S.FormGroup>

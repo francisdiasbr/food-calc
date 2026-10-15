@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
 import { useOffline } from '../app/hooks/useOffline';
+import { useToast } from '../app/toast';
 import { todayISO } from '../app/util/date';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../nutrition/quantity';
 import dailyMealsService from './service/DailyMealsService';
@@ -47,6 +48,7 @@ export function DailyTrackerProvider({ children }: { children: ReactNode }) {
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [qtyError, setQtyError] = useState<string | null>(null);
   const suggestions = useFoodSuggestions();
+  const toast = useToast();
   const { pending } = useOffline();
 
   const today = todayISO();
@@ -76,7 +78,9 @@ export function DailyTrackerProvider({ children }: { children: ReactNode }) {
     try {
       const saved = await dailyMealsService.saveSuggestion(item, date, period);
       setEntries(prev => [...prev, saved]);
-    } catch { /* ignore */ }
+    } catch {
+      toast.error('Não foi possível lançar o alimento.');
+    }
   };
 
   const remove = async (id: string) => {
@@ -85,6 +89,7 @@ export function DailyTrackerProvider({ children }: { children: ReactNode }) {
       setEntries(prev => prev.filter(e => e._id !== id));
       return true;
     } catch {
+      toast.error('Não foi possível remover o lançamento.');
       return false;
     }
   };
@@ -102,6 +107,7 @@ export function DailyTrackerProvider({ children }: { children: ReactNode }) {
       }
       return true;
     } catch {
+      toast.error(move ? 'Não foi possível mover os lançamentos.' : 'Não foi possível copiar os lançamentos.');
       return false;
     }
   };
@@ -134,8 +140,11 @@ export function DailyTrackerProvider({ children }: { children: ReactNode }) {
         const updated = await dailyMealsService.updateEntry(entry._id, { nutrients, quantity: newQty });
         // Sem rede a fila devolve só os campos enviados; mesclar vale para os dois casos
         setEntries(prev => prev.map(e => e._id === entry._id ? { ...e, ...updated } : e));
-      } catch { /* ignore */ }
-      finally { setEditingQtyId(null); }
+      } catch {
+        toast.error('Não foi possível alterar a quantidade.');
+      } finally {
+        setEditingQtyId(null);
+      }
     },
   };
 

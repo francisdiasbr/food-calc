@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Toast, useToast } from '../../../app/toast';
+import { useToast } from '../../../app/toast';
 import { errorMessage } from '../../../app/util/errors';
 import CustomSelect from '../../../component/CustomSelect';
 import { SELECTABLE_CATEGORIES as CATEGORIES } from '../../../nutrition/categories';
@@ -24,7 +24,7 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
   const [values, setValues] = useState(() => nutrientValuesFrom(initialValues));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const toast = useToast(SAVED_MS);
+  const toast = useToast();
 
   const set = (key: keyof ManualFields) => (value: string) => setFields(prev => ({ ...prev, [key]: value }));
 
@@ -37,7 +37,7 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
     try {
       const saved = await favoritesService.saveManual({ ...fields, foodImage: initialValues?.foodImage, nutrients: toNutrients(values) });
       // O toast some e o formulário fecha juntos, depois de 1,8 s
-      toast.show();
+      toast.success('✓ Alimento salvo com sucesso!', { duration: SAVED_MS });
       setTimeout(() => onSaved(saved), SAVED_MS);
     } catch (err) {
       setError(errorMessage(err, 'Erro ao salvar alimento.'));
@@ -48,7 +48,6 @@ export default function ManualFoodForm({ initialValues, onCancel, onSaved }: Pro
 
   return (
     <S.FormCard>
-      <Toast severity="success" visible={toast.visible}>✓ Alimento salvo com sucesso!</Toast>
       <S.FormTitle>Adicionar Alimento Manual</S.FormTitle>
       <form onSubmit={handleSubmit}>
         <S.MainFields>

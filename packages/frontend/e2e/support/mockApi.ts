@@ -26,9 +26,10 @@ const GETS = (): Record<string, unknown> => structuredClone({
 /**
  * Simula a API do backend: leituras saem das fixtures, escritas são registradas em `requests` e respondidas
  * como o backend faria (POST devolve o documento com _id, PATCH devolve o documento atualizado...).
- * `overrides` troca a resposta de leitura de um caminho; `offline` faz toda requisição falhar por rede.
+ * `overrides` troca a resposta de leitura de um caminho; `offline` faz toda requisição falhar por rede;
+ * `failWrites` faz as escritas cujo `MÉTODO /caminho` casar responderem 500, como uma falha do servidor.
  */
-export async function mockApi(page: Page, overrides: Record<string, unknown> = {}) {
+export async function mockApi(page: Page, overrides: Record<string, unknown> = {}, { failWrites }: { failWrites?: RegExp } = {}) {
   const gets = { ...GETS(), ...overrides };
   const docs = new Map<string, Doc>();
   for (const value of Object.values(gets)) {
@@ -53,6 +54,7 @@ export async function mockApi(page: Page, overrides: Record<string, unknown> = {
 
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined;
     requests.push({ body, method: req.method(), path });
+    if (failWrites?.test(`${req.method()} ${path}`)) return json({ error: 'falha simulada' }, 500);
     const id = path.split('/').pop()!;
 
     if (path === '/api/calories') {

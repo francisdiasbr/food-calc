@@ -420,10 +420,13 @@ tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext in
       Só NfeForm e NfePreview consomem. Meta medida: 0 renders de cartão ao digitar.
       → feito: 46 → 0 renders de cartão e da linha do tempo ao digitar 23 caracteres; `EmptyState` lê os dois
         contextos para a tela não consumir o da NF-e; 25 fotos e escritas idênticas à referência; e2e 23/23
-- [ ] 2. Aviso global `app/toast`: `ToastProvider` no main + `useToast()` com `info`, `success` e `error` (fila de um
+- [x] 2. Aviso global `app/toast`: `ToastProvider` no main + `useToast()` com `info`, `success` e `error` (fila de um
       aviso, duração e onClose), no lugar dos 4 `<Toast>` renderizados por tela. Falhas hoje silenciosas passam a
       avisar: lançar/remover/copiar/mover/quantidade no Planner, categoria da receita, forma de pagamento e estrela em
       Compras. (Muda a tela: aviso vermelho novo para erro; info e success mantêm a aparência.)
+      → feito: `ToastProvider` com valor estável; info/success idênticos nas 25 fotos; forma de pagamento e
+        categoria da receita voltam ao valor anterior se o servidor recusar; excluir refeição/receita também avisa;
+        3 e2e novos com falha simulada (`failWrites` na API simulada); e2e 26/26
 - [ ] 3. FavoritesContext com ações de domínio (`save*`, `remove`, `update`, `mergeImage`) no lugar de
       `patchLocal`/`upsertLocal`/`removeLocal`; componentes param de chamar serviço + setter em pares (SearchPanel,
       FavoriteDetail, AltQuantityForm, ManualFoodForm, useFavoriteImage).

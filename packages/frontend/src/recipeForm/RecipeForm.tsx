@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Toast } from '../app/toast';
+import { useToast } from '../app/toast';
 import { CompositionStyles as C, useComposition } from '../component/composition';
 import { CategoryMenu } from './components/CategoryMenu';
 import { RecipeCard } from './components/RecipeCard';
@@ -15,9 +15,12 @@ function RecipeForm() {
   const { allCategories } = useRecipeCategories();
   const c = useComposition<Recipe>(recipesService, {
     load: 'Erro ao carregar receitas.',
+    remove: 'Não foi possível excluir a receita.',
     save: 'Erro ao salvar receita.',
+    saved: 'Receita salva com sucesso!',
   });
   const fields = useRecipeFields();
+  const toast = useToast();
   // Menu de categoria aberto: a receita e a posição do selo na tela
   const [categoryMenu, setCategoryMenu] = useState<{ id: string; left: number; top: number } | null>(null);
   const closeCategoryMenu = useCallback(() => setCategoryMenu(null), []);
@@ -45,13 +48,17 @@ function RecipeForm() {
     setCategoryMenu({ id, left: rect.left, top: rect.bottom + 4 });
   };
 
-  // Otimista: troca na tela e grava; a falha é ignorada
+  // Otimista: troca na tela e grava; se falhar, volta a categoria anterior e avisa
   const handleCategoryChange = async (id: string, category: string) => {
+    const previous = c.items.find(r => r._id === id)?.category;
     c.setItems(prev => prev.map(r => r._id === id ? { ...r, category } : r));
     setCategoryMenu(null);
     try {
       await recipesService.updateCategory(id, category);
-    } catch { /* otimista */ }
+    } catch {
+      c.setItems(prev => prev.map(r => r._id === id ? { ...r, category: previous } : r));
+      toast.error('Não foi possível trocar a categoria da receita.');
+    }
   };
 
   const sortedRecipes = [...c.items].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
@@ -98,7 +105,6 @@ function RecipeForm() {
           top={categoryMenu.top}
         />
       )}
-      <Toast severity="success" visible={c.toastVisible}>Receita salva com sucesso!</Toast>
     </C.Container>
   );
 }

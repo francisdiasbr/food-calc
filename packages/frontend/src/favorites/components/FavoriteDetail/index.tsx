@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useToast } from '../../../app/toast';
 import { compressImage } from '../../../app/util/compressImage';
 import InlineEdit from '../../../component/InlineEdit';
 import { findNutrient } from '../../../nutrition/nutrients';
@@ -18,8 +19,6 @@ import { useFavoriteImage } from './useFavoriteImage';
 interface Props {
   fav: FavoriteEntry;
   onError: (message: string) => void;
-  /** Aviso temporário no topo da tela (resultado de propagar). */
-  onNotice: (message: string) => void;
   onRemoved: () => void;
   /** A chave mudou (outra quantidade): a tela passa a selecionar o novo registro. */
   onSelectKey: (key: string) => void;
@@ -32,7 +31,8 @@ const counted = (n: number, singular: string, plural: string) => `${n} ${n > 1 ?
  * Painel de detalhe do favorito selecionado. A tela o monta com `key` = favorito, então
  * todo estado local (menu de categoria, editor, formulário de quantidade) zera ao trocar de item.
  */
-export function FavoriteDetail({ fav, onError, onNotice, onRemoved, onSelectKey }: Props) {
+export function FavoriteDetail({ fav, onError, onRemoved, onSelectKey }: Props) {
+  const toast = useToast();
   const { favorites, patchFavorite, removeLocal } = useFavorites();
   const [removing, setRemoving] = useState(false);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
@@ -98,7 +98,7 @@ export function FavoriteDetail({ fav, onError, onNotice, onRemoved, onSelectKey 
       if (data.dailyMealsUpdated > 0) parts.push(`${counted(data.dailyMealsUpdated, 'entrada', 'entradas')} no histórico`);
       if (data.recipesUpdated > 0) parts.push(counted(data.recipesUpdated, 'receita', 'receitas'));
       if (data.mealsUpdated > 0) parts.push(counted(data.mealsUpdated, 'refeição', 'refeições'));
-      onNotice(parts.length > 0 ? `Atualizado: ${parts.join(', ')}` : 'Nenhuma ocorrência encontrada');
+      toast.info(`↺ ${parts.length > 0 ? `Atualizado: ${parts.join(', ')}` : 'Nenhuma ocorrência encontrada'}`);
     } catch {
       onError('Não foi possível propagar os nutrientes.');
     } finally {

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Toast, useToast } from '../app/toast';
 import { normalizeText } from '../app/util/text';
 import { AddFoodActions } from './components/AddFoodActions';
 import { CategorySidebar } from './components/CategorySidebar';
@@ -22,7 +21,6 @@ function FavoritesList() {
   // Valores lidos da foto da tabela nutricional, que abrem o formulário manual preenchido
   const [photoValues, setPhotoValues] = useState<ParsedLabel | null>(null);
   const [actionError, setActionError] = useState('');
-  const propagateToast = useToast(4000);
 
   const searchActions = (
     <AddFoodActions
@@ -63,9 +61,6 @@ function FavoritesList() {
 
   return (
     <>
-      <Toast severity="info" visible={propagateToast.visible}>
-        ↺ {propagateToast.message}
-      </Toast>
       <S.Container>
         <SearchPanel>{searchActions}</SearchPanel>
         {actionError && <S.Error>{actionError}</S.Error>}
@@ -103,7 +98,6 @@ function FavoritesList() {
                   key={selectedKey}
                   fav={selectedFav}
                   onError={setActionError}
-                  onNotice={propagateToast.show}
                   onRemoved={() => setSelectedKey(null)}
                   onSelectKey={setSelectedKey}
                 />

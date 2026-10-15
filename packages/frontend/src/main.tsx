@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './app/App';
+import { ToastProvider } from './app/toast';
 import { DvProvider } from './profile/DvContext';
 import { FavoritesProvider } from './favorites/FavoritesContext';
 import { GlobalStyle } from './app/styles/global';
@@ -24,12 +25,14 @@ initOffline();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
+      <ToastProvider>
       <DvProvider>
         <FavoritesProvider>
           <GlobalStyle />
           <App />
         </FavoritesProvider>
       </DvProvider>
+      </ToastProvider>
     </BrowserRouter>
   </StrictMode>
 );

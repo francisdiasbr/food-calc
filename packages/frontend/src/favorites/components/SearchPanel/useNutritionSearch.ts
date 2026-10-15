@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useToast } from '../../../app/toast';
 import { errorMessage } from '../../../app/util/errors';
 import { toKey } from '../../../app/util/text';
 import { favoriteKey, useFavorites } from '../../FavoritesContext';
@@ -6,11 +7,11 @@ import favoritesService from '../../service/FavoritesService';
 import nutritionService from '../../service/NutritionService';
 import { NutritionResult } from '../../types';
 
-const TOAST_MS = 3000;
+const FAVORITED_MS = 3000;
 
 /**
  * Busca no Edamam e o resultado: refazer com outra quantidade, renomear antes de favoritar
- * e favoritar/desfavoritar. Favoritar mostra um aviso por 3 s e depois limpa o resultado.
+ * e favoritar/desfavoritar. Favoritar mostra um aviso por 3 s; quando ele some, o resultado é limpo.
  */
 export function useNutritionSearch() {
   const { removeLocal, upsertLocal } = useFavorites();
@@ -19,18 +20,7 @@ export function useNutritionSearch() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<NutritionResult | null>(null);
   const [favoriting, setFavoriting] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-
-  const closeToast = () => {
-    setShowToast(false);
-    setResult(null);
-  };
-
-  useEffect(() => {
-    if (!showToast) return;
-    const timer = setTimeout(closeToast, TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [showToast]);
+  const toast = useToast();
 
   const fetchNutrition = async (quantity?: string) => {
     setLoading(true);
@@ -74,7 +64,7 @@ export function useNutritionSearch() {
       } else {
         const saved = await favoritesService.saveFromSearch(result);
         setResult({ ...result, favorited: true });
-        setShowToast(true);
+        toast.info('✓ Adicionado aos favoritos', { closable: true, duration: FAVORITED_MS, onClose: () => setResult(null) });
         upsertLocal(saved);
       }
     } catch {
@@ -84,5 +74,5 @@ export function useNutritionSearch() {
     }
   };
 
-  return { changeQuantity, closeToast, error, favoriting, food, loading, rename, result, search, setFood, showToast, toggleFavorite };
+  return { changeQuantity, error, favoriting, food, loading, rename, result, search, setFood, toggleFavorite };
 }

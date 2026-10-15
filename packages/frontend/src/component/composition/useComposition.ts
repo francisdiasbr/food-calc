@@ -14,7 +14,7 @@ export type { Composition };
  * cartões expandidos, modal de criação/edição com nome + ingredientes e totais.
  * Campos extras do formulário ficam na página, que os passa em `save(extra)`.
  */
-export function useComposition<T extends Composition>(service: CompositionService<T>, messages: { load: string; save: string }) {
+export function useComposition<T extends Composition>(service: CompositionService<T>, messages: { load: string; remove: string; save: string; saved: string }) {
   const dvMap = useDvMap();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
@@ -65,7 +65,7 @@ export function useComposition<T extends Composition>(service: CompositionServic
     try {
       const saved = await service.save({ ingredients, name, totalCalories, totalNutrients }, extra, editing?._id);
       setItems(prev => editing ? prev.map(item => item._id === saved._id ? saved : item) : [saved, ...prev]);
-      toast.show();
+      toast.success(messages.saved);
       return true;
     } catch {
       setError(messages.save);
@@ -82,6 +82,7 @@ export function useComposition<T extends Composition>(service: CompositionServic
       setExpandedIds(prev => { const next = new Set(prev); next.delete(id); return next; });
       return true;
     } catch {
+      toast.error(messages.remove);
       return false;
     }
   };
@@ -107,7 +108,6 @@ export function useComposition<T extends Composition>(service: CompositionServic
     setItems,
     setName,
     showModal,
-    toastVisible: toast.visible,
     toggleExpand,
     totalCalories,
     totalNutrients,

@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
+import { useToast } from '../app/toast';
 import favoritesService from '../favorites/service/FavoritesService';
 import { formatQty, productKey } from './helpers';
 import creditsService from './service/CreditsService';
@@ -43,6 +44,7 @@ const compareKey = (receiptId: string, store: Store) => `${receiptId}:${store}`;
 
 /** Estado da aba de compras (notas, créditos, comparação, estrela); montado dentro da própria tela. A NF-e tem o NfeContext. */
 export function PurchasesProvider({ children }: { children: ReactNode }) {
+  const toast = useToast();
   const { data: { credits, receipts }, error, loading, setData, setError } = useLoadData({
     initial: { credits: [] as CreditEntry[], receipts: [] as Receipt[] },
     loadData: async () => {
@@ -83,12 +85,16 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Otimista: a tela muda na hora e a falha é ignorada
+  // Otimista: a tela muda na hora; se falhar, volta a forma anterior e avisa
   const setPaymentMethod = async (id: string, method: PaymentMethod) => {
+    const previous = receipts.find(r => r._id === id)?.paymentMethod ?? '';
     setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: method } : r));
     try {
       await receiptsService.updatePaymentMethod(id, method);
-    } catch { /* otimista */ }
+    } catch {
+      setReceipts(prev => prev.map(r => r._id === id ? { ...r, paymentMethod: previous } : r));
+      toast.error('Não foi possível salvar a forma de pagamento.');
+    }
   };
 
   const compare = {
@@ -138,7 +144,9 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
       try {
         await favoritesService.saveFromProduct(product.name, formatQty(product.quantity, product.unit));
         setStarredKeys(prev => new Set([...prev, key]));
-      } catch { /* ignore */ } finally {
+      } catch {
+        toast.error('Não foi possível salvar o produto nos favoritos.');
+      } finally {
         setStarring(null);
       }
     },
