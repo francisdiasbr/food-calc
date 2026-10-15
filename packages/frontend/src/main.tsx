@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './app/App';
 import { ToastProvider } from './app/toast';
-import { DvProvider } from './profile/DvContext';
+import { ProfileProvider } from './profile/ProfileContext';
 import { FavoritesProvider } from './favorites/FavoritesContext';
 import { GlobalStyle } from './app/styles/global';
 import { initOffline } from './app/offline';
@@ -26,12 +26,12 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <ToastProvider>
-      <DvProvider>
+      <ProfileProvider>
         <FavoritesProvider>
           <GlobalStyle />
           <App />
         </FavoritesProvider>
-      </DvProvider>
+      </ProfileProvider>
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>

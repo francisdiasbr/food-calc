@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useProfile } from './DvContext';
+import { useProfile } from './ProfileContext';
 import { computeDvMap, DEFAULT_MACRO_SPLIT, Profile, SPLIT_KEYS } from './dvTargets';
 
 const EMPTY_PROFILE: Profile = {

@@ -5,7 +5,7 @@ import { useFavorites } from '../../../../favorites/FavoritesContext';
 import { FavoriteEntry } from '../../../../favorites/types';
 import { findNutrient, nutrientValue } from '../../../../nutrition/nutrients';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../../../nutrition/quantity';
-import { useDvMap } from '../../../../profile/DvContext';
+import { useDvMap } from '../../../../profile/ProfileContext';
 import { Ingredient } from '../../../../types';
 import QtySelect from '../../../QtySelect';
 import * as S from './styles';

@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
 import { withCurrentDv } from '../nutrition/nutrients';
-import { useDvMap } from '../profile/DvContext';
+import { useDvMap } from '../profile/ProfileContext';
 import { Nutrient } from '../types';
 import favoritesService, { ManualFavoriteDraft } from './service/FavoritesService';
 import { FavoriteEntry, FavoriteRef, NutritionResult } from './types';

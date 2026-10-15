@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLoadData } from '../../app/hooks/useLoadData';
 import { Composition, Ingredient } from '../../types';
-import { useDvMap } from '../../profile/DvContext';
+import { useDvMap } from '../../profile/ProfileContext';
 import { sumNutrients, withCurrentDv } from '../../nutrition/nutrients';
 import { useToast } from '../../app/toast';
 import type CompositionService from '../../service/CompositionService';

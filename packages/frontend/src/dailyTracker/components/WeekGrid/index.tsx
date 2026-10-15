@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState } from 'react';
 import { toggleInSet } from '../../../app/util/sets';
-import { useDvMap } from '../../../profile/DvContext';
+import { useDvMap } from '../../../profile/ProfileContext';
 import { PERIOD_LABELS } from '../../constants';
 import { useDailyTracker } from '../../DailyTrackerContext';
 import * as S from './styles';

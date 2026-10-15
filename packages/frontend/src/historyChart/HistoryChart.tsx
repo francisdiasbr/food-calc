@@ -8,7 +8,7 @@ import { DaySummary } from '../dailyTracker/types';
 import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../nutrition/chartNutrients';
 import { ADEQUACY_LEVELS, getAdequacyColor, isAdequate } from '../nutrition/adequacy';
 import dailyMealsService from '../dailyTracker/service/DailyMealsService';
-import { useDvMap } from '../profile/DvContext';
+import { useDvMap } from '../profile/ProfileContext';
 import { percentOfDv } from '../nutrition/nutrients';
 
 const FOOD_SUGGESTIONS: Record<string, { food: string; qty: string }[]> = {

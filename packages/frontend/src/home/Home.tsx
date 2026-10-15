@@ -5,7 +5,7 @@ import dailyMealsService from '../dailyTracker/service/DailyMealsService';
 import { DaySummary } from '../dailyTracker/types';
 import { NUTRIENT_SECTIONS } from '../nutrition/nutrientDefs';
 import { avgNutrient } from '../nutrition/summary';
-import { useDvMap } from '../profile/DvContext';
+import { useDvMap } from '../profile/ProfileContext';
 import { AdequacyRings } from './components/AdequacyRings';
 import { MacroChart } from './components/MacroChart';
 import { RangeBar } from './components/RangeBar';

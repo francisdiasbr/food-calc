@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toggleInSet } from '../../../app/util/sets';
 import { nutrientValue, sumNutrients } from '../../../nutrition/nutrients';
-import { useDvMap } from '../../../profile/DvContext';
+import { useDvMap } from '../../../profile/ProfileContext';
 import { PERIOD_LABELS } from '../../constants';
 import { useDailyTracker } from '../../DailyTrackerContext';
 import * as S from './styles';

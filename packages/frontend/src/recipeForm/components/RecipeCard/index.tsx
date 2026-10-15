@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CompositionCard, CompositionStyles as C, IngredientListView, NutritionTotalCard } from '../../../component/composition';
 import { scaleNutrients } from '../../../nutrition/quantity';
-import { useDvMap } from '../../../profile/DvContext';
+import { useDvMap } from '../../../profile/ProfileContext';
 import * as S from './styles';
 import { Recipe } from '../../types';
 

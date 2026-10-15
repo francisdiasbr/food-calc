@@ -2,7 +2,7 @@ import { isLocalId } from '../../../app/offline';
 import NutrientTable from '../../../component/NutrientTable';
 import QtySelect from '../../../component/QtySelect';
 import { findNutrient, withCurrentDv } from '../../../nutrition/nutrients';
-import { useDvMap } from '../../../profile/DvContext';
+import { useDvMap } from '../../../profile/ProfileContext';
 import { typeLabel } from '../../constants';
 import { useDailyTracker } from '../../DailyTrackerContext';
 import * as S from './styles';

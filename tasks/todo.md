@@ -433,8 +433,9 @@ tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext in
       → feito: `remove`, `saveFromSearch`, `saveManual`, `saveWithQuantity`, `update`, `mergeImage`; setters viraram
         internos; ações num useMemo estável. No cadastro manual o item entra na lista ao salvar (antes, ao fechar o
         formulário 1,8 s depois). Fotos e escritas idênticas; e2e 26/26
-- [ ] 4. `profile/DvContext.tsx` → `ProfileContext.tsx` (`ProfileProvider`, `useProfile`, `useDvMap`), lançando fora do
+- [x] 4. `profile/DvContext.tsx` → `ProfileContext.tsx` (`ProfileProvider`, `useProfile`, `useDvMap`), lançando fora do
       provider como os outros, com `dvMap` memoizado por perfil.
+      → feito; 11 imports atualizados; fotos e escritas idênticas; e2e 26/26
 - [ ] 5. Convenção registrada na memória: `<Feature>Context.tsx` na feature, `<Feature>Provider` + `use<Feature>()` que
       lança fora do provider, contexto aninhado para estado que muda a cada tecla, ações no contexto.
 - Verificação por item: vitest, e2e (ajustados onde o aviso muda), contagem de renders (item 1), fotos das telas
