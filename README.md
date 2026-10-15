@@ -180,20 +180,23 @@ O `edamamApi.ts` define `NUTRIENT_DEFS` — array único que serve como fonte de
 - Porta dev: 5173
 - Env: `VITE_API_URL` (default `http://localhost:3001`)
 
+Organização por feature, no molde do siga-front: cada feature tem a tela com nome próprio, um `index.ts` que é a
+entrada da rota (carregada sob demanda), `styles.ts`, `types.ts`, `components/` e `service/`.
+
 ```
 src/
-├── main.tsx                → Monta <App> no DOM
-├── types.ts                → Nutrient, NutritionResult
-├── nutrientDefs.ts         → Definições de nutrientes (frontend)
-├── styles/global.ts        → Reset CSS global
-└── components/
-    ├── App/                → Shell: tabs de navegação
-    ├── FavoritesList/      → Lista de alimentos favoritos com busca integrada
-    ├── NutritionLookup/    → Busca nutricional (Edamam)
-    ├── MealForm/           → Formulário de refeições
-    ├── RecipeForm/         → Formulário de receitas
-    ├── DailyTracker/       → Planner diário (Manhã/Tarde/Noite)
-    └── ManualFoodForm/     → Adição manual de alimentos
+├── main.tsx                → Monta <App> com os providers
+├── types.ts                → Núcleo: Nutrient, FoodNutrition, Ingredient, Composition
+├── app/                    → Infraestrutura: App (rotas e abas), hooks/, offline/, styles/, util/
+├── service/                → BaseService, CompositionService e api/ (cliente HTTP)
+├── component/              → UI compartilhada: ui, NutrientTable, QtySelect, CustomSelect, InlineEdit, composition
+├── nutrition/              → Regras do domínio: nutrientDefs, nutrientes, quantidades, adequação, categorias
+├── favorites/              → Alimentos: FavoritesList, FavoritesContext, busca, formulário manual
+├── dailyTracker/           → Planner diário, autocomplete e fila offline do diário (service/DailyMealsService)
+├── home/  historyChart/    → Resumo nutricional e histórico
+├── mealForm/  recipeForm/  → Refeições e receitas
+├── purchases/              → Notas fiscais e créditos
+├── shoppingList/  stockList/  profile/  articles/
 ```
 
 #### Abas (ordem)
@@ -218,7 +221,7 @@ src/
 - Edição inline de quantidade com recálculo proporcional de todos nutrientes (delete + create)
 - "Salvar outra quantidade" — permite salvar múltiplas quantidades do mesmo alimento com recálculo proporcional
 - Imagem da tabela exibida ao expandir (persistida como base64 no MongoDB, dados legados)
-- Foto do alimento só no painel de detalhe (sem thumb no card); upload passa por `utils/compressImage.ts`
+- Foto do alimento só no painel de detalhe (sem thumb no card); upload passa por `app/util/compressImage.ts`
 
 ## Integrações
 

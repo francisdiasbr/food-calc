@@ -1,9 +1,9 @@
 import { createContext, useContext, useCallback, useMemo, ReactNode } from 'react';
-import { useLoadData } from '../hooks/useLoadData';
-import favoritesService from '../services/FavoritesService';
-import { FavoriteEntry, FavoriteRef } from '../types';
-import { withCurrentDv } from '../utils/nutrients';
-import { useDvMap } from '../dv/DvContext';
+import { useLoadData } from '../app/hooks/useLoadData';
+import favoritesService from './service/FavoritesService';
+import { FavoriteEntry, FavoriteRef } from './types';
+import { withCurrentDv } from '../nutrition/nutrients';
+import { useDvMap } from '../profile/DvContext';
 
 export const favoriteKey = (f: FavoriteRef) => `${f.foodKey}::${f.quantityKey}`;
 

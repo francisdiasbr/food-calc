@@ -55,10 +55,10 @@ Para arquivos `styles.ts`, verificar se cada componente exportado é usado no `i
 
 ```bash
 # Listar exports do styles.ts
-grep "^export const" packages/frontend/src/components/NomeDoComponente/styles.ts
+grep "^export const" packages/frontend/src/<feature>/styles.ts
 
 # Verificar quais são usados no index.tsx
-grep "S\." packages/frontend/src/components/NomeDoComponente/index.tsx
+grep "S\." packages/frontend/src/<feature>/<Feature>.tsx
 ```
 
 ### E) Rotas de backend não chamadas

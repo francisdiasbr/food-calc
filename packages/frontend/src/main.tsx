@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './components/App';
-import { DvProvider } from './dv/DvContext';
+import App from './app/App';
+import { DvProvider } from './profile/DvContext';
 import { FavoritesProvider } from './favorites/FavoritesContext';
-import { GlobalStyle } from './styles/global';
-import { initOffline } from './offline';
+import { GlobalStyle } from './app/styles/global';
+import { initOffline } from './app/offline';
 
 // Em dev, nenhum service worker deve controlar a origem: um SW de build antigo
 // serviria assets em cache e esconderia componentes novos. Em produção o SW

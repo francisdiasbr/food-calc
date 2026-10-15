@@ -210,3 +210,26 @@ as dependências mudam. Sem paginação, ordenação nem filtro global, que aqui
   pela data, então nada da semana antiga aparece na nova).
 - Verificação: `tsc -b`; 10 rotas sem erro nem warning; Home 30 dias sem piscar; intervalo inválido sem requisição;
   duas semanas para trás e volta; fila offline esvaziando (POST interceptado) dispara 1 GET novo da semana.
+
+# Pastas por feature, no molde do siga-front (2026-10-14)
+
+Raiz de `src/` com features autocontidas (`<feature>/{Feature.tsx, index.ts, styles.ts, types.ts, components/, service/}`)
+mais `app/` (infra), `component/` (UI compartilhada), `service/` (só a base + `api/`) e `nutrition/` (regras do domínio).
+
+- [x] Mover com `git mv` e reescrever imports por script (resolve cada import pelo caminho antigo, recalcula pelo novo)
+- [x] `index.ts` por feature como entrada sob demanda; componente com nome próprio (`DailyTracker.tsx`)
+- [x] Repartir `types.ts`: núcleo fica; tipos de cada domínio vão para `<feature>/types.ts` (compras volta a juntar API + tela)
+- [x] Atualizar skills, memória e README que citam caminhos antigos
+- [x] `tsc -b`, `vite build` (chunks por feature), fumaça nas 10 rotas, fila offline, imagem do favorito
+
+## Pastas por feature — revisão
+- 107 arquivos movidos com `git mv` por mapa explícito; imports reescritos por script a partir do grafo antigo
+  (76 arquivos), sem ajuste manual — `tsc -b` limpo logo após o movimento.
+- 11 `index.ts` de entrada (10 com `lazy`, Home eager); App importa cada tela pelo `index.ts` da feature.
+- `types.ts` repartido: núcleo (Nutrient, FoodNutrition, NutriScoreFields, Ingredient, Composition) fica; favorites,
+  dailyTracker, mealForm, recipeForm, stockList, shoppingList ganharam `types.ts`; compras voltou a juntar API e tela.
+  Imports redistribuídos por nome em 32 arquivos.
+- Comentários com caminho antigo corrigidos; README, skills `populate-food-images` e `review` e memória atualizados.
+- Verificação: `vite build` com um chunk por tela (entry 600 KB em disco, era 596 KB; chunk `app` com o mesmo hash);
+  10 rotas sem erro nem warning; Home sem piscar e intervalo inválido sem requisição; troca de semana; fila offline
+  e `retry` após o flush; imagem do favorito; sugestões por porção; 26 corpos de escrita idênticos à rodada anterior.

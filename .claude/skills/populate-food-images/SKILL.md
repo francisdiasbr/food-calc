@@ -186,5 +186,5 @@ mongoose.connect(process.env.MONGODB_URI).then(async () => {
 
 - `packages/backend/src/models/FavoriteFood.ts` — campo `foodImage` (string, URL)
 - `packages/backend/src/routes/favorites.ts` — PATCH aceita `foodImage` para update
-- `packages/frontend/src/components/FavoritesList/index.tsx` — exibe `foodImage` em círculo ao expandir
-- `packages/frontend/src/components/FavoritesList/styles.ts` — `FoodImageCircle` styling
+- `packages/frontend/src/favorites/FavoritesList.tsx` — exibe `foodImage` em círculo ao expandir
+- `packages/frontend/src/favorites/styles.ts` — `FoodImageCircle` styling
