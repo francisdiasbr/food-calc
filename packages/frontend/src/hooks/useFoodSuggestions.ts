@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useLoadData } from './useLoadData';
 import { SuggestionItem } from '../types';
 import { useFavorites } from '../favorites/FavoritesContext';
 import mealsService from '../services/MealsService';
@@ -7,13 +8,9 @@ import recipesService from '../services/RecipesService';
 /** Fontes do autocomplete do Planner: favoritos (do contexto), refeições e receitas (por porção). */
 export function useFoodSuggestions(): SuggestionItem[] {
   const { favorites } = useFavorites();
-  const [meals, setMeals] = useState<SuggestionItem[]>([]);
-  const [recipes, setRecipes] = useState<SuggestionItem[]>([]);
-
-  useEffect(() => {
-    mealsService.loadSuggestions().then(setMeals).catch(() => { /* segue sem refeições */ });
-    recipesService.loadSuggestions().then(setRecipes).catch(() => { /* segue sem receitas */ });
-  }, []);
+  // Falha silenciosa: o autocomplete segue com o que carregou
+  const { data: meals } = useLoadData({ initial: [] as SuggestionItem[], loadData: () => mealsService.loadSuggestions() });
+  const { data: recipes } = useLoadData({ initial: [] as SuggestionItem[], loadData: () => recipesService.loadSuggestions() });
 
   return useMemo(() => [
     ...favorites.map((f): SuggestionItem => (

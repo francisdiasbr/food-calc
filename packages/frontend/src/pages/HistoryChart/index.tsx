@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import * as S from './styles';
 import { avgNutrient } from '../../utils/summary';
@@ -79,17 +80,8 @@ function DeficiencySuggestions({ defs }: DeficiencySuggestionsProps) {
 
 function HistoryChart() {
   const dvMap = useDvMap();
-  const [historyData, setHistoryData] = useState<DaySummary[]>([]);
+  const { data: historyData } = useLoadData({ initial: [] as DaySummary[], loadData: () => dailyMealsService.loadLastDays(7) });
   const [historyMode, setHistoryMode] = useState<HistoryMode>('macros');
-
-  useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        setHistoryData(await dailyMealsService.loadLastDays(7));
-      } catch { /* ignore */ }
-    };
-    fetchHistory();
-  }, []);
 
   if (historyData.length <= 1) {
     return (

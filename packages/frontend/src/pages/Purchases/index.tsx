@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import * as S from './styles';
 import receiptsService from '../../services/ReceiptsService';
 import creditsService from '../../services/CreditsService';
@@ -16,12 +17,8 @@ import { CreditForm } from './CreditForm';
 function Purchases() {
   const [url, setUrl] = useState('');
   const [preview, setPreview] = useState<ParsedReceipt | null>(null);
-  const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [credits, setCredits] = useState<CreditEntry[]>([]);
-  const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [compareData, setCompareData] = useState<Record<string, CompareResult[]>>({});
   const [compareSelections, setCompareSelections] = useState<Record<string, number[]>>({});
@@ -35,23 +32,16 @@ function Purchases() {
 
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [rData, cData] = await Promise.all([
-          receiptsService.loadAll(),
-          creditsService.loadAll(),
-        ]);
-        setReceipts(rData);
-        setCredits(cData);
-      } catch {
-        setError('Erro ao carregar os dados.');
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
+  const { data: { credits, receipts }, error, loading, setData, setError } = useLoadData({
+    initial: { credits: [] as CreditEntry[], receipts: [] as Receipt[] },
+    loadData: async () => {
+      const [receipts, credits] = await Promise.all([receiptsService.loadAll(), creditsService.loadAll()]);
+      return { credits, receipts };
+    },
+    loadingErrorMessage: 'Erro ao carregar os dados.',
+  });
+  const setCredits = (update: (prev: CreditEntry[]) => CreditEntry[]) => setData(d => ({ ...d, credits: update(d.credits) }));
+  const setReceipts = (update: (prev: Receipt[]) => Receipt[]) => setData(d => ({ ...d, receipts: update(d.receipts) }));
 
   // Collapse past months after initial data load
   useEffect(() => {

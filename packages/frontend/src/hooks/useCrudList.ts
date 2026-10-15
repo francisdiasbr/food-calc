@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import BaseService from '../services/BaseService';
+import { useLoadData } from './useLoadData';
 
 /** Serviço de coleção: a base mais `loadAll` e o `save(draft)` do domínio, que monta o corpo. */
 type ListService<T, D> = BaseService & {
@@ -20,18 +20,18 @@ interface Options<T> {
  * mensagem em `error`.
  */
 export function useCrudList<T extends { _id: string }, D>(service: ListService<T, D>, { loadError, onLoaded, sort }: Options<T>) {
-  const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
   const place = (list: T[]) => (sort ? [...list].sort(sort) : list);
 
-  useEffect(() => {
-    service.loadAll()
-      .then(data => { setItems(place(data)); onLoaded?.(data); })
-      .catch(() => setError(loadError))
-      .finally(() => setLoading(false));
-  }, [service]);
+  const { data: items, error, loading, setData: setItems, setError } = useLoadData({
+    deps: [service],
+    initial: [] as T[],
+    loadData: async () => {
+      const data = await service.loadAll();
+      onLoaded?.(data);
+      return place(data);
+    },
+    loadingErrorMessage: loadError,
+  });
 
   // Limpa o erro, executa e, se falhar, grava `failMessage` e devolve `fallback`
   const attempt = async <R,>(failMessage: string, fallback: R, op: () => Promise<R>): Promise<R> => {

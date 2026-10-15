@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useCallback, ReactNode } from 'react';
+import { useLoadData } from '../hooks/useLoadData';
 import profileService from '../services/ProfileService';
 import { Profile, computeDvMap, DEFAULT_DV_MAP } from '../utils/dvTargets';
 
@@ -15,13 +16,8 @@ const DvContext = createContext<DvContextValue>({
 });
 
 export function DvProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile | null>(null);
-
-  useEffect(() => {
-    profileService.load()
-      .then(data => { if (data) setProfile(data); })
-      .catch(() => { /* sem perfil, segue nos valores padrão */ });
-  }, []);
+  // Sem perfil (ou sem rede e sem cache), segue nos valores padrão
+  const { data: profile, setData: setProfile } = useLoadData({ initial: null as Profile | null, loadData: () => profileService.load() });
 
   const saveProfile = useCallback(async (next: Profile) => {
     setProfile(await profileService.save(next));

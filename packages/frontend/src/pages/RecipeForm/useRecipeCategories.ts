@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import recipeCategoriesService, { CustomCategory } from '../../services/RecipeCategoriesService';
 import { RECIPE_CATEGORIES } from './constants';
 
@@ -7,13 +7,8 @@ import { RECIPE_CATEGORIES } from './constants';
  * do backend. Este hook junta as duas numa lista plana para os seletores.
  */
 export function useRecipeCategories() {
-  const [custom, setCustom] = useState<CustomCategory[]>([]);
-
-  useEffect(() => {
-    recipeCategoriesService.loadAll()
-      .then(setCustom)
-      .catch(() => { /* segue só com as padrão */ });
-  }, []);
+  // Sem resposta, segue só com as padrão
+  const { data: custom } = useLoadData({ initial: [] as CustomCategory[], loadData: () => recipeCategoriesService.loadAll() });
 
   const allCategories = [...RECIPE_CATEGORIES, ...custom.map(c => c.name)];
 

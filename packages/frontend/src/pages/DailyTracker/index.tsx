@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import { useDvMap } from '../../dv/DvContext';
 import { calcRatio, incompatibleQuantityMessage, scaleNutrients } from '../../utils/quantity';
 import { findNutrient, nutrientValue, sumNutrients, withCurrentDv } from '../../utils/nutrients';
@@ -54,8 +55,6 @@ function getWeekWindow(selectedDate: string, today: string): WeekDay[] {
 
 function DailyTracker() {
   const dvMap = useDvMap();
-  const [entries, setEntries] = useState<DailyMealEntry[]>([]);
-  const [loadingEntries, setLoadingEntries] = useState(true);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const [selectedDate, setSelectedDate] = useState(todayISO());
@@ -78,17 +77,12 @@ function DailyTracker() {
   const weekEnd = weekDays[6].dateStr;
 
   // Busca a semana visível inteira; a visão diária filtra a data selecionada
-  useEffect(() => {
-    setLoadingEntries(true);
-    setExpandedIds(new Set());
-    const fetchEntries = async () => {
-      try {
-        setEntries(await dailyMealsService.load(weekStart, weekEnd));
-      } catch { setEntries([]); }
-      finally { setLoadingEntries(false); }
-    };
-    fetchEntries();
-  }, [weekStart, weekEnd]);
+  const { data: entries, loading: loadingEntries, retry: reloadEntries, setData: setEntries } = useLoadData({
+    deps: [weekStart, weekEnd],
+    initial: [] as DailyMealEntry[],
+    loadData: () => dailyMealsService.load(weekStart, weekEnd),
+  });
+  useEffect(() => { setExpandedIds(new Set()); }, [weekStart, weekEnd]);
 
   // Fila esvaziada: os lançamentos provisórios viraram registros do servidor — recarrega
   const hadPending = useRef(false);
@@ -96,9 +90,9 @@ function DailyTracker() {
     if (pending > 0) hadPending.current = true;
     else if (hadPending.current) {
       hadPending.current = false;
-      dailyMealsService.load(weekStart, weekEnd).then(setEntries).catch(() => {});
+      reloadEntries();
     }
-  }, [pending, weekStart, weekEnd]);
+  }, [pending, reloadEntries]);
 
   const handleSelect = async (date: string, period: Period, item: SuggestionItem) => {
     setActiveCell(null);

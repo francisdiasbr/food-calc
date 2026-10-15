@@ -189,3 +189,24 @@ Camada de serviços concluída.
 - Verificação: corpos de 26 chamadas de escrita capturados com a API interceptada, idênticos aos do código antigo;
   10 rotas sem erro; fila offline; imagem do favorito; sugestões por porção (683,6 / 4 = 170,9). `tsc -b` limpo.
 - Saldo: serviços +235 −68, páginas e hooks +64 −165, tipos +73 −68.
+
+# useLoadData (2026-10-14)
+
+Núcleo do `useLoadData` do siga (`app/filters/useLoadData.tsx`): dados, loading, erro e `retry`, recarregando quando
+as dependências mudam. Sem paginação, ordenação nem filtro global, que aqui não existem.
+
+- [x] `hooks/useLoadData.ts`: `{ deps, initial, loadData, loadingErrorMessage }` → `{ data, error, loading, retry, setData, setError }`; descarta resposta de carga obsoleta
+- [x] Migrar: FavoritesContext, DvContext, useRecipeCategories, useFoodSuggestions, useCrudList, useComposition, Home, HistoryChart, DailyTracker, Purchases
+- [x] `tsc -b`; fumaça; troca de semana no Planner; troca de intervalo na Home sem piscar a tela inteira
+
+## useLoadData — revisão
+- 10 pontos migrados; o hook (40 linhas) substitui `useState` × 3 + `useEffect` + try/catch/finally em cada um.
+  Saldo: +114 −135 (−61 fora do hook). Descarta respostas obsoletas (troca rápida de semana), o que antes não existia.
+- `setData`/`setError` expostos: Purchases, useCrudList e useComposition seguem com um único estado de erro para carga e ações.
+- Home valida o intervalo fora da carga (sem requisição quando inválido) e só troca a tela por "Carregando..." antes da
+  primeira resposta. DailyTracker recarrega a semana com `retry` quando a fila offline esvazia; `refresh` dos favoritos
+  virou o `retry` do hook (agora `() => void`).
+- Diferença deliberada: falha na carga da semana mantém a lista anterior em vez de zerá-la (as entradas são filtradas
+  pela data, então nada da semana antiga aparece na nova).
+- Verificação: `tsc -b`; 10 rotas sem erro nem warning; Home 30 dias sem piscar; intervalo inválido sem requisição;
+  duas semanas para trás e volta; fila offline esvaziando (POST interceptado) dispara 1 GET novo da semana.

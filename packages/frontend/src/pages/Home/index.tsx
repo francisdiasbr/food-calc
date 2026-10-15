@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import { LineChart, Line, Legend, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { NUTRIENT_DEF_BY_KEY, NUTRIENT_SECTIONS } from '../../nutrientDefs';
 import dailyMealsService from '../../services/DailyMealsService';
@@ -32,31 +33,17 @@ const formatBR = (iso: string) => iso.split('-').reverse().join('/');
 
 function Home() {
   const dvMap = useDvMap();
-  const [summary, setSummary] = useState<DaySummary[]>([]);
   const [from, setFrom] = useState(() => daysAgoISO(SUMMARY_DAYS));
   const [to, setTo] = useState(todayISO);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const invalidRange = from > to;
 
-  const fetchSummary = useCallback(async () => {
-    if (from > to) {
-      setError('A data inicial não pode ser depois da final.');
-      setSummary([]);
-      return;
-    }
-    try {
-      setSummary(await dailyMealsService.loadSummary(from, to));
-      setError('');
-    } catch {
-      setError('Erro ao carregar o resumo nutricional.');
-    } finally {
-      setLoading(false);
-    }
-  }, [from, to]);
-
-  useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
+  const { data: summary, error: loadError, loading } = useLoadData({
+    deps: [from, to],
+    initial: [] as DaySummary[],
+    loadData: () => (invalidRange ? Promise.resolve([]) : dailyMealsService.loadSummary(from, to)),
+    loadingErrorMessage: 'Erro ao carregar o resumo nutricional.',
+  });
+  const error = invalidRange ? 'A data inicial não pode ser depois da final.' : loadError;
 
   const applyPreset = (days: number) => {
     setFrom(daysAgoISO(days));
@@ -197,7 +184,7 @@ function Home() {
       </S.Section>
     ));
 
-  if (loading) return <S.Container><S.EmptyText>Carregando...</S.EmptyText></S.Container>;
+  if (loading && summary.length === 0) return <S.Container><S.EmptyText>Carregando...</S.EmptyText></S.Container>;
 
   const renderRangeBar = () => (
     <S.RangeBar>

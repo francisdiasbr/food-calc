@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useLoadData } from '../../hooks/useLoadData';
 import { Composition, Ingredient } from '../../types';
 import { useDvMap } from '../../dv/DvContext';
 import { sumNutrients, withCurrentDv } from '../../utils/nutrients';
@@ -15,9 +16,6 @@ export type { Composition };
  */
 export function useComposition<T extends Composition>(service: CompositionService<T>, messages: { load: string; save: string }) {
   const dvMap = useDvMap();
-  const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
@@ -26,12 +24,12 @@ export function useComposition<T extends Composition>(service: CompositionServic
   const [saving, setSaving] = useState(false);
   const toast = useToast();
 
-  useEffect(() => {
-    service.loadAll()
-      .then(data => setItems(data.map(item => ({ ...item, totalNutrients: withCurrentDv(item.totalNutrients || [], dvMap) }))))
-      .catch(() => setError(messages.load))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: items, error, loading, setData: setItems, setError } = useLoadData({
+    initial: [] as T[],
+    loadData: async () => (await service.loadAll())
+      .map(item => ({ ...item, totalNutrients: withCurrentDv(item.totalNutrients || [], dvMap) })),
+    loadingErrorMessage: messages.load,
+  });
 
   const totalCalories = ingredients.reduce((sum, ing) => sum + ing.calories, 0);
   const totalNutrients = ingredients.length > 0

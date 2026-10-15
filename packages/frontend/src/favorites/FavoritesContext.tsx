@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
+import { createContext, useContext, useCallback, useMemo, ReactNode } from 'react';
+import { useLoadData } from '../hooks/useLoadData';
 import favoritesService from '../services/FavoritesService';
 import { FavoriteEntry, FavoriteRef } from '../types';
 import { withCurrentDv } from '../utils/nutrients';
@@ -14,7 +15,8 @@ interface FavoritesContextValue {
   /** Grava campos no servidor e reflete no estado; `local` troca o que entra no estado. */
   patchFavorite: (fav: FavoriteEntry, fields: Record<string, unknown>, local?: Partial<FavoriteEntry>) => Promise<void>;
   patchLocal: (key: string, fields: Partial<FavoriteEntry>) => void;
-  refresh: () => Promise<void>;
+  /** Recarrega a lista do servidor (ex.: depois que o backend espelhou uma refeição como favorito). */
+  refresh: () => void;
   removeLocal: (key: string) => void;
   upsertLocal: (saved: FavoriteEntry) => void;
 }
@@ -25,23 +27,11 @@ const byName = (a: FavoriteEntry, b: FavoriteEntry) => a.food.localeCompare(b.fo
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const dvMap = useDvMap();
-  const [raw, setRaw] = useState<FavoriteEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const refresh = useCallback(async () => {
-    try {
-      const data = await favoritesService.loadAll();
-      setRaw([...data].sort(byName));
-      setError('');
-    } catch {
-      setError('Erro ao carregar favoritos.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { refresh(); }, [refresh]);
+  const { data: raw, error, loading, retry: refresh, setData: setRaw } = useLoadData({
+    initial: [] as FavoriteEntry[],
+    loadData: async () => [...await favoritesService.loadAll()].sort(byName),
+    loadingErrorMessage: 'Erro ao carregar favoritos.',
+  });
 
   const patchLocal = useCallback((key: string, fields: Partial<FavoriteEntry>) => {
     setRaw(prev => prev.map(f => favoriteKey(f) === key ? { ...f, ...fields } : f));
