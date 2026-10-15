@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import NutrientTable from '../../../component/NutrientTable';
-import * as NL from '../../../component/NutritionLookup/styles';
 import { findNutrient } from '../../../nutrition/nutrients';
 import { sourceLabel } from '../../constants';
 import * as S from './styles';
@@ -43,76 +42,76 @@ export function SearchResult({ favoriting, onQuantity, onRename, onToggleFavorit
   };
 
   return (
-    <NL.ResultContainer>
-      <NL.ResultWithImage>
+    <S.ResultContainer>
+      <S.ResultWithImage>
         {result.image && (
-          <NL.ImagePreview alt="Tabela nutricional" src={result.image} />
+          <S.ImagePreview alt="Tabela nutricional" src={result.image} />
         )}
-        <NL.Label>
-          <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
-          <NL.ThinDivider />
-          <NL.ServingInfo>
-            <NL.FavoriteButton
+        <S.Label>
+          <S.LabelTitle>Informação Nutricional</S.LabelTitle>
+          <S.ThinDivider />
+          <S.ServingInfo>
+            <S.FavoriteButton
               $active={!!result.favorited}
               disabled={favoriting}
               onClick={onToggleFavorite}
               title={result.favorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
             >
               {result.favorited ? '★' : '☆'}
-            </NL.FavoriteButton>
+            </S.FavoriteButton>
             {' '}
             {editingName ? (
-              <NL.QuantityEditForm onSubmit={submitName} style={{ display: 'inline-flex' }}>
-                <NL.QuantityInput
+              <S.QuantityEditForm onSubmit={submitName} style={{ display: 'inline-flex' }}>
+                <S.QuantityInput
                   autoFocus
                   onBlur={() => setEditingName(false)}
                   onChange={(e) => setCustomName(e.target.value)}
                   type="text"
                   value={customName}
                 />
-                <NL.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</NL.QuantityEditBtn>
-              </NL.QuantityEditForm>
+                <S.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</S.QuantityEditBtn>
+              </S.QuantityEditForm>
             ) : (
-              <NL.FoodNameLink onClick={() => { setCustomName(result.food); setEditingName(true); }}>
+              <S.FoodNameLink onClick={() => { setCustomName(result.food); setEditingName(true); }}>
                 {result.food}
-              </NL.FoodNameLink>
+              </S.FoodNameLink>
             )}
             {' — '}
             {editingQty ? (
-              <NL.QuantityEditForm onSubmit={submitQuantity}>
-                <NL.QuantityInput
+              <S.QuantityEditForm onSubmit={submitQuantity}>
+                <S.QuantityInput
                   autoFocus
                   onBlur={() => setEditingQty(false)}
                   onChange={(e) => setCustomQty(e.target.value)}
                   type="text"
                   value={customQty}
                 />
-                <NL.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</NL.QuantityEditBtn>
-              </NL.QuantityEditForm>
+                <S.QuantityEditBtn onMouseDown={(e) => e.preventDefault()} type="submit">OK</S.QuantityEditBtn>
+              </S.QuantityEditForm>
             ) : (
-              <NL.QuantityLink onClick={() => setEditingQty(true)}>
+              <S.QuantityLink onClick={() => setEditingQty(true)}>
                 {result.quantity}
-              </NL.QuantityLink>
+              </S.QuantityLink>
             )}
             {result.source && (
               <>
                 {' '}
-                <NL.SourceBadge $source={result.source}>
+                <S.SourceBadge $source={result.source}>
                   {sourceLabel(result.source)}
-                </NL.SourceBadge>
+                </S.SourceBadge>
               </>
             )}
-          </NL.ServingInfo>
-          <NL.ThickDivider />
+          </S.ServingInfo>
+          <S.ThickDivider />
 
-          <NL.CalorieRow>
+          <S.CalorieRow>
             <div>
-              <NL.CalorieLabel>Por Porção</NL.CalorieLabel>
+              <S.CalorieLabel>Por Porção</S.CalorieLabel>
               <br />
-              <NL.CalorieAmount>Calorias</NL.CalorieAmount>
+              <S.CalorieAmount>Calorias</S.CalorieAmount>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <NL.CalorieAmount>{calories?.value ?? 0}</NL.CalorieAmount>
+              <S.CalorieAmount>{calories?.value ?? 0}</S.CalorieAmount>
               {nutriScoreGrade ? (
                 <div style={{ alignItems: 'center', display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
                   <NutriScoreWidget grade={nutriScoreGrade} score={nutriScore} />
@@ -125,21 +124,21 @@ export function SearchResult({ favoriting, onQuantity, onRename, onToggleFavorit
                 </div>
               ) : null}
             </div>
-          </NL.CalorieRow>
-          <NL.MediumDivider />
+          </S.CalorieRow>
+          <S.MediumDivider />
 
-          <NL.DvHeader>% Valor Diário*</NL.DvHeader>
-          <NL.ThinDivider />
+          <S.DvHeader>% Valor Diário*</S.DvHeader>
+          <S.ThinDivider />
 
           <NutrientTable nutrients={result.nutrients} />
 
-          <NL.MediumDivider />
-          <NL.Footer>
+          <S.MediumDivider />
+          <S.Footer>
             *Valores Diários baseados em uma dieta de 2.000 kcal.
-          </NL.Footer>
-          <NL.QuantityHint>Quantidade aceita (formatos): 200g, 200ml, 1kg, 1L, 10un</NL.QuantityHint>
-        </NL.Label>
-      </NL.ResultWithImage>
-    </NL.ResultContainer>
+          </S.Footer>
+          <S.QuantityHint>Quantidade aceita (formatos): 200g, 200ml, 1kg, 1L, 10un</S.QuantityHint>
+        </S.Label>
+      </S.ResultWithImage>
+    </S.ResultContainer>
   );
 }

@@ -196,3 +196,102 @@ export const BtnLabel = styled.span`
     display: inline;
   }
 `;
+
+// ---------- Rótulo nutricional (busca, detalhe e editor)
+export { NutrientDv, NutrientLeft, NutrientRow, ThickDivider } from '../component/NutrientTable/styles';
+
+export const CalorieAmount = styled.span`
+  color: var(--text);
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+`;
+
+export const CalorieLabel = styled.span`
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+`;
+
+export const CalorieRow = styled.div`
+  align-items: flex-end;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+`;
+
+export const DvHeader = styled.div`
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 0;
+  text-align: right;
+`;
+
+export const Error = styled.div`
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  color: #991b1b;
+  margin-top: 16px;
+  padding: 12px;
+  text-align: center;
+`;
+
+/* --- Nutrition Facts Label --- */
+
+export const Footer = styled.p`
+  border-top: 1px solid var(--text);
+  color: var(--text-soft);
+  font-size: 0.7rem;
+  margin: 0;
+  padding: 6px 0 2px;
+`;
+
+export const ImagePreview = styled.img`
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  max-height: 500px;
+  max-width: 100%;
+  object-fit: contain;
+
+  ${up(bp.md)} {
+    max-width: 280px;
+  }
+`;
+
+export const Label = styled.div`
+  border: 2px solid var(--text);
+  font-family: Helvetica, Arial, sans-serif;
+  margin: 24px auto 0;
+  max-width: 400px;
+  padding: 4px;
+`;
+
+export const LabelTitle = styled.h2`
+  color: var(--text);
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 1;
+  margin: 0 0 2px;
+`;
+
+export const MediumDivider = styled.hr`
+  background: var(--text);
+  border: none;
+  height: 4px;
+  margin: 2px 0;
+`;
+
+export const ServingInfo = styled.div`
+  color: #334155;
+  font-size: 0.85rem;
+  padding: 4px 0 2px;
+`;
+
+export const ThinDivider = styled.hr`
+  background: var(--text);
+  border: none;
+  height: 1px;
+  margin: 0;
+`;

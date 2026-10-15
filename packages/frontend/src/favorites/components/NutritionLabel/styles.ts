@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import { NUTRI_GRADE_FULL, NUTRI_GRADE_LIGHT } from '../../styles';
 
 // Compartilhados com o resto da feature
-export { NutriScoreBadge, NutrientLabelTitleRow } from '../../styles';
+export { CalorieAmount, CalorieLabel, CalorieRow, DvHeader, Footer, Label, LabelTitle, MediumDivider, NutrientLabelTitleRow, NutriScoreBadge, ServingInfo, ThickDivider, ThinDivider } from '../../styles';
 
 export const NutrientEditPencil = styled.button`
   background: none;
@@ -64,4 +64,11 @@ export const NutriSegment = styled.span<{ $active: boolean; $grade: string }>`
   justify-content: center;
   letter-spacing: 0;
   width: ${p => p.$active ? '20px' : '14px'};
+`;
+
+export const Composition = styled.p`
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin: 0 0 10px;
 `;

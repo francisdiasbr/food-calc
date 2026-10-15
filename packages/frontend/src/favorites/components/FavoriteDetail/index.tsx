@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { compressImage } from '../../../app/util/compressImage';
 import InlineEdit from '../../../component/InlineEdit';
-import * as NL from '../../../component/NutritionLookup/styles';
 import { findNutrient } from '../../../nutrition/nutrients';
 import { Nutrient } from '../../../types';
 import { sourceLabel } from '../../constants';
@@ -241,7 +240,7 @@ export function FavoriteDetail({ fav, onError, onNotice, onRemoved, onSelectKey 
         </S.DetailMeta>
         <AltQuantityForm fav={fav} onError={onError} onSaved={(saved) => onSelectKey(favoriteKey(saved))} />
       </S.DetailHeader>
-      {fav.image && <NL.ImagePreview alt="Tabela nutricional" src={fav.image} />}
+      {fav.image && <S.ImagePreview alt="Tabela nutricional" src={fav.image} />}
       {editingNutrients ? (
         <NutritionEditor
           fav={fav}

@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 // Compartilhados com o resto da feature
-export { AltQtyCancelBtn, FoodNameEditBtn, NutrientLabelTitleRow } from '../../styles';
+export { AltQtyCancelBtn, CalorieAmount, CalorieLabel, CalorieRow, DvHeader, FoodNameEditBtn, Footer, Label, LabelTitle, MediumDivider, NutrientLabelTitleRow, NutrientLeft, NutrientRow, ServingInfo, ThickDivider, ThinDivider } from '../../styles';
 
 export const AddNutrientRow = styled.div`
   align-items: center;

@@ -343,7 +343,8 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
       → styles.ts: compras 562 → 191, alimentos 374 → 198, planner 151 → 36, home 143 → 107; 13 roteiros idênticos
 - [x] B. `component/composition/index.tsx` (6 componentes num arquivo) vira uma pasta por componente
       → `components/<Nome>/` com styles próprios; `styles.ts` 391 → 84 (o que as telas usam via `CompositionStyles`)
-- [ ] C. `component/NutritionLookup/styles.ts` (nome de componente extinto) ganha nome do que é e/ou vai para quem usa
+- [x] C. `component/NutritionLookup/styles.ts` (nome de componente extinto) ganha nome do que é e/ou vai para quem usa
+      → removido: linhas da tabela em `component/NutrientTable/styles.ts`, rótulo em `favorites/styles.ts`, busca no SearchPanel
 - [ ] D. Home e ShoppingList fragmentadas (referência de fotos/escritas antes)
 - [ ] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
 - [ ] F. vitest + happy-dom: testes em `__test__/` para os arquivos puros e para os serviços (espiando a base, como o siga)

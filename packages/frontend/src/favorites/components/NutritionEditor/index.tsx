@@ -3,7 +3,6 @@ import { FavoriteEntry } from '../../types';
 import { Nutrient } from '../../../types';
 import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY } from '../../../nutrition/nutrientDefs';
 import * as S from './styles';
-import * as NL from '../../../component/NutritionLookup/styles';
 import { BOLD_KEYS, INDENT_KEYS, nutrientFromDef } from '../../../nutrition/nutrients';
 
 interface NutritionEditorProps {
@@ -66,9 +65,9 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
           value={composition}
         />
       </S.NutrientEditCompositionGroup>
-      <NL.Label style={{ padding: '4px 8px' }}>
+      <S.Label style={{ padding: '4px 8px' }}>
         <S.NutrientLabelTitleRow>
-          <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+          <S.LabelTitle>Informação Nutricional</S.LabelTitle>
           <div style={{ alignItems: 'center', display: 'flex', gap: 6 }}>
             <S.AltQtyCancelBtn onClick={onCancel} type="button">Cancelar</S.AltQtyCancelBtn>
             <S.FoodNameEditBtn disabled={saving} onClick={handleSave} type="button">
@@ -76,17 +75,17 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
             </S.FoodNameEditBtn>
           </div>
         </S.NutrientLabelTitleRow>
-        <NL.ThinDivider />
-        <NL.ServingInfo>
+        <S.ThinDivider />
+        <S.ServingInfo>
           <strong>{fav.food} — {fav.quantity}</strong>
-        </NL.ServingInfo>
-        <NL.ThickDivider />
+        </S.ServingInfo>
+        <S.ThickDivider />
 
-        <NL.CalorieRow>
+        <S.CalorieRow>
           <div>
-            <NL.CalorieLabel>Total</NL.CalorieLabel>
+            <S.CalorieLabel>Total</S.CalorieLabel>
             <br />
-            <NL.CalorieAmount>Calorias</NL.CalorieAmount>
+            <S.CalorieAmount>Calorias</S.CalorieAmount>
           </div>
           <S.CalorieEditInput
             min="0"
@@ -96,11 +95,11 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
             type="number"
             value={draft[calDef.key] ?? ''}
           />
-        </NL.CalorieRow>
-        <NL.MediumDivider />
+        </S.CalorieRow>
+        <S.MediumDivider />
 
-        <NL.DvHeader>% Valor Diário*</NL.DvHeader>
-        <NL.ThinDivider />
+        <S.DvHeader>% Valor Diário*</S.DvHeader>
+        <S.ThinDivider />
 
         {visibleNutrients.map(def => {
           const isBold = BOLD_KEYS.has(def.key);
@@ -108,9 +107,9 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
           const isFirstMicro = def.key === 'vitaminA';
           return (
             <div key={def.key}>
-              {isFirstMicro && <NL.ThickDivider />}
-              <NL.NutrientRow $indent={isIndent}>
-                <NL.NutrientLeft $bold={isBold}>{def.label}</NL.NutrientLeft>
+              {isFirstMicro && <S.ThickDivider />}
+              <S.NutrientRow $indent={isIndent}>
+                <S.NutrientLeft $bold={isBold}>{def.label}</S.NutrientLeft>
                 <S.NutrientInlineEdit>
                   <S.NutrientValueInput
                     min="0"
@@ -122,7 +121,7 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
                   />
                   <S.NutrientEditUnit>{def.unit}</S.NutrientEditUnit>
                 </S.NutrientInlineEdit>
-              </NL.NutrientRow>
+              </S.NutrientRow>
             </div>
           );
         })}
@@ -141,9 +140,9 @@ export function NutritionEditor({ fav, onCancel, onSave }: NutritionEditorProps)
           </S.AddNutrientRow>
         )}
 
-        <NL.MediumDivider />
-        <NL.Footer>*Valores Diários baseados em uma dieta de 2.000 kcal.</NL.Footer>
-      </NL.Label>
+        <S.MediumDivider />
+        <S.Footer>*Valores Diários baseados em uma dieta de 2.000 kcal.</S.Footer>
+      </S.Label>
     </>
   );
 }

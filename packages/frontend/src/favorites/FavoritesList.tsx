@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useToast } from '../app/hooks/useToast';
 import { normalizeText } from '../app/util/text';
-import * as NL from '../component/NutritionLookup/styles';
 import { AddFoodActions } from './components/AddFoodActions';
 import { CategorySidebar } from './components/CategorySidebar';
 import { FavoriteDetail } from './components/FavoriteDetail';
@@ -71,7 +70,7 @@ function FavoritesList() {
       )}
       <S.Container>
         <SearchPanel>{searchActions}</SearchPanel>
-        {actionError && <NL.Error>{actionError}</NL.Error>}
+        {actionError && <S.Error>{actionError}</S.Error>}
         {showManualForm && (
           <ManualFoodForm
             initialValues={photoValues ?? undefined}

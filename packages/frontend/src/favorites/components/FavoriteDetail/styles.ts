@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import { getCategoryColor } from '../../styles';
 
 // Compartilhados com o resto da feature
-export { AltQtyCancelBtn, FoodNameEditBtn } from '../../styles';
+export { AltQtyCancelBtn, FoodNameEditBtn, ImagePreview } from '../../styles';
 
 export const AltQtyButton = styled.button`
   background: transparent;

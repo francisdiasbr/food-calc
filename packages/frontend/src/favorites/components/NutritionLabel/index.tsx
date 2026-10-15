@@ -1,7 +1,6 @@
 import { Nutrient, NutriScoreFields } from '../../../types';
 import NutrientTable from '../../../component/NutrientTable';
 import * as S from './styles';
-import * as NL from '../../../component/NutritionLookup/styles';
 import { GRADE_ORDER } from '../../constants';
 
 export function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
@@ -39,10 +38,10 @@ interface NutritionLabelProps {
 export function NutritionLabel({ calories, composition, food, nutrients, onEditClick, onPropagateClick, propagating, quantity }: NutritionLabelProps) {
   return (
     <>
-      {composition && <NL.Composition>{composition}</NL.Composition>}
-    <NL.Label>
+      {composition && <S.Composition>{composition}</S.Composition>}
+    <S.Label>
       <S.NutrientLabelTitleRow>
-        <NL.LabelTitle>Informação Nutricional</NL.LabelTitle>
+        <S.LabelTitle>Informação Nutricional</S.LabelTitle>
         <div style={{ alignItems: 'center', display: 'flex' }}>
           {onPropagateClick && (
             <S.NutrientPropagateBtn
@@ -59,32 +58,32 @@ export function NutritionLabel({ calories, composition, food, nutrients, onEditC
           )}
         </div>
       </S.NutrientLabelTitleRow>
-      <NL.ThinDivider />
-      <NL.ServingInfo>
+      <S.ThinDivider />
+      <S.ServingInfo>
         <strong>{food} — {quantity}</strong>
-      </NL.ServingInfo>
-      <NL.ThickDivider />
+      </S.ServingInfo>
+      <S.ThickDivider />
 
-      <NL.CalorieRow>
+      <S.CalorieRow>
         <div>
-          <NL.CalorieLabel>Total</NL.CalorieLabel>
+          <S.CalorieLabel>Total</S.CalorieLabel>
           <br />
-          <NL.CalorieAmount>Calorias</NL.CalorieAmount>
+          <S.CalorieAmount>Calorias</S.CalorieAmount>
         </div>
-        <NL.CalorieAmount>{Math.round(calories)}</NL.CalorieAmount>
-      </NL.CalorieRow>
-      <NL.MediumDivider />
+        <S.CalorieAmount>{Math.round(calories)}</S.CalorieAmount>
+      </S.CalorieRow>
+      <S.MediumDivider />
 
-      <NL.DvHeader>% Valor Diário*</NL.DvHeader>
-      <NL.ThinDivider />
+      <S.DvHeader>% Valor Diário*</S.DvHeader>
+      <S.ThinDivider />
 
       <NutrientTable nutrients={nutrients} />
 
-      <NL.MediumDivider />
-      <NL.Footer>
+      <S.MediumDivider />
+      <S.Footer>
         *Valores Diários baseados em uma dieta de 2.000 kcal.
-      </NL.Footer>
-    </NL.Label>
+      </S.Footer>
+    </S.Label>
     </>
   );
 }

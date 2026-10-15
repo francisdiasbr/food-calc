@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import * as NL from '../../../component/NutritionLookup/styles';
 import * as S from './styles';
 import { SearchResult } from './SearchResult';
 import { useNutritionSearch } from './useNutritionSearch';
@@ -20,9 +19,9 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
         </S.Toast>
       )}
       <S.SearchBar>
-        <NL.SearchForm onSubmit={(e) => { e.preventDefault(); search.search(); }}>
-          <NL.FormGroup>
-            <NL.InputWrapper>
+        <S.SearchForm onSubmit={(e) => { e.preventDefault(); search.search(); }}>
+          <S.FormGroup>
+            <S.InputWrapper>
               <input
                 id="search-food"
                 onChange={(e) => search.setFood(e.target.value)}
@@ -32,20 +31,20 @@ export function SearchPanel({ children }: { children?: ReactNode }) {
                 value={search.food}
               />
               {search.food && (
-                <NL.ClearButton aria-label="Limpar" onClick={() => search.setFood('')} type="button">
+                <S.ClearButton aria-label="Limpar" onClick={() => search.setFood('')} type="button">
                   &times;
-                </NL.ClearButton>
+                </S.ClearButton>
               )}
-            </NL.InputWrapper>
-          </NL.FormGroup>
-          <NL.SearchButton disabled={search.loading} type="submit">
+            </S.InputWrapper>
+          </S.FormGroup>
+          <S.SearchButton disabled={search.loading} type="submit">
             <S.BtnLabel>{search.loading ? 'Buscando...' : 'Buscar no Edamam'}</S.BtnLabel>
             <S.BtnIcon>🔍</S.BtnIcon>
-          </NL.SearchButton>
+          </S.SearchButton>
           {children}
-        </NL.SearchForm>
+        </S.SearchForm>
       </S.SearchBar>
-      {search.error && <NL.Error>{search.error}</NL.Error>}
+      {search.error && <S.Error>{search.error}</S.Error>}
 
       {search.result && (
         <SearchResult

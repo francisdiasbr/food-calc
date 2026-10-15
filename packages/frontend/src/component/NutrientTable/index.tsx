@@ -1,5 +1,5 @@
+import * as S from './styles';
 import { Nutrient } from '../../types';
-import * as NL from '../NutritionLookup/styles';
 import { BOLD_KEYS, INDENT_KEYS, NUTRIENT_ORDER, RED_KEYS, VITAMIN_KEYS, formatNutrientValue } from '../../nutrition/nutrients';
 
 interface Props {
@@ -22,15 +22,15 @@ export default function NutrientTable({ nutrients }: Props) {
 
         return (
           <div key={n.key}>
-            {isFirstMicro && <NL.ThickDivider />}
-            <NL.NutrientRow $indent={isIndent}>
-              <NL.NutrientLeft $bold={isBold} $green={isGreen} $red={isRed}>
+            {isFirstMicro && <S.ThickDivider />}
+            <S.NutrientRow $indent={isIndent}>
+              <S.NutrientLeft $bold={isBold} $green={isGreen} $red={isRed}>
                 {n.label} {formatNutrientValue(n)}
-              </NL.NutrientLeft>
-              <NL.NutrientDv $bold={isBold} $green={isGreen} $red={isRed}>
+              </S.NutrientLeft>
+              <S.NutrientDv $bold={isBold} $green={isGreen} $red={isRed}>
                 {n.percent > 0 ? `${n.percent}%` : n.dv > 0 ? '0%' : '-'}
-              </NL.NutrientDv>
-            </NL.NutrientRow>
+              </S.NutrientDv>
+            </S.NutrientRow>
           </div>
         );
       })}
