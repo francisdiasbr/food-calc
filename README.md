@@ -187,7 +187,7 @@ entrada da rota (carregada sob demanda), `styles.ts`, `types.ts`, `components/` 
 src/
 ├── main.tsx                → Monta <App> com os providers
 ├── types.ts                → Núcleo: Nutrient, FoodNutrition, Ingredient, Composition
-├── app/                    → Infraestrutura: App (rotas e abas), hooks/, offline/, styles/, util/
+├── app/                    → Infraestrutura: App (rotas e abas), errorHandler/, toast/, hooks/, offline/, styles/, util/
 ├── service/                → BaseService, CompositionService e api/ (cliente HTTP)
 ├── component/              → UI compartilhada: ui, NutrientTable, QtySelect, CustomSelect, InlineEdit, composition
 ├── nutrition/              → Regras do domínio: nutrientDefs, nutrientes, quantidades, adequação, categorias
@@ -237,7 +237,7 @@ O backend usa a [Edamam Nutrition Analysis API](https://developer.edamam.com/eda
 
 - Imports com extensão `.js` no backend (NodeNext)
 - styled-components usam `$` prefix para transient props (ex: `$active`, `$bold`)
-- Sem testes automatizados no momento
+- Testes do frontend: unitários com vitest em `src/**/__test__/` (`npm run test:frontend`) e e2e com Playwright em `packages/frontend/e2e/`, com a API simulada e o relógio fixo (`npm run test:e2e`)
 
 ## Requisitos
 
