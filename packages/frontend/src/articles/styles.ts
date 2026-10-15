@@ -145,13 +145,6 @@ export const ArticleTitle = styled.h1`
   margin: 0 0 8px;
 `;
 
-export const ArticleTagRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 28px;
-`;
-
 export const Section = styled.section`
   margin-top: 28px;
 `;

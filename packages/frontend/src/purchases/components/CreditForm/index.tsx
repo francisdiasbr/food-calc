@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import * as S from '../styles';
-import creditsService from '../service/CreditsService';
-import { todayISO } from '../../app/util/date';
-import { CreditEntry, InlineFormProps } from '../types';
-import { parseDecimal } from '../helpers';
+import * as S from './styles';
+import creditsService from '../../service/CreditsService';
+import { todayISO } from '../../../app/util/date';
+import { CreditEntry, InlineFormProps } from '../../types';
+import { parseDecimal } from '../../helpers';
 
 export function CreditForm({ onCancel, onError, onSaved }: InlineFormProps<CreditEntry>) {
   const [creditDesc, setCreditDesc] = useState('Vale Alimentação');

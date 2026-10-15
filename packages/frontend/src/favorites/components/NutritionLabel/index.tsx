@@ -1,8 +1,8 @@
-import { Nutrient, NutriScoreFields } from '../../types';
-import NutrientTable from '../../component/NutrientTable';
-import * as S from '../styles';
-import * as NL from '../../component/NutritionLookup/styles';
-import { GRADE_ORDER } from '../constants';
+import { Nutrient, NutriScoreFields } from '../../../types';
+import NutrientTable from '../../../component/NutrientTable';
+import * as S from './styles';
+import * as NL from '../../../component/NutritionLookup/styles';
+import { GRADE_ORDER } from '../../constants';
 
 export function NutriScoreWidget({ grade, score }: { grade: string; score: number }) {
   return (

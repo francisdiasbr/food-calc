@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { FavoriteEntry } from '../types';
-import { Nutrient } from '../../types';
-import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY } from '../../nutrition/nutrientDefs';
-import * as S from '../styles';
-import * as NL from '../../component/NutritionLookup/styles';
-import { BOLD_KEYS, INDENT_KEYS, nutrientFromDef } from '../../nutrition/nutrients';
+import { FavoriteEntry } from '../../types';
+import { Nutrient } from '../../../types';
+import { NUTRIENT_DEFS, NUTRIENT_DEF_BY_KEY } from '../../../nutrition/nutrientDefs';
+import * as S from './styles';
+import * as NL from '../../../component/NutritionLookup/styles';
+import { BOLD_KEYS, INDENT_KEYS, nutrientFromDef } from '../../../nutrition/nutrients';
 
 interface NutritionEditorProps {
   fav: FavoriteEntry;

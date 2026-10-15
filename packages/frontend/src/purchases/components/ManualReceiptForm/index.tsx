@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import * as S from '../styles';
-import receiptsService from '../service/ReceiptsService';
-import { todayISO } from '../../app/util/date';
-import { InlineFormProps, ManualItem, Receipt } from '../types';
-import { formatBRL, parseDecimal } from '../helpers';
+import * as S from './styles';
+import receiptsService from '../../service/ReceiptsService';
+import { todayISO } from '../../../app/util/date';
+import { InlineFormProps, ManualItem, Receipt } from '../../types';
+import { formatBRL, parseDecimal } from '../../helpers';
 
 const EMPTY_ITEM: ManualItem = { name: '', price: '' };
 

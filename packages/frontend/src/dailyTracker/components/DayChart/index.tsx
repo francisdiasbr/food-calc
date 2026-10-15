@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
-import * as S from '../styles';
-import { DailyMealEntry, PERIODS } from '../types';
-import { PERIOD_LABELS } from '../constants';
-import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../nutrition/chartNutrients';
-import { findNutrient } from '../../nutrition/nutrients';
+import * as S from './styles';
+import { DailyMealEntry, PERIODS } from '../../types';
+import { PERIOD_LABELS } from '../../constants';
+import { MACRO_KEYS, VITAMIN_KEYS, MINERAL_KEYS } from '../../../nutrition/chartNutrients';
+import { findNutrient } from '../../../nutrition/nutrients';
 
 type ChartMode = 'macros' | 'minerais' | 'vitaminas';
 

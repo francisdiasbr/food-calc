@@ -1,6 +1,6 @@
-import * as S from '../styles';
-import { CompareResult, Store, STORE_LABELS } from '../types';
-import { formatBRL, calcOptionDiff } from '../helpers';
+import * as S from './styles';
+import { CompareResult, Store, STORE_LABELS } from '../../types';
+import { formatBRL, calcOptionDiff } from '../../helpers';
 
 interface CompareSectionProps {
   onClose: () => void;

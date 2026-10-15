@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { useClickOutside } from '../../app/hooks/useClickOutside';
-import { SuggestionItem } from '../types';
-import * as S from '../styles';
-import { TYPE_LABELS } from '../constants';
+import { useClickOutside } from '../../../app/hooks/useClickOutside';
+import { SuggestionItem } from '../../types';
+import * as S from './styles';
+import { TYPE_LABELS } from '../../constants';
 
 interface FoodAutocompleteProps {
   autoFocus?: boolean;

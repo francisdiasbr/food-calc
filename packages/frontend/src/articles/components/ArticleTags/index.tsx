@@ -1,4 +1,4 @@
-import * as S from '../styles';
+import * as S from './styles';
 
 /** Linha de tags no topo de cada artigo. */
 export function ArticleTags({ tags }: { tags: string[] }) {
