@@ -394,3 +394,42 @@ Não eram mais usadas (já estavam fora do menu). Removido de ponta a ponta:
 - [x] Banco: coleções `shoppingitems` (0 docs) e `stockitems` (12 docs) removidas, com backup em JSON no scratchpad
 - [x] README e memória sem as duas telas; nenhum export ficou sem uso
 - Verificação: `tsc` dos dois pacotes, vitest 42/42, e2e 23/23, `vite build`
+
+# Contextos nos moldes do siga-front (2026-10-15) — PLANO, aguardando aprovação
+
+Siga tem 6 contextos: `app/context/NavbarContext` (topo configurável pelas telas), `app/filters/v2/FilterContext` +
+`FilterWrapper` (carrega opções e entrega ao provider) + `Filter.tsx` (`useFilter` que lança fora do provider),
+`FilterPanelContext` (rascunho do painel, aplica no global), `analytics/AnalyticsContext`, `schedule/ScheduleContext`
+(dados + ações da tela: salvar, validar, resetar) e `salesDashboard-v2/context/ChartReadinessContext` (valor estável com
+useCallback/useMemo/refs + contexto de escopo aninhado). Erros dos contextos viram aviso global (`showError` do `toast/`).
+
+O que vale trazer:
+- Contexto pequeno e focado para estado que muda rápido, aninhado no maior (FilterPanelContext, ChartScopeContext)
+- Ações de domínio dentro do contexto, não setters expostos (ScheduleContext: handleSave, handleReset...)
+- Aviso global chamado de qualquer lugar (toast/ do siga), para falhas que hoje são engolidas
+- Valor estável quando o contexto é consumido por muitos componentes (ChartReadinessContext)
+
+O que não trazer: valor recriado a cada render sem necessidade (Filter, Schedule, Analytics), Redux para o toast,
+contextos com 40+ setters (FilterPanel), `configure` do Navbar (o topo do food-calc não varia por tela), propTypes,
+`<Ctx value>`/`use()` do React 19 (o food-calc está no React 18; atualizar é outra decisão).
+
+Medição (render contado com console.count, revertido): digitar 23 caracteres na URL da NF-e re-renderiza a linha do
+tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext inteiro.
+
+- [x] 1. `purchases/NfeContext.tsx` aninhado no PurchasesProvider: url, prévia, buscando, salvando, buscar/salvar.
+      Só NfeForm e NfePreview consomem. Meta medida: 0 renders de cartão ao digitar.
+      → feito: 46 → 0 renders de cartão e da linha do tempo ao digitar 23 caracteres; `EmptyState` lê os dois
+        contextos para a tela não consumir o da NF-e; 25 fotos e escritas idênticas à referência; e2e 23/23
+- [ ] 2. Aviso global `app/toast`: `ToastProvider` no main + `useToast()` com `info`, `success` e `error` (fila de um
+      aviso, duração e onClose), no lugar dos 4 `<Toast>` renderizados por tela. Falhas hoje silenciosas passam a
+      avisar: lançar/remover/copiar/mover/quantidade no Planner, categoria da receita, forma de pagamento e estrela em
+      Compras. (Muda a tela: aviso vermelho novo para erro; info e success mantêm a aparência.)
+- [ ] 3. FavoritesContext com ações de domínio (`save*`, `remove`, `update`, `mergeImage`) no lugar de
+      `patchLocal`/`upsertLocal`/`removeLocal`; componentes param de chamar serviço + setter em pares (SearchPanel,
+      FavoriteDetail, AltQuantityForm, ManualFoodForm, useFavoriteImage).
+- [ ] 4. `profile/DvContext.tsx` → `ProfileContext.tsx` (`ProfileProvider`, `useProfile`, `useDvMap`), lançando fora do
+      provider como os outros, com `dvMap` memoizado por perfil.
+- [ ] 5. Convenção registrada na memória: `<Feature>Context.tsx` na feature, `<Feature>Provider` + `use<Feature>()` que
+      lança fora do provider, contexto aninhado para estado que muda a cada tecla, ações no contexto.
+- Verificação por item: vitest, e2e (ajustados onde o aviso muda), contagem de renders (item 1), fotos das telas
+  afetadas com a API simulada (o backend real está fora do ar), um commit por item.

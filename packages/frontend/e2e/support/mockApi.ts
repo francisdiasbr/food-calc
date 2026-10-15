@@ -60,6 +60,7 @@ export async function mockApi(page: Page, overrides: Record<string, unknown> = {
       return json(F.calories(body.food, body.quantity));
     }
     if (path === '/api/receipts/compare') return json(F.compare);
+    if (path === '/api/receipts/fetch') return json(F.parsedReceipt);
     if (path === '/api/daily-meals/bulk' && req.method() === 'POST') {
       return json(body.entries.map((e: object) => ({ ...e, _id: `novo-${++seq}` })));
     }

@@ -68,3 +68,8 @@ export const compare = [{
   options: [{ link: null, name: 'PAO 50G', price: 0.8, pricePerUnit: null }], receiptActualBase: null,
   receiptName: 'PAO FRANCES', receiptPricePerUnit: null, receiptUnit: 'UN', receiptUnitPrice: 7,
 }];
+
+export const parsedReceipt = {
+  discount: 0, issuedAt: '2026-10-14T15:00:00.000Z', number: '77', products: [product('ARROZ 5KG', 25.9)], series: '1',
+  store: { address: 'Av. C, 3', cnpj: '00', name: 'SUPERMERCADO NOVO' }, total: 25.9,
+};

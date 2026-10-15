@@ -1,11 +1,10 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { useLoadData } from '../app/hooks/useLoadData';
-import { errorMessage } from '../app/util/errors';
 import favoritesService from '../favorites/service/FavoritesService';
 import { formatQty, productKey } from './helpers';
 import creditsService from './service/CreditsService';
 import receiptsService from './service/ReceiptsService';
-import { CompareResult, CreditEntry, ParsedReceipt, PaymentMethod, Receipt, ReceiptProduct, Store, STORE_LABELS } from './types';
+import { CompareResult, CreditEntry, PaymentMethod, Receipt, ReceiptProduct, Store, STORE_LABELS } from './types';
 
 interface PurchasesContextValue {
   addCredit: (credit: CreditEntry) => void;
@@ -26,17 +25,6 @@ interface PurchasesContextValue {
   error: string;
   expandedId: string | null;
   loading: boolean;
-  /** Leitura de NF-e pela URL: o formulário e a prévia ficam em pontos diferentes da tela. */
-  nfe: {
-    cancel: () => void;
-    fetch: () => Promise<void>;
-    fetching: boolean;
-    preview: ParsedReceipt | null;
-    save: () => Promise<void>;
-    saving: boolean;
-    setUrl: (url: string) => void;
-    url: string;
-  };
   receipts: Receipt[];
   setError: (message: string) => void;
   setPaymentMethod: (id: string, method: PaymentMethod) => Promise<void>;
@@ -53,7 +41,7 @@ const PurchasesContext = createContext<PurchasesContextValue | null>(null);
 
 const compareKey = (receiptId: string, store: Store) => `${receiptId}:${store}`;
 
-/** Estado da aba de compras (notas, créditos, NF-e, comparação, estrela); montado dentro da própria tela. */
+/** Estado da aba de compras (notas, créditos, comparação, estrela); montado dentro da própria tela. A NF-e tem o NfeContext. */
 export function PurchasesProvider({ children }: { children: ReactNode }) {
   const { data: { credits, receipts }, error, loading, setData, setError } = useLoadData({
     initial: { credits: [] as CreditEntry[], receipts: [] as Receipt[] },
@@ -67,10 +55,6 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   const setReceipts = (update: (prev: Receipt[]) => Receipt[]) => setData(d => ({ ...d, receipts: update(d.receipts) }));
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [url, setUrl] = useState('');
-  const [preview, setPreview] = useState<ParsedReceipt | null>(null);
-  const [fetching, setFetching] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [compareData, setCompareData] = useState<Record<string, CompareResult[]>>({});
   const [compareSelections, setCompareSelections] = useState<Record<string, number[]>>({});
   const [comparing, setComparing] = useState<string | null>(null);
@@ -105,41 +89,6 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
     try {
       await receiptsService.updatePaymentMethod(id, method);
     } catch { /* otimista */ }
-  };
-
-  const nfe = {
-    cancel: () => setPreview(null),
-    fetch: async () => {
-      if (!url.trim()) return;
-      setFetching(true);
-      setError('');
-      setPreview(null);
-      try {
-        setPreview(await receiptsService.loadNfe(url));
-      } catch (err: unknown) {
-        setError(errorMessage(err, 'Erro ao buscar a NF-e.'));
-      } finally {
-        setFetching(false);
-      }
-    },
-    fetching,
-    preview,
-    save: async () => {
-      if (!preview) return;
-      setSaving(true);
-      try {
-        addReceipt(await receiptsService.saveNfe(preview, url));
-        setPreview(null);
-        setUrl('');
-      } catch {
-        setError('Erro ao salvar a nota.');
-      } finally {
-        setSaving(false);
-      }
-    },
-    saving,
-    setUrl,
-    url,
   };
 
   const compare = {
@@ -198,7 +147,7 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   const toggleExpanded = (id: string) => setExpandedId(prev => prev === id ? null : id);
 
   const value: PurchasesContextValue = {
-    addCredit, addReceipt, compare, credits, deleteCredit, deleteReceipt, error, expandedId, loading, nfe,
+    addCredit, addReceipt, compare, credits, deleteCredit, deleteReceipt, error, expandedId, loading,
     receipts, setError, setPaymentMethod, star, toggleExpanded,
   };
   return <PurchasesContext.Provider value={value}>{children}</PurchasesContext.Provider>;

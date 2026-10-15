@@ -1,10 +1,10 @@
 import { formatBRL, formatDate } from '../../helpers';
-import { usePurchases } from '../../PurchasesContext';
+import { useNfe } from '../../NfeContext';
 import * as S from './styles';
 
 /** Campo da URL/chave da NF-e, no topo da tela. */
 export function NfeForm() {
-  const { nfe } = usePurchases();
+  const nfe = useNfe();
 
   return (
     <S.AddForm onSubmit={(e) => { e.preventDefault(); nfe.fetch(); }}>
@@ -23,7 +23,7 @@ export function NfeForm() {
 
 /** Prévia da NF-e lida, antes de salvar. */
 export function NfePreview() {
-  const { nfe } = usePurchases();
+  const nfe = useNfe();
   const { preview } = nfe;
   if (!preview) return null;
 

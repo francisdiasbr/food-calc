@@ -3,14 +3,16 @@ import { buildMonthlyExpenses, ExpensesChart } from './components/ExpensesChart'
 import { CreditForm } from './components/CreditForm';
 import { ManualReceiptForm } from './components/ManualReceiptForm';
 import { MonthTimeline } from './components/MonthTimeline';
+import { EmptyState } from './components/EmptyState';
 import { NfeForm, NfePreview } from './components/NfeImport';
 import { computeBalances, currentCardBalance, formatBRL } from './helpers';
+import { NfeProvider } from './NfeContext';
 import { PurchasesProvider, usePurchases } from './PurchasesContext';
 import * as S from './styles';
 
 /** Aba Compras (NFs): leitura de NF-e, cadastros manuais, saldo do vale e linha do tempo. */
 function PurchasesPage() {
-  const { addCredit, addReceipt, credits, error, loading, nfe, receipts, setError } = usePurchases();
+  const { addCredit, addReceipt, credits, error, receipts, setError } = usePurchases();
   const [showManual, setShowManual] = useState(false);
   const [showCredit, setShowCredit] = useState(false);
 
@@ -57,11 +59,7 @@ function PurchasesPage() {
 
       <NfePreview />
 
-      {loading && <S.EmptyMsg>Carregando...</S.EmptyMsg>}
-
-      {!loading && receipts.length === 0 && credits.length === 0 && !nfe.preview && (
-        <S.EmptyMsg>Nenhuma nota salva. Cole a URL de uma NF-e acima para começar.</S.EmptyMsg>
-      )}
+      <EmptyState />
 
       {monthlyExpenses.length > 0 && <ExpensesChart data={monthlyExpenses} />}
 
@@ -73,7 +71,9 @@ function PurchasesPage() {
 function Purchases() {
   return (
     <PurchasesProvider>
-      <PurchasesPage />
+      <NfeProvider>
+        <PurchasesPage />
+      </NfeProvider>
     </PurchasesProvider>
   );
 }
