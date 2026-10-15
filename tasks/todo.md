@@ -341,7 +341,8 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - [x] A. Os 10 componentes soltos viram `components/<Nome>/{index.tsx, styles.ts}` (CompareSection, CreditForm,
       ManualReceiptForm, ExpensesChart, NutritionEditor, NutritionLabel, DayChart, FoodAutocomplete, NutrientRing, ArticleTags)
       → styles.ts: compras 562 → 191, alimentos 374 → 198, planner 151 → 36, home 143 → 107; 13 roteiros idênticos
-- [ ] B. `component/composition/index.tsx` (6 componentes num arquivo) vira uma pasta por componente
+- [x] B. `component/composition/index.tsx` (6 componentes num arquivo) vira uma pasta por componente
+      → `components/<Nome>/` com styles próprios; `styles.ts` 391 → 84 (o que as telas usam via `CompositionStyles`)
 - [ ] C. `component/NutritionLookup/styles.ts` (nome de componente extinto) ganha nome do que é e/ou vai para quem usa
 - [ ] D. Home e ShoppingList fragmentadas (referência de fotos/escritas antes)
 - [ ] E. `app/errorHandler` (error boundary) e `app/toast` (um componente + hook no lugar de 3 Toasts)
