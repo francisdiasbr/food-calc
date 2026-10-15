@@ -282,11 +282,16 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
   comparação preservada, NF-e, compra manual, crédito, remoções, mobile) e 9 escritas idênticas byte a byte.
 
 ## 3. stockList/StockList.tsx (343 / 15) → ~4 estados
-- [ ] Edição inline de nome/quantidade passa a usar `component/InlineEdit` (já usado na lista de compras):
-      saem editingId, editingField, editValue, startEdit/commitEdit/cancelEdit
-- [ ] `components/AddStockForm/`: addName, addQty, addCategory, addPurchaseDate, addExpiryDate, adding
-- [ ] `components/CategorySection/` + `StockRow`: seção recolhível, menu de categoria, arrastar entre categorias
+- [x] Edição inline de nome/quantidade sai da tela para `StockRow`, com estado local por linha
+      (saem editingId, editingField, editValue). **Não** virou `InlineEdit`: o ✎ do nome fica no fim da linha, longe
+      do texto, e o render-prop do InlineEdit só abre a edição de dentro do próprio texto — exigiria mover o botão
+- [x] `components/AddStockForm/`: addName, addQty, addCategory, addPurchaseDate, addExpiryDate, adding
+- [x] `components/CategorySection/` + `StockRow`: seção recolhível, menu de categoria, arrastar entre categorias
 - Fica na tela: search, collapsedCats, draggingId/dragOverCat (o arraste cruza seções)
+- Resultado: tela 343 → 81 linhas e 15 → 2 estados (search, collapsedCats); arraste em `useStockDrag.ts`,
+  funções puras em `stock.ts`; `styles.ts` 337 → 69.
+- Verificação: 15 telas idênticas e 6 escritas idênticas (quantidade com Enter, nome ao sair do campo, Escape sem
+  escrita, menu de categoria, arrastar para outra categoria, inclusão completa, remoção).
 
 ## 4. dailyTracker/DailyTracker.tsx (487 / 9) → ~2 estados — avaliar contexto da feature para as ações comuns às duas visões
 - [ ] `components/DateNavigation/`: alternância Semana/Dia, setas, "Ir para hoje", faixa da semana (só props)
