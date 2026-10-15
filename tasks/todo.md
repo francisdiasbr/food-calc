@@ -234,7 +234,7 @@ mais `app/` (infra), `component/` (UI compartilhada), `service/` (só a base + `
   10 rotas sem erro nem warning; Home sem piscar e intervalo inválido sem requisição; troca de semana; fila offline
   e `retry` após o flush; imagem do favorito; sugestões por porção; 26 corpos de escrita idênticos à rodada anterior.
 
-# Fragmentar as telas grandes em components/ (2026-10-14) — PLANO, aguardando aprovação
+# Fragmentar as telas grandes em components/ (2026-10-14) — aprovado e concluído
 
 Molde: `siga-front/src/customerFlow/components/<Nome>/{index.tsx, styles.ts}`. Cada componente extraído leva os
 styled-components que só ele usa para o próprio `styles.ts` (o `styles.ts` da feature fica com o que é compartilhado).
@@ -306,9 +306,12 @@ do FavoritesContext, com o provider dentro da tela (não no main.tsx).
 - Mudança deliberada: seleção da grade e itens expandidos do dia passam a zerar ao trocar de visão (antes sobreviviam).
 
 ## 5. recipeForm/RecipeForm.tsx (316 / 8) → ~1 estado
-- [ ] `useRecipeFields.ts`: category, instructions, url, image, servings + preencher/limpar + o `extra` do save
-- [ ] `components/RecipeCard/`: toggle "por porção" local (substitui perServingIds)
-- [ ] `components/CategoryMenu/`: o menu em portal (categoryDropdown)
+- [x] `useRecipeFields.ts`: category, instructions, url, image, servings + preencher/limpar + o `extra` do save
+- [x] `components/RecipeCard/`: toggle "por porção" local (substitui perServingIds)
+- [x] `components/CategoryMenu/`: o menu em portal (categoryDropdown)
+- [x] `components/RecipeModal/`: o formulário do modal (o maior bloco de JSX da tela), com a foto
+- Resultado: tela 316 → 105 linhas e 8 → 1 estado (o menu de categoria aberto); `styles.ts` 181 → 9.
+- Verificação: 11 telas idênticas e 3 escritas idênticas (categoria pelo menu em portal, edição completa, exclusão).
 
 ## Fora do corte (depois, se valer)
 - favorites/components/SearchPanel (253 / 11), Profile (252 / 5), ManualFoodForm (188 / 10)
