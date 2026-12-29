@@ -35,7 +35,7 @@ export interface CompareResult {
 }
 
 /** Formas de pagamento na ordem de exibição; '' = não informada */
-export const PAYMENT_METHODS = ['va', 'pix', 'fernando'] as const;
+export const PAYMENT_METHODS = ['va', 'dinheiro', 'fernando'] as const;
 export type PaymentMethod = typeof PAYMENT_METHODS[number] | '';
 
 /** Lojas de comparação na ordem de exibição */
@@ -72,9 +72,9 @@ export interface CreditEntry {
 
 /** Rótulos das formas de pagamento (as chaves vêm de PAYMENT_METHODS, acima) */
 export const PAYMENT_LABELS: Record<Exclude<PaymentMethod, ''>, string> = {
+  dinheiro: 'Fran Dinheiro',
   fernando: 'Fernando',
-  pix: 'PIX',
-  va: 'VA',
+  va: 'Fran IFOOD',
 };
 
 /** Rótulos das lojas de comparação (as chaves vêm de STORES, acima) */
@@ -84,8 +84,6 @@ export const STORE_LABELS: Record<Store, string> = {
 };
 
 export interface CreditBalance {
-  /** Saldo acumulado do cartão após este período (sobra ou débito dos períodos anteriores incluídos) */
-  cardBalance: number;
   creditId: string;
   remaining: number;
   used: number;

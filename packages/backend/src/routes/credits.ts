@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { CreditEntry } from '../models/CreditEntry.js';
+import { ensureMonthlyCredits } from '../services/monthlyCredits.js';
 import { toMonth } from '../utils/dates.js';
 import { handle } from '../utils/handle.js';
 
 const router = Router();
 
 router.get('/', handle('[Credits] Error listing:', 'Failed to list credits', async (_req: Request, res: Response) => {
+  await ensureMonthlyCredits();
   const credits = await CreditEntry.find().sort({ date: -1 });
   res.json(credits);
 }));

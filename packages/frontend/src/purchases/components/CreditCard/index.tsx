@@ -7,11 +7,10 @@ interface Props {
   balance: CreditBalance;
   credit: CreditEntry;
   /** O crédito mais recente mostra também o saldo do cartão. */
-  latest: boolean;
 }
 
 /** Crédito do vale na linha do tempo: valor, quanto já foi gasto e barra de uso. */
-export function CreditCard({ balance, credit, latest }: Props) {
+export function CreditCard({ balance, credit }: Props) {
   const { deleteCredit } = usePurchases();
   const pct = Math.min(100, (balance.used / credit.amount) * 100);
   const overdrawn = balance.remaining < 0;
@@ -30,9 +29,6 @@ export function CreditCard({ balance, credit, latest }: Props) {
                 : `Saldo ${formatBRL(balance.remaining)}`
               }
               {' · '}gasto {formatBRL(balance.used)}
-              {latest && (
-                <> · cartão {formatBRL(balance.cardBalance)}</>
-              )}
             </S.CreditBalanceText>
           </S.CreditInfo>
           <S.CreditAmount>+{formatBRL(credit.amount)}</S.CreditAmount>

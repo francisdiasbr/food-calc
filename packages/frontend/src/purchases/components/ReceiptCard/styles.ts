@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 import { up } from '../../../app/styles/breakpoints';
 import { CreditInfo } from '../CreditCard/styles';
+import { PaymentMethod } from '../../types';
 
 // Compartilhados com o resto da feature
 export { DateChip, DeleteButton, ReceiptRow } from '../../styles';
@@ -175,14 +176,22 @@ export const ProductsTable = styled.table`
 
 /* ─── Receipt rows ─── */
 
-export const ReceiptCard = styled.div`
-  background: var(--surface);
-  border: 1.5px solid var(--border-soft);
+/** Fundo e borda do cartão conforme quem pagou; sem forma de pagamento fica branco */
+const PAYMENT_TINTS: Record<PaymentMethod, { background: string; border: string }> = {
+  '': { background: 'var(--surface)', border: 'var(--border-soft)' },
+  dinheiro: { background: '#eef8f0', border: '#cbe6d2' },
+  fernando: { background: '#eef4fd', border: '#cbdcf5' },
+  va: { background: '#fdefef', border: '#f3cfcf' },
+};
+
+export const ReceiptCard = styled.div<{ $method: PaymentMethod }>`
+  background: ${({ $method }) => (PAYMENT_TINTS[$method] ?? PAYMENT_TINTS['']).background};
+  border: 1.5px solid ${({ $method }) => (PAYMENT_TINTS[$method] ?? PAYMENT_TINTS['']).border};
   border-radius: 14px;
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  transition: border-color 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 
   &:hover {
     border-color: var(--primary);

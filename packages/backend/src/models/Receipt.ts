@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { Timestamps } from './shared.js';
 
-export const PAYMENT_METHODS = ['va', 'pix', 'fernando', ''] as const;
+export const PAYMENT_METHODS = ['va', 'dinheiro', 'fernando', ''] as const;
 
 export type PaymentMethod = typeof PAYMENT_METHODS[number];
 

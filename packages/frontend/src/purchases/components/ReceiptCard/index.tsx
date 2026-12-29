@@ -13,7 +13,7 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
   return (
     <S.ReceiptRow>
       <S.DateChip>{formatDateShort(receipt.issuedAt)}</S.DateChip>
-      <S.ReceiptCard>
+      <S.ReceiptCard $method={receipt.paymentMethod}>
         <S.ReceiptHeader onClick={() => toggleExpanded(receipt._id)}>
           <S.ReceiptIcon>🧾</S.ReceiptIcon>
           <S.ReceiptInfo>

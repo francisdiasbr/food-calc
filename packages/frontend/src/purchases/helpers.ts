@@ -43,16 +43,9 @@ export function productKey(product: ReceiptProduct): string {
   return `${product.name.toLowerCase()}:${formatQty(product.quantity, product.unit).toLowerCase()}`;
 }
 
-/** Recarga mais recente; null sem créditos */
-export function latestCredit(credits: CreditEntry[]): CreditEntry | null {
-  if (credits.length === 0) return null;
-  return credits.reduce((a, b) => (new Date(a.date) > new Date(b.date) ? a : b));
-}
-
 export function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Map<string, CreditBalance> {
   const sorted = [...credits].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const result = new Map<string, CreditBalance>();
-  let cardBalance = 0;
 
   sorted.forEach((credit, i) => {
     const from = new Date(credit.date).getTime();
@@ -65,18 +58,16 @@ export function computeBalances(credits: CreditEntry[], receipts: Receipt[]): Ma
       })
       .reduce((sum, r) => sum + r.total, 0);
 
-    cardBalance += credit.amount - used;
-    result.set(credit._id, { cardBalance, creditId: credit._id, remaining: credit.amount - used, used });
+    result.set(credit._id, { creditId: credit._id, remaining: credit.amount - used, used });
   });
 
   return result;
 }
 
-/** Saldo atual do cartão VA: acumulado após a recarga mais recente */
-export function currentCardBalance(credits: CreditEntry[], balances: Map<string, CreditBalance>): number | null {
-  const latest = latestCredit(credits);
-  if (!latest) return null;
-  return balances.get(latest._id)?.cardBalance ?? null;
+/** Saldo atual do cartão VA: a sobra (ou estouro) de cada recarga passa para a seguinte */
+export function currentCardBalance(balances: Map<string, CreditBalance>): number | null {
+  if (balances.size === 0) return null;
+  return [...balances.values()].reduce((sum, b) => sum + b.remaining, 0);
 }
 
 export function calcOptionDiff(r: CompareResult, opt: CompareOption): number | null {

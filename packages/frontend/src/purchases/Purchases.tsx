@@ -16,7 +16,7 @@ function PurchasesPage() {
   const [showManual, setShowManual] = useState(false);
   const [showCredit, setShowCredit] = useState(false);
 
-  const cardBalance = currentCardBalance(credits, computeBalances(credits, receipts));
+  const cardBalance = currentCardBalance(computeBalances(credits, receipts));
   const monthlyExpenses = buildMonthlyExpenses(receipts);
 
   return (

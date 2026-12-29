@@ -1,10 +1,11 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import * as S from './styles';
 import { monthKey } from '../../../app/util/date';
-import { Receipt } from '../../types';
+import { PAYMENT_LABELS, PAYMENT_METHODS, PaymentMethod, Receipt } from '../../types';
 import { formatMonth, formatMonthShort, formatBRL } from '../../helpers';
 
 export interface MonthPoint {
+  byMethod: Partial<Record<PaymentMethod, number>>;
   count: number;
   label: string;
   month: string;
@@ -12,17 +13,21 @@ export interface MonthPoint {
 }
 
 export function buildMonthlyExpenses(receipts: Receipt[]): MonthPoint[] {
-  const byMonth = new Map<string, { count: number; total: number }>();
+  const byMonth = new Map<string, Omit<MonthPoint, 'label' | 'month'>>();
 
   receipts.forEach(r => {
     const month = monthKey(new Date(r.issuedAt));
-    const entry = byMonth.get(month) ?? { count: 0, total: 0 };
-    byMonth.set(month, { count: entry.count + 1, total: entry.total + r.total });
+    const entry = byMonth.get(month) ?? { byMethod: {}, count: 0, total: 0 };
+    byMonth.set(month, {
+      byMethod: { ...entry.byMethod, [r.paymentMethod]: (entry.byMethod[r.paymentMethod] ?? 0) + r.total },
+      count: entry.count + 1,
+      total: entry.total + r.total,
+    });
   });
 
   return [...byMonth.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([month, { count, total }]) => ({ count, label: formatMonthShort(month), month, total }));
+    .map(([month, entry]) => ({ ...entry, label: formatMonthShort(month), month }));
 }
 
 export function ExpensesTooltip({ active, payload }: { active?: boolean; payload?: { payload: MonthPoint }[] }) {
@@ -32,6 +37,15 @@ export function ExpensesTooltip({ active, payload }: { active?: boolean; payload
     <S.ChartTooltip>
       <S.ChartTooltipLabel>{formatMonth(point.month)}</S.ChartTooltipLabel>
       <S.ChartTooltipValue>{formatBRL(point.total)}</S.ChartTooltipValue>
+      {([...PAYMENT_METHODS, ''] as const).map(method => {
+        const value = point.byMethod[method];
+        return value === undefined ? null : (
+          <S.ChartTooltipRow key={method}>
+            <span>{method ? PAYMENT_LABELS[method] : 'Sem marcação'}</span>
+            <span>{formatBRL(value)}</span>
+          </S.ChartTooltipRow>
+        );
+      })}
       <S.ChartTooltipMeta>{point.count} {point.count === 1 ? 'nota' : 'notas'}</S.ChartTooltipMeta>
     </S.ChartTooltip>
   );

@@ -65,6 +65,14 @@ export const ChartTooltipMeta = styled.span`
   font-size: 0.72rem;
 `;
 
+export const ChartTooltipRow = styled.div`
+  color: var(--text-soft);
+  display: flex;
+  font-size: 0.75rem;
+  gap: 16px;
+  justify-content: space-between;
+`;
+
 export const ChartTooltipValue = styled.strong`
   color: var(--primary);
   font-size: 0.9rem;

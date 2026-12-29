@@ -26,7 +26,7 @@ export function buildTimeline(receipts: Receipt[], credits: CreditEntry[]): Time
   const events: TimelineEvent[] = [
     ...receipts.map(r => ({ date: r.issuedAt, kind: 'receipt' as const, receipt: r })),
     ...credits.map(c => ({
-      balance: balances.get(c._id) ?? { cardBalance: c.amount, creditId: c._id, remaining: c.amount, used: 0 },
+      balance: balances.get(c._id) ?? { creditId: c._id, remaining: c.amount, used: 0 },
       credit: c,
       date: c.date,
       kind: 'credit' as const,

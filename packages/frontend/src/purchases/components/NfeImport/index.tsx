@@ -11,7 +11,7 @@ export function NfeForm() {
       <S.UrlInput
         onChange={e => nfe.setUrl(e.target.value)}
         placeholder="Cole o link do QR code, o link da SEFAZ-RS, ou os 44 dígitos da chave"
-        type="url"
+        type="text"
         value={nfe.url}
       />
       <S.FetchButton disabled={nfe.fetching || !nfe.url.trim()} type="submit">

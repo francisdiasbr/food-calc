@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toggleInSet } from '../../../app/util/sets';
-import { formatBRL, formatMonth, latestCredit } from '../../helpers';
+import { formatBRL, formatMonth } from '../../helpers';
 import { usePurchases } from '../../PurchasesContext';
 import * as S from './styles';
 import { buildTimeline, pastMonths } from '../../timeline';
@@ -17,7 +17,6 @@ export function MonthTimeline() {
     if (!loading) setCollapsedMonths(pastMonths(receipts, credits));
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const latestCreditId = latestCredit(credits)?._id ?? null;
 
   return (
     <>
@@ -33,7 +32,7 @@ export function MonthTimeline() {
               <S.WeekGroup key={week}>
                 <S.WeekLabel>Semana {week}</S.WeekLabel>
                 {events.map(event => event.kind === 'credit'
-                  ? <CreditCard key={event.credit._id} balance={event.balance} credit={event.credit} latest={event.credit._id === latestCreditId} />
+                  ? <CreditCard key={event.credit._id} balance={event.balance} credit={event.credit} />
                   : <ReceiptCard key={event.receipt._id} receipt={event.receipt} />
                 )}
                 {total > 0 && (
