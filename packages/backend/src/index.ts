@@ -12,6 +12,7 @@ import recipesRouter from './routes/recipes.js';
 import parseNutritionLabelRouter from './routes/parseNutritionLabel.js';
 import receiptsRouter from './routes/receipts.js';
 import creditsRouter from './routes/credits.js';
+import periodsRouter from './routes/periods.js';
 import profileRouter from './routes/profile.js';
 import recipeCategoriesRouter from './routes/recipeCategories.js';
 
@@ -44,6 +45,7 @@ app.use('/api/recipes', recipesRouter);
 app.use('/api/parse-nutrition-label', parseNutritionLabelRouter);
 app.use('/api/receipts', receiptsRouter);
 app.use('/api/credits', creditsRouter);
+app.use('/api/periods', periodsRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/recipe-categories', recipeCategoriesRouter);
 

@@ -4,5 +4,6 @@ export const TABS = [
   { label: 'Alimentos', path: '/alimentos' },
   { label: 'Diário',    path: '/diario' },
   { label: 'NFs',       path: '/compras' },
+  { label: "Women's Health", path: '/womens-health' },
   { label: 'Perfil',    path: '/perfil' },
 ];

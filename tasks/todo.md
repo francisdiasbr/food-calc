@@ -440,3 +440,28 @@ tempo e cada cartão de nota 46 vezes — a URL é estado do PurchasesContext in
       lança fora do provider, contexto aninhado para estado que muda a cada tecla, ações no contexto.
 - Verificação por item: vitest, e2e (ajustados onde o aviso muda), contagem de renders (item 1), fotos das telas
   afetadas com a API simulada (o backend real está fora do ar), um commit por item.
+
+# Recarga mensal automática do VA (2026-12-20)
+
+- [x] `services/monthlyCredits.ts`: `dueMonthEnds` (puro) + `ensureMonthlyCredits` (cria R$ 682 em cada fim de mês já passado sem crédito; chamadas simultâneas compartilham a mesma execução)
+- [x] `GET /api/credits` chama `ensureMonthlyCredits` antes de listar
+- [x] Dados: 30/07 → 31/07, 28/08 → 31/08, 01/10 → 30/09; gerados 31/10 e 30/11
+- [x] `dueMonthEnds` testado em UTC e America/Sao_Paulo (inclusive virada de ano); `tsc --noEmit` limpo; duas chamadas paralelas + uma sequencial criaram só 2 créditos
+
+## Revisão
+Feito. Frontend inalterado.
+
+# Conciliação do VA com o extrato iFood (2026-12-29)
+
+- [x] Incluída a compra de 06/10 (Zaffari Cabral, R$ 144,93), que não tinha nota
+- [x] Compra de 07/12 (R$ 32,70) continua no VA, com o estorno do extrato lançado como nota de -R$ 32,70
+- [x] Saldo do cartão volta a acumular a sobra entre recargas; banco fecha em R$ 3,06
+- Backup anterior ao ajuste: `~/www/food-calc-backup-va-2026-12-29.json`
+
+# Aba Women's Health (2026-12-29)
+
+Decisão do usuário: histórico no banco, sem senha (API aberta); março de 2026 fica de fora.
+
+- [x] Backend: modelo `Period` e rotas `/api/periods`
+- [x] Frontend: feature `womensHealth/` (dia do ciclo, efeitos por fase, histórico e registro)
+- [x] Histórico de abril a dezembro gravado no banco

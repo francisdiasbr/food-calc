@@ -10,6 +10,7 @@ const ROUTES: [string, string | RegExp][] = [
   ['/compras', 'MERCADO TESTE'],
   ['/perfil', 'Salvar perfil'],
   ['/artigos', 'Nutri-Score'],
+  ['/womens-health', 'Histórico'],
 ];
 
 for (const [path, marker] of ROUTES) {
