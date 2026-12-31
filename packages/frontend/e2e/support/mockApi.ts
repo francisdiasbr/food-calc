@@ -16,6 +16,7 @@ const GETS = (): Record<string, unknown> => structuredClone({
   '/api/daily-meals/summary': F.summary,
   '/api/favorites': F.favorites,
   '/api/favorites/image': { foodImage: null },
+  '/api/meal-photos': [],
   '/api/meals': [],
   '/api/periods': [{ _id: 'p1', end: '2026-09-09', start: '2026-09-06' }],
   '/api/profile': F.profile,

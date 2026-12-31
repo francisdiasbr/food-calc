@@ -465,3 +465,8 @@ Decisão do usuário: histórico no banco, sem senha (API aberta); março de 202
 - [x] Backend: modelo `Period` e rotas `/api/periods`
 - [x] Frontend: feature `womensHealth/` (dia do ciclo, efeitos por fase, histórico e registro)
 - [x] Histórico de abril a dezembro gravado no banco
+
+# Fotos das refeições no Diário (2026-12-29)
+
+- [x] Modelo `MealPhoto` e rotas `/api/meal-photos`
+- [x] Botão de foto por período no Diário, com miniatura, ampliação e remoção (alimentos seguem escolhidos à mão)
