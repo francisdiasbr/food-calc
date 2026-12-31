@@ -1,0 +1,10 @@
+// Frontend na Cloudflare (só arquivos estáticos); o backend continua no Render
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "food-calc",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "packages/frontend/dist",
+    "not_found_handling": "single-page-application"
+  }
+}

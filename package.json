@@ -15,7 +15,8 @@
     "build:frontend": "npm run build -w @food-calc/frontend",
     "build:backend": "npm run build -w @food-calc/backend",
     "test:frontend": "npm run test -w @food-calc/frontend",
-    "test:e2e": "npm run test:e2e -w @food-calc/frontend"
+    "test:e2e": "npm run test:e2e -w @food-calc/frontend",
+    "deploy:cloudflare": "VITE_API_URL=https://food-calc-backend.onrender.com npm run build:frontend && npx wrangler@4 deploy"
   },
   "devDependencies": {
     "concurrently": "^9.2.4"
